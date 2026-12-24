@@ -1,8 +1,12 @@
 {
   "de": [
-    "Die Updates-Seite meldet keine fehlgeschlagene Prüfung mehr, wenn GitHub nur eine Pause möchte, sondern nennt die Uhrzeit, ab der es weitergeht"
+    "Der Schnee auf den Clips bleibt liegen, wenn du zwischen „Alle Videos“, „Clips“ und „Aufnahmen“ wechselst",
+    "Der weiße Rahmen erscheint nicht mehr nach Alt, sondern nur noch beim Bewegen mit Tab oder den Pfeiltasten",
+    "Der große Clip behält nach dem Abwählen keinen farbigen Rand mehr"
   ],
   "en": [
-    "The Updates page no longer reports a failed check when GitHub only wants a break, but tells you when it continues"
+    "The snow on the clips stays in place when you switch between “All videos”, “Clips” and “Recordings”",
+    "The white frame no longer appears after Alt, only while you move with Tab or the arrow keys",
+    "The big clip no longer keeps a colored frame after you deselect it"
   ]
 }

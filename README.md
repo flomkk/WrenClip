@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/flomkk/WrenClip/releases/download/v0.6.22/WrenClip-Setup-0.6.22.exe"><b>Download</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/flomkk/WrenClip/releases/download/v0.6.23/WrenClip-Setup-0.6.23.exe"><b>Download</b></a> &nbsp;|&nbsp;
   <a href="#install-it">Install it</a> &nbsp;|&nbsp;
   <a href="#save-your-first-clip">First clip</a> &nbsp;|&nbsp;
   <a href="#build-it-yourself">Build it</a> &nbsp;|&nbsp;
@@ -91,7 +91,7 @@ until you decide otherwise.
 
 ## Install it
 
-1. Download **[WrenClip-Setup-0.6.22.exe](https://github.com/flomkk/WrenClip/releases/download/v0.6.22/WrenClip-Setup-0.6.22.exe)**.
+1. Download **[WrenClip-Setup-0.6.23.exe](https://github.com/flomkk/WrenClip/releases/download/v0.6.23/WrenClip-Setup-0.6.23.exe)**.
 2. Start it and click through the four steps. No administrator rights are needed.
 3. That's it, WrenClip opens by itself.
 
