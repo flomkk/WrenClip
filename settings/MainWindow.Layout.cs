@@ -145,6 +145,7 @@ public partial class MainWindow
             var scale = Scale(zoom);
             foreach (var page in new FrameworkElement[] { GalleryPage, SplitHost, ScreenshotsPage, UploadsPage }) page.LayoutTransform = scale;
             SettingsRoot.LayoutTransform = Scale(1 + (zoom - 1) * 0.6);
+            UpdateFestive();
         }
         UpdateCardCache();
         LayoutHero();

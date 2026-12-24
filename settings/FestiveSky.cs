@@ -24,7 +24,7 @@ public sealed class FestiveSky : FrameworkElement
     private readonly Random _random = new();
     private bool _running;
     private TimeSpan _last;
-    private double _now, _born, _wave = -9, _glowed, _scroll;
+    private double _now, _born, _wave = -9, _glowed, _scroll, _left = Side;
 
     public FestiveSky()
     {
@@ -93,6 +93,15 @@ public sealed class FestiveSky : FrameworkElement
         _still.Offset = _glow.Offset = new Vector(0, -offset);
     }
 
+    /// <summary>Where the trimming begins: at the edge of the page, in the settings that is to the right of the page list.</summary>
+    public void Hang(double left)
+    {
+        if (left == _left) return;
+        _left = left;
+        DrawTrim();
+        DrawGlow();
+    }
+
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
@@ -154,13 +163,14 @@ public sealed class FestiveSky : FrameworkElement
         if (_season == Season.Christmas) DrawLights(dc);
         if (_season != Season.NewYear) return;
         Color accent = Accent.Instance.Base;
-        Streamer(dc, 300 * Unit, 760 * Unit, Festive.Violet, 0);
+        double first = _left + 284 * Unit;
+        Streamer(dc, first, Math.Min(first + 460 * Unit, ActualWidth - 430 * Unit), Festive.Violet, 0);
         Streamer(dc, ActualWidth - 408 * Unit, ActualWidth - 8 * Unit, accent, 2);
     }
 
     private void DrawLights(DrawingContext dc)
     {
-        double width = ActualWidth - 2 * Side;
+        double width = ActualWidth - _left - Side;
         int swags = Math.Max(2, (int)Math.Round(width / Swag));
         double step = width / swags;
         var wire = Color.FromRgb(0x0A, 0x2A, 0x1E);
@@ -168,8 +178,8 @@ public sealed class FestiveSky : FrameworkElement
         {
             for (int s = 0; s < swags; s++)
             {
-                c.BeginFigure(new Point(Side + s * step, TrimTop), false, false);
-                c.QuadraticBezierTo(new Point(Side + (s + 0.5) * step, TrimTop + 2 * SagBy), new Point(Side + (s + 1) * step, TrimTop), true, false);
+                c.BeginFigure(new Point(_left + s * step, TrimTop), false, false);
+                c.QuadraticBezierTo(new Point(_left + (s + 0.5) * step, TrimTop + 2 * SagBy), new Point(_left + (s + 1) * step, TrimTop), true, false);
             }
         }));
         Color[] colors = [Accent.Instance.Base, Festive.Red, Festive.Cream, Festive.Green];
@@ -178,7 +188,7 @@ public sealed class FestiveSky : FrameworkElement
         for (int i = 0; i < swags * 6; i++)
         {
             double t = (i % 6 + 0.5) / 6;
-            var at = new Point(Side + (i / 6 + t) * step, TrimTop + SagBy * 4 * t * (1 - t));
+            var at = new Point(_left + (i / 6 + t) * step, TrimTop + SagBy * 4 * t * (1 - t));
             var turn = Matrix.Identity;
             turn.Scale(Unit, Unit);
             turn.Rotate((i % 6 - 2.5) * -5);

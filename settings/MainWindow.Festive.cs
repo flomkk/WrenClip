@@ -6,7 +6,7 @@ using System.Windows.Media;
 namespace WrenClip.Settings;
 
 // Festive decoration (Festive.cs, FestiveSky.cs): when it is shown and when it moves, the countdown to the new year, the page "Testing".
-// It lies over the views with cards only, never over the player, the editor, an opened screenshot or the settings.
+// It lies over the views with cards and the settings, never over the player, the editor or an opened screenshot.
 public partial class MainWindow
 {
     private long _celebrated = -10_000;
@@ -22,7 +22,7 @@ public partial class MainWindow
         Activated += (_, _) => UpdateFestive();
         Deactivated += (_, _) => UpdateFestive();
         StateChanged += (_, _) => UpdateFestive();
-        foreach (var view in new FrameworkElement[] { LibraryView, ScreenshotsView, UploadsView, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
+        foreach (var view in new FrameworkElement[] { LibraryView, ScreenshotsView, UploadsView, SettingsRoot, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
         foreach (var page in new[] { ScreenshotsScroll, UploadsScroll }) page.ScrollChanged += (_, _) => ScrollFestive();
         PreviewMouseDown += (_, _) => Sky.EndMidnight();
         PreviewKeyDown += (_, _) => Sky.EndMidnight();
@@ -49,14 +49,16 @@ public partial class MainWindow
 
     private void UpdateFestive()
     {
-        bool cards = LibraryView.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
-        Sky.Visibility = cards && Festive.Instance.Season != Season.None ? Visibility.Visible : Visibility.Hidden;  // not collapsed: it needs its size for drawing
-        Sky.Show(Festive.Instance.Season, Festive.Instance.Moves, cards && IsActive && WindowState != WindowState.Minimized && !DialogHost.IsVisible);
+        bool open = LibraryView.IsVisible || SettingsRoot.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
+        Sky.Visibility = open && Festive.Instance.Season != Season.None ? Visibility.Visible : Visibility.Hidden;  // not collapsed: it needs its size for drawing
+        Sky.Show(Festive.Instance.Season, Festive.Instance.Moves, open && IsActive && WindowState != WindowState.Minimized && !DialogHost.IsVisible);
+        Sky.Hang(SettingsRoot.IsVisible ? 236 * SettingsRoot.LayoutTransform.Value.M11 + 2 : 12);  // width of the page list (style SettingsTabs)
         ScrollFestive();
     }
 
+    /// <summary>The page heading of the settings stays in place, so the trimming does too.</summary>
     private void ScrollFestive() =>
-        Sky.Scroll(UploadsView.IsVisible ? UploadsScroll.VerticalOffset : ScreenshotsView.IsVisible ? ScreenshotsScroll.VerticalOffset : LibraryScroll.VerticalOffset);
+        Sky.Scroll(SettingsRoot.IsVisible ? 0 : UploadsView.IsVisible ? UploadsScroll.VerticalOffset : ScreenshotsView.IsVisible ? ScreenshotsScroll.VerticalOffset : LibraryScroll.VerticalOffset);
 
     /// <summary>A clip is being saved, by the button or by the hotkey.</summary>
     private void Celebrate()
