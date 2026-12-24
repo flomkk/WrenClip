@@ -60,17 +60,17 @@ The UI contains the public key (`UpdateKey.cs`). Without a valid signature nothi
    code of FFmpeg, x264 and the other libraries that are built in, and publishes everything with the
    [GitHub CLI](https://cli.github.com). `-PrepareOnly` stops before publishing.
 
-The release must contain `WrenClip-Setup.exe`, `WrenClip-Update.exe` and `latest.json` under exactly these names. As soon as it
-is published, every installed WrenClip finds it.
+The release must contain `WrenClip-Setup-<version>.exe`, `WrenClip-Update.exe` and `latest.json` under exactly these names. As soon
+as it is published, every installed WrenClip finds it, and the download links in the README (`tools/badges.mjs`) work.
 
-`WrenClip-Update.exe` is the same file as `WrenClip-Setup.exe`. Only the updater fetches it (address in `latest.json`), so that updates
-do not count as downloads. The badge in the README adds up `WrenClip-Setup.exe` and the ZIP without installer over all releases;
+`WrenClip-Update.exe` is the same file as the setup. Only the updater fetches it (address in `latest.json`), so that updates
+do not count as downloads. The badge in the README adds up the setup and the ZIP without installer over all releases;
 `.github/workflows/downloads.yml` redraws it every three hours in the branch `badges`. Up to 0.6.16, the updater still
-fetched `WrenClip-Setup.exe`. To check a published file, compare the `digest` in the GitHub API instead of downloading it.
+fetched the setup, which was still called `WrenClip-Setup.exe`. To check a published file, compare the `digest` in the GitHub API instead of downloading it.
 
 ## Installation
 - **WrenClip:** the UI downloads to `%LOCALAPPDATA%\WrenClip\updates`, checks size, SHA-256 and signature, holds the file open against
-  replacement, starts `WrenClip-Setup.exe --update --lang de|en` and exits. The setup closes WrenClip cleanly and restarts it.
+  replacement, starts it with `--update --lang de|en` and exits. The setup closes WrenClip cleanly and restarts it.
   Nothing is installed during a recording.
 - **PawnIO:** check SHA-256, then run `<program>\sensor\wrenclip-sensor.exe --update-driver "<PawnIO_setup.exe>"` with admin rights.
   The helper program copies into its protected folder and checks signature, publisher and version there itself.

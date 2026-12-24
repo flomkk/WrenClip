@@ -1,5 +1,6 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
-// Draws the badges at the top of README.md into docs/images/badges. The version comes from the file VERSION.
+// Draws the badges at the top of README.md into docs/images/badges and puts the version into the download links there.
+// The version comes from the file VERSION.
 // Usage: node tools/badges.mjs          writes the badges
 //        node tools/badges.mjs --check  only checks whether they are up to date
 //        node tools/badges.mjs --downloads <file>  draws only the download count, run by .github/workflows/downloads.yml
@@ -50,7 +51,7 @@ async function downloads() {
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
     const releases = await response.json();
     for (const asset of releases.filter(r => !r.draft).flatMap(r => r.assets))
-      if (/^WrenClip-(Setup\.exe|[\d.]+-win-x64\.zip)$/.test(asset.name)) sum += asset.download_count;
+      if (/^WrenClip-(Setup(-[\d.]+)?\.exe|[\d.]+-win-x64\.zip)$/.test(asset.name)) sum += asset.download_count;
     if (releases.length < 100) return sum;
   }
 }
@@ -71,6 +72,16 @@ for (const badge of badges) {
   if (check) {
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== svg) { stale++; console.log(`Out of date: ${badge.file}.svg`); }
   } else fs.writeFileSync(file, svg);
+}
+
+// The setup carries its version in the name. 0.6.16 was still published as WrenClip-Setup.exe
+if (version !== '0.6.16') {
+  const file = path.join(root, 'README.md'), text = fs.readFileSync(file, 'utf8'), name = `WrenClip-Setup-${version}.exe`;
+  const link = /(https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/)(?:latest\/download|download\/v[\d.]+)\/WrenClip-Setup(?:-[\d.]+)?\.exe/g;
+  const now = text.replace(link, `$1download/v${version}/${name}`).replace(/\[WrenClip-Setup(?:-[\d.]+)?\.exe\]/g, `[${name}]`);
+  if (!now.includes(`/${name}`)) throw new Error('README.md has no download link');
+  if (check && now !== text) { stale++; console.log('Out of date: README.md'); }
+  if (!check && now !== text) fs.writeFileSync(file, now);
 }
 console.log(check ? `${badges.length} badges, ${stale} out of date` : `${badges.length} badges written, version ${version}`);
 process.exitCode = stale ? 1 : 0;

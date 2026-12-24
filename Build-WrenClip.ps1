@@ -229,8 +229,8 @@ else { Write-Host 'No installer built: Inno Setup is missing.' -ForegroundColor 
 if ($Install -or $InstallOnly) {
     if (-not (Test-Path (Join-Path $pkg 'wrenclip.exe')) -or -not (Test-Path (Join-Path $pkg 'settings\wrenclip.exe'))) { throw "No finished package found: $pkg" }
     # Preferably with the installer: only then is WrenClip listed in the Windows settings and can be removed there
-    $setup = Join-Path $BuildRoot 'installer\WrenClip-Setup.exe'
-    if ((Test-Path $setup) -and (Get-Item $setup).LastWriteTime -ge (Get-Item (Join-Path $pkg 'wrenclip.exe')).LastWriteTime) {
+    $setup = Get-ChildItem (Join-Path $BuildRoot 'installer') -Filter 'WrenClip-Setup-*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+    if ($setup -and (Get-Item $setup).LastWriteTime -ge (Get-Item (Join-Path $pkg 'wrenclip.exe')).LastWriteTime) {
         Write-Host '==> Installing' -ForegroundColor Cyan
         Start-Process $setup -ArgumentList '--update' -Wait
         return

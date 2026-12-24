@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Builds the installer WrenClip-Setup.exe and the signed update description from the finished package (Build-WrenClip.ps1).
+    Builds the installer WrenClip-Setup-<version>.exe and the signed update description from the finished package (Build-WrenClip.ps1).
 .PARAMETER Package
     Folder with the finished package.
 .PARAMETER Inno
@@ -62,7 +62,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
 $payload = Join-Path $OutDir 'payload.exe'
 
 # 3) Installer with the invisible part embedded
-$setup = Join-Path $OutDir 'WrenClip-Setup.exe'
+$setup = Join-Path $OutDir "WrenClip-Setup-$Version.exe"
+Get-ChildItem $OutDir -Filter 'WrenClip-Setup*.exe' | Remove-Item  # only the newest one stays here
 Build-Window 'Setup.cs' $setup @("/resource:$payload,payload.exe")
 Remove-Item $payload, $info, $uninstall
 
@@ -75,7 +76,7 @@ if ($KeyFile) {
     $signature = $signer.SignData([Text.Encoding]::UTF8.GetBytes("WrenClip`n$Version`n$size`n$sha"), [Security.Cryptography.HashAlgorithmName]::SHA256)
     $notesFile = Join-Path $here '..\CHANGES.json'
     $notes = if (Test-Path $notesFile) { Get-Content $notesFile -Raw -Encoding utf8 | ConvertFrom-Json } else { @{ de = @(); en = @() } }
-    if (-not $Url) { $Url = "$Repository/releases/download/v$Version/WrenClip-Update.exe" }  # same file as WrenClip-Setup.exe, see Publish-Release.ps1
+    if (-not $Url) { $Url = "$Repository/releases/download/v$Version/WrenClip-Update.exe" }  # same file as the setup, see Publish-Release.ps1
     # Newest version that closes a security hole (file SECURITY_UPDATE, empty = none). Gets through even while updates are paused
     $securityFile = Join-Path $here '..\SECURITY_UPDATE'
     $security = if (Test-Path $securityFile) { "$(Get-Content $securityFile -TotalCount 1)".Trim() } else { '' }

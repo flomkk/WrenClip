@@ -12,5 +12,5 @@ update-key*
 Update-Schl*/
 *.pfx
 *.p8
-WrenClip-Setup.exe
+WrenClip-Setup*.exe
 *.zip

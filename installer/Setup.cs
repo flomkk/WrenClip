@@ -2,8 +2,8 @@
 // Window of the WrenClip installer. A single program for the .NET Framework 4.8, which is part of Windows: it asks for the folder and
 // options, closes WrenClip cleanly and lets the embedded Inno installer (WrenClip.iss) work invisibly.
 //
-//   WrenClip-Setup.exe                      normal installation
-//   WrenClip-Setup.exe --update --lang de   update from within WrenClip: no questions, restarts WrenClip afterwards
+//   WrenClip-Setup-<version>.exe                      normal installation
+//   WrenClip-Setup-<version>.exe --update --lang de   update from within WrenClip: no questions, restarts WrenClip afterwards
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

@@ -241,7 +241,7 @@ never make changes in it.
 |---|---|
 | `WrenClip-win-x64\` | the finished program, start `wrenclip.exe` |
 | `WrenClip-win-x64.zip` | the same as a ZIP |
-| `installer\WrenClip-Setup.exe` | the installer, only with Inno Setup |
+| `installer\WrenClip-Setup-<version>.exe` | the installer, only with Inno Setup |
 
 <details>
 <summary>Build the installer too</summary>
@@ -249,7 +249,7 @@ never make changes in it.
 
 1. Install [Inno Setup 7](https://jrsoftware.org/isdl.php) and choose `C:\wrenclip-build\inno` as its folder.
 2. Run `Build WrenClip.cmd` again.
-3. Start `C:\wrenclip-build\installer\WrenClip-Setup.exe`.
+3. Start `C:\wrenclip-build\installer\WrenClip-Setup-<version>.exe`.
 
 </details>
 
@@ -307,7 +307,7 @@ node tools/check-lang-ui.mjs
 ```
 
 **New version:** change the number in `VERSION` and describe it in `CHANGES.json`, in German and English.
-Then run `node tools/badges.mjs`, which updates the version at the top of this page.
+Then run `node tools/badges.mjs`, which updates the version at the top of this page and the download links.
 Signing updates needs a secret key that is not part of this repository, see [UPDATES.md](docs/UPDATES.md).
 
 **Quick build inside the source folder**, with Visual Studio 2022 (not the plain Build Tools):

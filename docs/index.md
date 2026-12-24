@@ -21,7 +21,7 @@ optional upload to YouTube.
 
 ## Installation
 
-The [README](../README.md#install-it) explains it with pictures: download `WrenClip-Setup.exe`, start it, done.
+The [README](../README.md#install-it) explains it with pictures: download `WrenClip-Setup-<version>.exe`, start it, done.
 
 ## More pages
 

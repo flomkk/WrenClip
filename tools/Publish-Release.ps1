@@ -17,12 +17,12 @@ $tag = "v$version"
 
 # 1) Source, build and update description must belong together
 if (git -C $root status --porcelain) { throw 'There are changes that are not committed.' }
-$setup = Join-Path $BuildRoot 'installer\WrenClip-Setup.exe'
+$setup = Join-Path $BuildRoot "installer\WrenClip-Setup-$version.exe"
 $feedFile = Join-Path $BuildRoot 'installer\latest.json'
 $zip = Join-Path $BuildRoot 'WrenClip-win-x64.zip'
 $feed = Get-Content $feedFile -Raw -Encoding utf8 | ConvertFrom-Json
 if ($feed.version -ne $version) { throw "The build is version $($feed.version), the source is $version." }
-if ($feed.sha256 -ne (Get-FileHash $setup -Algorithm SHA256).Hash) { throw 'latest.json does not belong to WrenClip-Setup.exe.' }
+if ($feed.sha256 -ne (Get-FileHash $setup -Algorithm SHA256).Hash) { throw 'latest.json does not belong to the installer.' }
 if ($feed.url -notlike "https://github.com/*/releases/download/$tag/WrenClip-Update.exe") { throw "Wrong address in latest.json: $($feed.url)" }
 foreach ($file in git -C $root ls-files) {
     $built = Join-Path "$BuildRoot\src" $file
