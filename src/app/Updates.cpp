@@ -516,8 +516,7 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
         return true;
       } catch (const RateLimited& e) {
         log::Warn("Updates: {}: too many requests, {} is left alone for {} s", name, e.host, e.until - now);
-        wait[e.host] = e.until;
-        if (error.empty()) error = Cut(e.what(), 300);
+        wait[e.host] = e.until;  // a pause, not an error: the window says until when
         return false;
       } catch (const std::exception& e) {
         log::Warn("Updates: {}: {}", name, e.what());
@@ -575,7 +574,7 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     const bool reached = answered > 0 || asked == 0;
     if (reached) state["checked"] = static_cast<int64_t>(std::time(nullptr));
     else if (!state.contains("checked")) state["checked"] = 0;
-    if (error.empty() && !parts && At(At(state, "parts"), "complete") == json(false)) error = Str(state, "error");  // not asked again yet
+    if (error.empty() && wait.empty() && !parts && At(At(state, "parts"), "complete") == json(false)) error = Str(state, "error");  // not asked again yet
     state["error"] = error;
     state["wait"] = wait;
     if (parts) state["parts"] = {{"asked", now}, {"driver", installed.driver}, {"modules", installed.modules}, {"complete", driver.has_value() == !installed.driver.empty() && modules.has_value() == !installed.modules.empty() && driverComplete && modulesComplete}};

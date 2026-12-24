@@ -48,7 +48,7 @@ internal sealed class UpdatePart
 internal sealed class UpdateState
 {
     public DateTime? Checked;
-    public DateTime? AskAgain;  // GitHub wants no requests until then ("wait")
+    public DateTime? AskAgain, PartsAgain;  // no requests until then ("wait"): for WrenClip, for driver and modules
     public string Error = "";
     public bool Paused;
     public UpdatePart App = new(), Driver = new(), Modules = new();
@@ -59,10 +59,12 @@ internal sealed class UpdateState
         if (Db.Get("updates") is not { } text) return null;
         var o = JsonNode.Parse(text) as JsonObject ?? throw new InvalidDataException();
         long seconds = o.Get("checked", 0L);
-        long wait = (o["wait"] as JsonObject)?.Get("github.com", 0L) ?? 0;
+        DateTime? Wait(string host) => (o["wait"] as JsonObject)?.Get(host, 0L) is > 0 and < 253402300800 and var until ? DateTimeOffset.FromUnixTimeSeconds(until).LocalDateTime : null;
+        DateTime? api = Wait("api.github.com"), nvd = Wait("services.nvd.nist.gov");
         return new UpdateState
         {
-            AskAgain = wait is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(wait).LocalDateTime : null,
+            AskAgain = Wait("github.com"),
+            PartsAgain = api > nvd || nvd == null ? api : nvd,
             Checked = seconds is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime : null,
             Error = o.Get("error", ""),
             Paused = o.Get("paused", false),

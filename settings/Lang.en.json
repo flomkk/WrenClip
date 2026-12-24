@@ -775,6 +775,7 @@
   "Betroffen: {0}": "Affected: {0}",
   "Meldung des Herstellers": "Vendor advisory",
   "Was ist neu in {0}": "What’s new in {0}",
+  "PawnIO und Sensor-Module sind {0} wieder dran, damit GitHub nicht sperrt.": "PawnIO and the sensor modules are checked again {0}, so that GitHub does not lock you out.",
   "Erschienen {0}.": "Released {0}.",
   "Erschienen am {0}.": "Released on {0}.",
   "GitHub bittet um eine Pause, {0} geht es weiter.": "GitHub asks for a break, it continues {0}.",

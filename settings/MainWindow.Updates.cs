@@ -134,6 +134,8 @@ public partial class MainWindow
             : _updates?.AskAgain is { } again && again > DateTime.Now ? L.F("GitHub bittet um eine Pause, {0} geht es weiter.", DayAndTime(again)) + "\n" + last
             : _checkFailed ? L.T("Prüfen nicht möglich, besteht eine Internetverbindung?") + "\n" + last
             : UpdatesPaused ? (UpdSecurity.IsChecked == true ? L.T("Updates sind pausiert, Sicherheitsupdates nicht.") : L.T("Updates sind pausiert.")) + " " + last
+            : _updates?.PartsAgain is { } parts && parts > DateTime.Now && _updates.Error.Length == 0
+                ? last + "\n" + L.F("PawnIO und Sensor-Module sind {0} wieder dran, damit GitHub nicht sperrt.", DayAndTime(parts))
             : _updates?.Error.Length > 0 ? L.T("Die letzte Prüfung ist fehlgeschlagen.") + "\n" + last
             : last;
         ShowCheckButton();
