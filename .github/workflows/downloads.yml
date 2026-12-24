@@ -1,0 +1,36 @@
+# WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+# Draws the download count for README.md and keeps it in the branch "badges", so that main stays free of automatic commits
+name: Download count
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: [.github/workflows/downloads.yml, tools/badges.mjs]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: downloads
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node tools/badges.mjs --downloads "$RUNNER_TEMP/downloads.svg"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save it if the number has changed
+        run: |
+          if git fetch -q --depth 1 origin badges && git show FETCH_HEAD:downloads.svg | cmp -s - "$RUNNER_TEMP/downloads.svg"; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan badges
+          git rm -rfq .
+          cp "$RUNNER_TEMP/downloads.svg" .
+          git add downloads.svg
+          git commit -qm 'Download count'
+          git push -f origin badges

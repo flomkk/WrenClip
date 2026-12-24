@@ -2,6 +2,7 @@
 // Draws the badges at the top of README.md into docs/images/badges. The version comes from the file VERSION.
 // Usage: node tools/badges.mjs          writes the badges
 //        node tools/badges.mjs --check  only checks whether they are up to date
+//        node tools/badges.mjs --downloads <file>  draws only the download count, run by .github/workflows/downloads.yml
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,30 @@ function draw({ label, value, fill, text }) {
 </g>
 </svg>
 `;
+}
+
+// What people download themselves: the installer and the ZIP without installer. WrenClip-Update.exe, which the
+// updater fetches (since 0.6.17), latest.json, checksums and source code do not count
+async function downloads() {
+  const repository = process.env.GITHUB_REPOSITORY ?? 'flomkk/WrenClip', token = process.env.GITHUB_TOKEN;
+  let sum = 0;
+  for (let page = 1; ; page++) {
+    const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`,
+      { headers: { 'User-Agent': 'update-check', ...(token && { Authorization: `Bearer ${token}` }) } });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const releases = await response.json();
+    for (const asset of releases.filter(r => !r.draft).flatMap(r => r.assets))
+      if (/^WrenClip-(Setup\.exe|[\d.]+-win-x64\.zip)$/.test(asset.name)) sum += asset.download_count;
+    if (releases.length < 100) return sum;
+  }
+}
+
+const target = process.argv.indexOf('--downloads');
+if (target > 0) {
+  const value = (await downloads()).toLocaleString('en-US');
+  fs.writeFileSync(process.argv[target + 1], draw({ label: 'Downloads', value, ...gray }));
+  console.log(`Downloads: ${value}`);
+  process.exit();
 }
 
 const check = process.argv.includes('--check');

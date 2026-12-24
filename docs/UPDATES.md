@@ -21,7 +21,7 @@ daily, independently of `paused`, `check` and `notify`; normal new versions do n
 ```json
 {
   "checked": 1798000000, "error": "",
-  "app":     { "installed": "0.1.0", "available": "0.2.0", "url": "https://…/WrenClip-Setup.exe", "size": 1, "sha256": "hex",
+  "app":     { "installed": "0.1.0", "available": "0.2.0", "url": "https://…/WrenClip-Update.exe", "size": 1, "sha256": "hex",
                "signature": "base64", "notes": { "de": ["…"], "en": ["…"] }, "page": "https://…", "hasSource": true },
   "driver":  { "installed": "2.2.0", "available": "2.2.1", "url": "https://github.com/…/PawnIO_setup.exe", "size": 1, "sha256": "hex",
                "notes": "Vendor's text", "published": "2026-03-15", "page": "https://github.com/…/releases/tag/2.2.1",
@@ -60,8 +60,13 @@ The UI contains the public key (`UpdateKey.cs`). Without a valid signature nothi
    code of FFmpeg, x264 and the other libraries that are built in, and publishes everything with the
    [GitHub CLI](https://cli.github.com). `-PrepareOnly` stops before publishing.
 
-The release must contain `WrenClip-Setup.exe` and `latest.json` under exactly these names. As soon as it is published,
-every installed WrenClip finds it.
+The release must contain `WrenClip-Setup.exe`, `WrenClip-Update.exe` and `latest.json` under exactly these names. As soon as it
+is published, every installed WrenClip finds it.
+
+`WrenClip-Update.exe` is the same file as `WrenClip-Setup.exe`. Only the updater fetches it (address in `latest.json`), so that updates
+do not count as downloads. The badge in the README adds up `WrenClip-Setup.exe` and the ZIP without installer over all releases;
+`.github/workflows/downloads.yml` redraws it every three hours in the branch `badges`. Up to 0.6.16, the updater still
+fetched `WrenClip-Setup.exe`. To check a published file, compare the `digest` in the GitHub API instead of downloading it.
 
 ## Installation
 - **WrenClip:** the UI downloads to `%LOCALAPPDATA%\WrenClip\updates`, checks size, SHA-256 and signature, holds the file open against

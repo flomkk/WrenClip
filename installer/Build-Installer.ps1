@@ -75,7 +75,7 @@ if ($KeyFile) {
     $signature = $signer.SignData([Text.Encoding]::UTF8.GetBytes("WrenClip`n$Version`n$size`n$sha"), [Security.Cryptography.HashAlgorithmName]::SHA256)
     $notesFile = Join-Path $here '..\CHANGES.json'
     $notes = if (Test-Path $notesFile) { Get-Content $notesFile -Raw -Encoding utf8 | ConvertFrom-Json } else { @{ de = @(); en = @() } }
-    if (-not $Url) { $Url = "$Repository/releases/download/v$Version/WrenClip-Setup.exe" }
+    if (-not $Url) { $Url = "$Repository/releases/download/v$Version/WrenClip-Update.exe" }  # same file as WrenClip-Setup.exe, see Publish-Release.ps1
     # Newest version that closes a security hole (file SECURITY_UPDATE, empty = none). Gets through even while updates are paused
     $securityFile = Join-Path $here '..\SECURITY_UPDATE'
     $security = if (Test-Path $securityFile) { "$(Get-Content $securityFile -TotalCount 1)".Trim() } else { '' }

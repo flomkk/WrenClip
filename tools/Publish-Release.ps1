@@ -23,7 +23,7 @@ $zip = Join-Path $BuildRoot 'WrenClip-win-x64.zip'
 $feed = Get-Content $feedFile -Raw -Encoding utf8 | ConvertFrom-Json
 if ($feed.version -ne $version) { throw "The build is version $($feed.version), the source is $version." }
 if ($feed.sha256 -ne (Get-FileHash $setup -Algorithm SHA256).Hash) { throw 'latest.json does not belong to WrenClip-Setup.exe.' }
-if ($feed.url -notlike "https://github.com/*/releases/download/$tag/WrenClip-Setup.exe") { throw "Wrong address in latest.json: $($feed.url)" }
+if ($feed.url -notlike "https://github.com/*/releases/download/$tag/WrenClip-Update.exe") { throw "Wrong address in latest.json: $($feed.url)" }
 foreach ($file in git -C $root ls-files) {
     $built = Join-Path "$BuildRoot\src" $file
     if (-not (Test-Path -LiteralPath $built) -or (Get-FileHash -LiteralPath $built).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root $file)).Hash) { throw "Not built from this source: $file" }
@@ -34,6 +34,7 @@ $out = Join-Path $BuildRoot "release\$tag"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory $out | Out-Null
 Copy-Item $setup, $feedFile $out
+Copy-Item $setup (Join-Path $out 'WrenClip-Update.exe')  # for the updater, so that updates do not count as downloads (tools\badges.mjs)
 Copy-Item $zip (Join-Path $out "WrenClip-$version-win-x64.zip")
 git -C $root archive --format=zip "--prefix=WrenClip-$version/" -o (Join-Path $out "WrenClip-$version-Source.zip") HEAD
 if ($LASTEXITCODE -ne 0) { throw 'git archive failed.' }

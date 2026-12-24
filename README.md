@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/flomkk/WrenClip/releases/latest"><img src="docs/images/badges/version.svg" alt="Version"></a>
+  <a href="https://github.com/flomkk/WrenClip/releases"><img src="https://raw.githubusercontent.com/flomkk/WrenClip/badges/downloads.svg" alt="Downloads"></a>
   <a href="#will-it-run-on-my-pc"><img src="docs/images/badges/windows.svg" alt="Windows 10 and 11"></a>
   <a href="LICENSE"><img src="docs/images/badges/license.svg" alt="License: GPL v3"></a>
   <a href="#for-developers"><img src="docs/images/badges/made-with.svg" alt="Made with C++20 and .NET 9"></a>
