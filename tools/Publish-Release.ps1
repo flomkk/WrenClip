@@ -68,7 +68,8 @@ Get-ChildItem "$VcpkgCache\downloads" -Filter 'edrosten-fast-C-src-*.tar.gz' | C
 Compress-Archive "$third\*" (Join-Path $out "WrenClip-$version-Third-Party-Source.zip")
 Remove-Item $third -Recurse -Force
 
-Get-ChildItem $out -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } | Set-Content (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+$sums = Get-ChildItem $out -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name }
+[IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'), ($sums -join "`n") + "`n")  # LF, otherwise sha256sum -c fails
 
 # 3) Text of the release page
 if (-not $NotesFile) {
