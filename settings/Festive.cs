@@ -113,7 +113,8 @@ public sealed class FestiveEdge : FrameworkElement
     internal static readonly HashSet<FestiveEdge> All = [];
 
     /// <summary>Until then new edges snow in slowly, later ones (scrolling, search) have their snow right away.</summary>
-    private static long _growUntil;
+    private static long _growUntil, _growFrom;
+    private const double GrowTime = 4.5;
     private static int _count;
     private static readonly Dictionary<(Season, int, int, double, double, Color), Drawing> Known = [];
 
@@ -131,7 +132,7 @@ public sealed class FestiveEdge : FrameworkElement
     }
 
     /// <summary>A season begins or ends, or the program has just started: only then the snow grows.</summary>
-    internal static void SeasonStarts() => _growUntil = Environment.TickCount64 + 2500;
+    internal static void SeasonStarts() => (_growUntil, _growFrom) = (Environment.TickCount64 + 2500, 0);
 
     public FestiveEdge()
     {
@@ -141,7 +142,7 @@ public sealed class FestiveEdge : FrameworkElement
         Loaded += (_, _) =>
         {
             All.Add(this);
-            if (Environment.TickCount64 < _growUntil) Grow(4.5);
+            if (Environment.TickCount64 < Math.Max(_growUntil, _growFrom + GrowTime * 1000)) GrowAlong();
         };
         Unloaded += (_, _) => All.Remove(this);
         DataContextChanged += (_, _) =>
@@ -152,7 +153,15 @@ public sealed class FestiveEdge : FrameworkElement
 
     private void OnSeason()
     {
-        if (IsLoaded) Grow(4.5);
+        if (IsLoaded) GrowAlong();
+    }
+
+    /// <summary>All edges grow by the same clock: a card created anew in the meantime continues where its predecessor was.</summary>
+    private void GrowAlong()
+    {
+        long now = Environment.TickCount64;
+        if (_growFrom == 0) _growFrom = now;
+        Grow(GrowTime, (_growFrom - now) / 1000.0);
     }
 
     /// <summary>The snow rises from the edge.</summary>
@@ -160,18 +169,26 @@ public sealed class FestiveEdge : FrameworkElement
     {
         if (Season != Season.Christmas || !Festive.Instance.Moves)
         {
-            RenderTransform = Transform.Identity;
+            Settle();
             return;
         }
+        // Snapped to whole pixels the ready-made picture would tremble up and down while it is being stretched
+        if (CacheMode is BitmapCache { SnapsToDevicePixels: true } snapped) CacheMode = new BitmapCache(snapped.RenderAtScale);
         var scale = new ScaleTransform(1, 0);
         RenderTransform = scale;
         var grow = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(seconds)) { BeginTime = TimeSpan.FromSeconds(delay), EasingFunction = Motion.Out };
-        System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(grow, 30);
         grow.Completed += (_, _) =>
         {
-            if (ReferenceEquals(RenderTransform, scale)) RenderTransform = Transform.Identity;
+            if (ReferenceEquals(RenderTransform, scale)) Settle();
         };
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+    }
+
+    /// <summary>Fully grown: from now on in step with the picture of the card again.</summary>
+    private void Settle()
+    {
+        RenderTransform = Transform.Identity;
+        if (CacheMode is BitmapCache { SnapsToDevicePixels: false }) SetResourceReference(CacheModeProperty, "CardCache");
     }
 
     protected override void OnRender(DrawingContext dc)
