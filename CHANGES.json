@@ -1,10 +1,8 @@
 {
   "de": [
-    "Die Feiertags-Deko läuft ruhiger: Schnee, Lichterkette und Luftschlangen springen und flackern nicht mehr, auch nicht beim Scrollen und Vergrößern",
-    "Die Vorschau bei „Aufnahme“ pausiert sofort, sobald du in ein anderes Programm klickst"
+    "Die Updates-Seite meldet keine fehlgeschlagene Prüfung mehr, wenn GitHub nur eine Pause möchte, sondern nennt die Uhrzeit, ab der es weitergeht"
   ],
   "en": [
-    "The festive decoration runs more calmly: snow, lights and streamers no longer jump or flicker, not even while scrolling or resizing",
-    "The preview under “Recording” pauses at once when you click into another program"
+    "The Updates page no longer reports a failed check when GitHub only wants a break, but tells you when it continues"
   ]
 }
