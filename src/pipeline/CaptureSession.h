@@ -92,6 +92,11 @@ class CaptureSession {
 
   // running counters for the statistics overlay (thread-safe, accumulated since session start)
   uint64_t FramesCaptured() const { return capture_.FramesDelivered(); }
+  // for the performance recording (kMsgPerformance)
+  struct Counters {
+    uint64_t late, queueDrops, writeDrops, submitted, submitUs;
+  };
+  Counters Totals() const { return {totalLate_, totalQueueDrops_, totalWriteDrops_, totalSubmitted_, totalSubmitUs_}; }
   uint64_t FramesLost() const { return totalLate_ + totalQueueDrops_ + totalWriteDrops_; }
 
  private:
@@ -173,6 +178,7 @@ class CaptureSession {
   // statistics (to the log every 10 s)
   std::atomic<uint64_t> statPrepared_{0}, statLate_{0}, statQueueDrops_{0}, statWriteDrops_{0};
   std::atomic<uint64_t> totalLate_{0}, totalQueueDrops_{0}, totalWriteDrops_{0};  // like stat*, but never reset
+  std::atomic<uint64_t> totalSubmitted_{0}, totalSubmitUs_{0};
   std::atomic<uint64_t> statSubmitMaxUs_{0}, statWriteMaxUs_{0}, statWriteQueueMax_{0};
 
   int fps_ = 60;

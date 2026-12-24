@@ -7,6 +7,7 @@
 
 #include <dwmapi.h>
 #include <shellapi.h>
+#include <psapi.h>
 #include <shlobj.h>
 
 #include <algorithm>
@@ -201,6 +202,7 @@ bool App::Init() {
   msgOpenSettings_ = RegisterWindowMessageW(kMsgOpenSettings);
   msgAction_ = RegisterWindowMessageW(kMsgAction);
   msgQueryStatus_ = RegisterWindowMessageW(kMsgQueryStatus);
+  msgPerformance_ = RegisterWindowMessageW(kMsgPerformance);
   msgHotkeyMode_ = RegisterWindowMessageW(kMsgHotkeyMode);
   msgHotkeyStatus_ = RegisterWindowMessageW(kMsgHotkeyStatus);
   msgHotkeyPressed_ = RegisterWindowMessageW(kMsgHotkeyPressed);
@@ -228,6 +230,7 @@ bool App::Init() {
   ChangeWindowMessageFilterEx(hwnd_, msgOpenSettings_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgAction_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgQueryStatus_, MSGFLT_ALLOW, nullptr);
+  ChangeWindowMessageFilterEx(hwnd_, msgPerformance_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgHotkeyMode_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgHotkeyStatus_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgTestNotice_, MSGFLT_ALLOW, nullptr);
@@ -1613,6 +1616,43 @@ LRESULT App::QueryStatus() {
   return static_cast<LRESULT>(v);
 }
 
+// The recorder reports its own values, so the GUI does not have to open any process.
+LRESULT App::QueryPerformance(WPARAM value) {
+  const bool live = session_ && session_->Running();
+  const CaptureSession::Counters t = live ? session_->Totals() : CaptureSession::Counters{};
+  PROCESS_MEMORY_COUNTERS_EX memory{};
+  uint64_t v = 0;
+  switch (value) {
+    case 1: v = GetCurrentProcessId(); break;
+    case 2: {  // CPU time in 100 ns
+      FILETIME created, ended, kernel, user;
+      GetProcessTimes(GetCurrentProcess(), &created, &ended, &kernel, &user);
+      auto ticks = [](const FILETIME& f) { return static_cast<uint64_t>(f.dwHighDateTime) << 32 | f.dwLowDateTime; };
+      v = ticks(kernel) + ticks(user);
+      break;
+    }
+    case 3:
+    case 4:
+      GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory));
+      v = value == 3 ? memory.WorkingSetSize : memory.PrivateUsage;
+      break;
+    case 5: {
+      DWORD handles = 0;
+      GetProcessHandleCount(GetCurrentProcess(), &handles);
+      v = handles;
+      break;
+    }
+    case 6: v = live ? session_->FramesCaptured() : 0; break;
+    case 7: v = t.submitted; break;
+    case 8: v = t.submitUs; break;
+    case 9: v = t.late; break;
+    case 10: v = t.queueDrops; break;
+    case 11: v = t.writeDrops; break;
+    default: return 0;
+  }
+  return static_cast<LRESULT>(v + 1);
+}
+
 bool App::EnqueueUpload(const COPYDATASTRUCT* data) {
   if (!data || data->dwData != kCopyDataUpload || !data->lpData || data->cbData < sizeof(wchar_t) ||
       data->cbData > 65536)
@@ -1716,6 +1756,7 @@ LRESULT App::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return 0;
   }
   if (msg == msgQueryStatus_ && msg != 0) return QueryStatus();
+  if (msg == msgPerformance_ && msg != 0) return QueryPerformance(wp);
   if (msg == msgHotkeyMode_ && msg != 0) {
     SetHotkeyMode(wp, reinterpret_cast<HWND>(lp));
     return 0;

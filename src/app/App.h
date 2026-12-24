@@ -44,6 +44,9 @@ inline constexpr wchar_t kMsgReloadConfig[] = L"WrenClip.ReloadConfig";
 inline constexpr wchar_t kMsgAction[] = L"WrenClip.Action";
 // query via SendMessageTimeout; structure of the reply: see App::QueryStatus and CoreWindow in settings/Native.cs
 inline constexpr wchar_t kMsgQueryStatus[] = L"WrenClip.QueryStatus";
+// wParam: number of a value, reply: value + 1, 0 = unknown. Only counters of WrenClip itself, see App::QueryPerformance
+// and settings/PerfTrace.cs
+inline constexpr wchar_t kMsgPerformance[] = L"WrenClip.Performance";
 // wParam 0 = normal, 1 = hotkeys unregistered, 2 = test (only report pressed hotkeys); lParam = window of the GUI.
 // 1 and 2 expire by themselves 3 s after the last message.
 inline constexpr wchar_t kMsgHotkeyMode[] = L"WrenClip.HotkeyMode";
@@ -173,7 +176,9 @@ class App {
   UINT msgReloadConfig_ = 0;
   UINT msgOpenSettings_ = 0;
   UINT msgAction_ = 0;
+  LRESULT QueryPerformance(WPARAM value);  // for the performance recording of the GUI
   UINT msgQueryStatus_ = 0;
+  UINT msgPerformance_ = 0;
   std::string settingsRead_;     // last loaded settings
   int64_t databaseVersion_ = -1;  // PRAGMA data_version: changes as soon as someone else writes
   ULONGLONG nextBackup_ = 0;

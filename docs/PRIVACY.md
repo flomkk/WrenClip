@@ -32,6 +32,7 @@ or Replay is running. This and other data is stored only locally:
 | Screenshots and GIFs | `Pictures\WrenClip` |
 | Settings, clip names, tags, favorites, edit drafts, upload queue | `%APPDATA%\WrenClip\wrenclip.db`, backups in `%LOCALAPPDATA%\WrenClip\backup` and in the clip folder under `Databases` |
 | Logs, including those of the installer and uninstaller (they stay after uninstalling) | `%LOCALAPPDATA%\WrenClip\logs` |
+| Performance recording, only if you start one: load, hardware and a few settings, no names of clips, folders or programs | your Downloads folder |
 | Replay file | `%LOCALAPPDATA%\WrenClip\replay` (deleted on exit) |
 | YouTube credentials (refresh token, client secret) | Windows Credential Manager, encrypted with your Windows account |
 | Your own uploaders | in `wrenclip.db`: the name in plain text, everything else (address, keys) encrypted with your Windows account |

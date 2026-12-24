@@ -59,6 +59,7 @@ body:
       label: Logs
       description: |
         Drag `wrenclip.log` and `wrenclip-debug.log` from `%LocalAppData%\WrenClip\logs` into this field. For problems with the installation, take the newest `setup_….log`.
+        If WrenClip stutters or is slow, add a performance recording: Settings → General → Advanced → Record.
         Everyone can read what you attach here. Look through the files first and remove anything you don't want to share, such as folder names or window titles.
   - type: checkboxes
     id: checked

@@ -260,6 +260,21 @@ The window's close button only hides it; show it again via the “Debug” page.
 runtime, RAM, window size/DPI, output folder (files, free space), line and error count.
 Starting with `--no-debug` hides the window for that run; the file is still written.
 
+## Performance recording
+
+If WrenClip stutters or needs too much of your PC, go to **Settings → General → Advanced** and choose **Record**. WrenClip then measures
+itself for 30 seconds. Meanwhile, use it in the way that causes the problem. Afterwards `WrenClip-Performance-<date>.zip` is in your Downloads folder.
+Nothing is sent, you decide whether to attach the file to a bug report.
+
+| File in it | Contents |
+|---|---|
+| `report.txt` | overview: load, memory, reaction time and stalls of the window, frames of the recorder and lost frames, total load of the PC, what was open |
+| `trace.json` | timeline of every task of the window and all values, four times per second. Opens in [Perfetto](https://ui.perfetto.dev) or `chrome://tracing` |
+| `system_info.json` | versions, processor, graphics card, screens and the settings that matter for performance |
+
+It contains no names of clips, folders, windows, other programs or users. No other program is opened for measuring: the recorder reports its
+own values, everything else is the total load from Windows, as in Task Manager.
+
 ## Files
 
 | What | Where |

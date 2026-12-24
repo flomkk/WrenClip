@@ -1549,5 +1549,12 @@
   "Aufnahme und Replay laufen weiter": "Recording and Replay keep running",
   "Aufnahme läuft weiter": "Recording keeps running",
   "Replay läuft weiter": "Replay keeps running",
-  "Aufgenommen mit WrenClip": "Recorded with WrenClip"
+  "Aufgenommen mit WrenClip": "Recorded with WrenClip",
+  "Leistung aufzeichnen": "Record performance",
+  "Leistungstest Performance ruckelt langsam Fehler melden Support": "performance test trace stutter slow lag report bug support",
+  "Misst WrenClip 30 Sekunden lang und legt eine Datei in Downloads ab, die du mit einer Fehlermeldung mitschicken kannst. Namen von Clips, Ordnern oder anderen Programmen stehen nicht darin.": "Measures WrenClip for 30 seconds and puts a file in Downloads that you can attach to a bug report. It contains no names of clips, folders or other programs.",
+  "Aufzeichnen": "Record",
+  "Läuft noch {0} Sekunden. Benutze WrenClip dabei so, dass das Problem auftritt.": "{0} seconds left. Meanwhile, use WrenClip in the way that causes the problem.",
+  "Datei wird geschrieben …": "Writing the file …",
+  "Leistung aufgezeichnet": "Performance recorded"
 }

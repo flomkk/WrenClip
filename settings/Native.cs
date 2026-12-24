@@ -141,6 +141,15 @@ internal static class CoreWindow
         return (bits & 0x100) == 0 ? null : Enum.GetValues<CoreAction>().Where(a => (bits & 1L << ((int)a - 1)) != 0).ToHashSet();
     }
 
+    /// <summary>One counter of the recorder, numbers see App::QueryPerformance. null = not running or an older recorder.</summary>
+    public static long? Performance(int value)
+    {
+        IntPtr h = FindWindow("WrenClipCoreWindow", null);
+        if (h == IntPtr.Zero || SendMessageTimeout(h, RegisterWindowMessage("WrenClip.Performance"), value, IntPtr.Zero, SmtoAbortIfHung, 400, out IntPtr reply) == IntPtr.Zero)
+            return null;
+        return reply == IntPtr.Zero ? null : reply.ToInt64() - 1;
+    }
+
     /// <summary>Shows a sample notification. false = the core is not running.</summary>
     /// <param name="kind">kind as ToastKind in the core, -1 = the general sample notification.</param>
     public static bool TestNotice(bool sound, int kind = -1)

@@ -610,6 +610,8 @@ void CaptureSession::SubmitLoop() {
       QueryPerformanceCounter(&t1);
       double ms = (t1.QuadPart - t0.QuadPart) * 1000.0 / freq.QuadPart;
       if (uint64_t us = static_cast<uint64_t>(ms * 1000); us > statSubmitMaxUs_) statSubmitMaxUs_ = us;
+      ++totalSubmitted_;
+      totalSubmitUs_ += static_cast<uint64_t>(ms * 1000);
       sumMs += ms;
       maxMs = std::max(maxMs, ms);
       ++count;

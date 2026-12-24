@@ -2428,6 +2428,18 @@
                 </Border>
               </StackPanel>
             </Border>
+            <TextBlock Text="{local:T 'Erweitert'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="TraceRow" Glyph="&#xE9D9;" Title="{local:T 'Leistung aufzeichnen'}" local:SettingRow.Keywords="{local:T 'Leistungstest Performance ruckelt langsam Fehler melden Support'}"
+                                  Hint="{local:T 'Misst WrenClip 30 Sekunden lang und legt eine Datei in Downloads ab, die du mit einer Fehlermeldung mitschicken kannst. Namen von Clips, Ordnern oder anderen Programmen stehen nicht darin.'}">
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="TraceShow" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE838;" Content="{local:T 'Datei zeigen'}" Click="OnShowTrace" Margin="0,0,8,0" Visibility="Collapsed"/>
+                    <Button x:Name="TraceButton" Style="{StaticResource Btn}" Content="{local:T 'Aufzeichnen'}" Click="OnRecordTrace"/>
+                  </StackPanel>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
             </StackPanel>
           </TabItem>
 
