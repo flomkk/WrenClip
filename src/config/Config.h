@@ -145,6 +145,7 @@ struct UpdatesConfig {
   bool check = true;                  // check 2 minutes after startup and then daily
   bool notify = true;                 // report anything new as a notification
   bool paused = false;                // indefinitely: neither look for nor report normal updates
+  bool beta = false;                  // also offer versions that are still being tested (pre-releases)
   bool security = true;               // still look for and report security updates and vulnerabilities, regardless of everything above
   bool pauseOnVulnerability = true;   // don't query the CPU temperature if there is a known vulnerability in PawnIO
 };

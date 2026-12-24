@@ -106,7 +106,8 @@ until you decide otherwise.
 `wrenclip.exe`. Keep the folders together.
 
 **Updates:** WrenClip looks for a new version once a day and tells you about it. One click under **Settings → Updates**
-downloads it, checks its signature and installs it. You can pause this or turn it off there.
+downloads it, checks its signature and installs it. You can pause this or turn it off there. If you want to try new versions
+earlier, turn on **Get beta updates** on the same page. They may still have bugs, and you can opt out again at any time.
 
 **Uninstall:** under Windows Settings → Apps. With the ZIP version, turn off “Start with Windows”, quit WrenClip and delete
 its folder. Your clips always stay.

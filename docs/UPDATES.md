@@ -18,14 +18,14 @@ crash lines also state the version.
 
 ## Config
 `updates.paused` (false; on = neither look for nor report normal updates), `updates.security` (true; look for and report security updates and vulnerabilities
-daily, independently of `paused`, `check` and `notify`; normal new versions do not enter the state this way), `updates.check` (true), `updates.notify` (true), `updates.pauseOnVulnerability` (true)
+daily, independently of `paused`, `check` and `notify`; normal new versions do not enter the state this way), `updates.beta` (false; also offer beta versions), `updates.check` (true), `updates.notify` (true), `updates.pauseOnVulnerability` (true)
 
 ## Structure of the value
 ```json
 {
   "checked": 1798000000, "error": "",
   "app":     { "installed": "0.1.0", "available": "0.2.0", "url": "https://…/WrenClip-Update.exe", "size": 1, "sha256": "hex",
-               "signature": "base64", "notes": { "de": ["…"], "en": ["…"] }, "page": "https://…", "hasSource": true },
+               "signature": "base64", "notes": { "de": ["…"], "en": ["…"] }, "page": "https://…", "hasSource": true, "beta": false, "stable": "0.2.0" },
   "driver":  { "installed": "2.2.0", "available": "2.2.1", "url": "https://github.com/…/PawnIO_setup.exe", "size": 1, "sha256": "hex",
                "notes": "Vendor's text", "published": "2026-03-15T18:20:00Z", "page": "https://github.com/…/releases/tag/2.2.1",
                "security": [ { "id": "CVE-…", "severity": "high", "summary": "…", "affected": "<= 2.2.0", "fixed": "2.2.1", "url": "https://…" } ] },
@@ -38,6 +38,7 @@ daily, independently of `paused`, `check` and `notify`; normal new versions do n
 ```
 `installed` empty = not set up; driver and modules are then not reported. `available` = newest stable version, even if
 it equals the installed one. `security` only contains vulnerabilities that affect the **installed** version, even without an available update.
+`app.beta` = true: the available version is a beta; `app.stable` is the newest finished version. If the installed one is newer than that, it is a beta itself.
 `paused` = true: a vulnerability is known and `pauseOnVulnerability` is on; the core then does not query the CPU temperature.
 
 Sources: GitHub API `repos/namazso/PawnIO.Setup/releases/latest` and `PawnIO.Modules/releases/latest` (sha256 = `assets[].digest`),
@@ -52,6 +53,9 @@ Address of the update description: `latest.json` of the newest release on GitHub
 empty would mean no source, `hasSource: false`). For testing, the environment variable
 `WRENCLIP_UPDATE_FEED` (URL or file path) replaces it. Contents: `{ "version", "security", "url", "size", "sha256", "signature", "notes", "page", "published" }` (UTC time, added by `tools/Publish-Release.ps1`),
 `url` may be a local path if the description is local.
+**Beta updates:** whoever turns on “Get beta updates” (`updates.beta`) is also asked the file `latest.json` in the branch `beta` (`kBetaFeed`, for testing
+`WRENCLIP_UPDATE_FEED_BETA`). The newer of the two versions counts. A beta is a pre-release on GitHub; the address of the finished version (`releases/latest`)
+leaves those out, so nobody else gets one. After switching it off, an installed beta stays until a newer finished version is out.
 **Security update:** `security` names the newest version that closes a vulnerability (in WrenClip or something built in such as FFmpeg). Anyone who has an
 older one gets the update as a security update, even if a normal version has appeared since. To do this, write the
 version into the file `SECURITY_UPDATE` before building and leave it there; empty = none yet.
@@ -64,6 +68,11 @@ The UI contains the public key (`UpdateKey.cs`). Without a valid signature nothi
 3. Run `tools/Publish-Release.ps1`. It checks that build, version, signature and source belong together, collects the source
    code of FFmpeg, x264 and the other libraries that are built in, and publishes everything with the
    [GitHub CLI](https://cli.github.com). `-PrepareOnly` stops before publishing.
+
+**Beta first:** the same steps, but without `node tools/badges.mjs` (the README keeps naming the finished version) and with
+`tools/Publish-Release.ps1 -Beta`. If it proves itself, `tools/Publish-Release.ps1 -Promote` turns exactly this release into the finished version for
+everybody, nothing is built again; then run `node tools/badges.mjs`, commit and push. If it does not, raise the number and publish the next beta.
+Every release, beta or not, also updates the branch `beta`, which only holds `latest.json`.
 
 The release must contain `WrenClip-Setup-<version>.exe`, `WrenClip-Update.exe` and `latest.json` under exactly these names. As soon
 as it is published, every installed WrenClip finds it, and the download links in the README (`tools/badges.mjs`) work.

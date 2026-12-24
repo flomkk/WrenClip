@@ -108,7 +108,8 @@ public partial class MainWindow
         if (words.Length > 0) ApplySettingsSearch([]);  // show everything first, otherwise the search restores old visibilities
 
         UpdateState? state = _updates;
-        UpdCheckRow.IsEnabled = UpdNotifyRow.IsEnabled = !UpdatesPaused;
+        if (state != null) state.TakesBeta = UpdBeta.IsChecked == true;
+        UpdCheckRow.IsEnabled = UpdNotifyRow.IsEnabled = UpdBetaRow.IsEnabled = !UpdatesPaused;
         ShowUpdateHint();
 
         ShowUpdateHead();
@@ -181,7 +182,7 @@ public partial class MainWindow
         if (update)
         {
             UpdatePart app = state!.App;
-            UpdAppRow.Title = gap ? "WrenClip " + app.Available : L.F("Version {0} ist verfügbar", app.Available);
+            UpdAppRow.Title = gap ? "WrenClip " + app.Available : app.Beta ? L.F("Version {0} (Beta) ist verfügbar", app.Available) : L.F("Version {0} ist verfügbar", app.Available);
             UpdAppRow.Hint = ReleasedText(app) + (app.Size > 0 ? L.F("Installiert ist {0}. Download {1}.", state.AppInstalled, Size(app.Size))
                 : L.F("Installiert ist {0}.", state.AppInstalled));
             foreach (string note in app.Notes.Take(5))
@@ -192,7 +193,9 @@ public partial class MainWindow
         else
         {
             UpdAppRow.Title = "WrenClip";
-            UpdAppRow.Hint = current ? L.F("Version {0} ist aktuell", AppInfo.Version)
+            UpdAppRow.Hint = current && state!.IsBeta && state.TakesBeta ? L.F("Version {0} (Beta) ist aktuell", AppInfo.Version)
+                : current && state!.IsBeta ? L.F("Version {0} ist noch eine Beta, die nächste fertige Version löst sie ab", AppInfo.Version)
+                : current ? L.F("Version {0} ist aktuell", AppInfo.Version)
                 : L.F("Version {0}", AppInfo.Version) + (UpdatesPaused ? "" : ". " + (state == null ? L.T("Noch nicht geprüft.") : L.T("Für WrenClip ist noch keine Update-Quelle hinterlegt")));
         }
         ShowExtra(UpdAppExtra);

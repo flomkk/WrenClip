@@ -3,17 +3,32 @@
     Publishes the finished build as a release on GitHub, see docs\UPDATES.md.
 .PARAMETER PrepareOnly
     Only puts the files together and checks them, publishes nothing.
+.PARAMETER Beta
+    Publishes it as a pre-release: only those get it who turned on "Get beta updates".
+.PARAMETER Promote
+    Turns the published beta of this version into the finished version for everybody. Nothing is built or uploaded again.
 #>
 param(
     [string]$BuildRoot = 'C:\wrenclip-build',
     [string]$VcpkgCache = "$env:LOCALAPPDATA\vcpkg",
     [string]$NotesFile = '',
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [switch]$Beta,
+    [switch]$Promote
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = (Get-Content (Join-Path $root 'VERSION') -TotalCount 1).Trim()
 $tag = "v$version"
+
+if ($Promote) {
+    $repository = ((git -C $root remote get-url origin) -replace '\.git$', '' -split '/')[-2..-1] -join '/'
+    if ((gh release view $tag --repo $repository --json isPrerelease --jq .isPrerelease) -ne 'true') { throw "$tag is not a published beta." }
+    gh release edit $tag --repo $repository --prerelease=false --latest
+    if ($LASTEXITCODE -ne 0) { throw 'The beta could not be released for everybody.' }
+    Write-Host "WrenClip $version is now the finished version. Next: node tools/badges.mjs, commit, push." -ForegroundColor Green
+    return
+}
 
 # 1) Source, build and update description must belong together
 if (git -C $root status --porcelain) { throw 'There are changes that are not committed.' }
@@ -86,6 +101,28 @@ if ($PrepareOnly) { Write-Host "Ready in $out, nothing published." -ForegroundCo
 $repository = ([uri]$feed.url).AbsolutePath.Split('/')[1..2] -join '/'
 $head = git -C $root rev-parse HEAD
 if ((gh api "repos/$repository/commits/$head" --jq .sha) -ne $head) { throw 'The source has not been pushed yet.' }
-gh release create $tag --repo $repository --target $head --title "WrenClip $version" --notes-file $NotesFile (Get-ChildItem $out -File).FullName
+$kind = if ($Beta) { '--prerelease' } else { '--latest' }
+$title = "WrenClip $version" + $(if ($Beta) { ' Beta' })
+gh release create $tag --repo $repository --target $head $kind --title $title --notes-file $NotesFile (Get-ChildItem $out -File).FullName
 if ($LASTEXITCODE -ne 0) { throw 'The release could not be published.' }
+
+# 5) Branch "beta": holds only latest.json, asked by everybody who takes beta updates (kBetaFeed in src\app\Updates.cpp).
+#    Put together beside the working folder, so neither its files nor its branch change
+$env:GIT_INDEX_FILE = Join-Path $BuildRoot 'release\beta.index'
+try {
+    if (Test-Path $env:GIT_INDEX_FILE) { Remove-Item $env:GIT_INDEX_FILE }
+    $blob = git -C $root hash-object -w --no-filters (Join-Path $out 'latest.json')
+    git -C $root update-index --add --cacheinfo "100644,$blob,latest.json"
+    $tree = git -C $root write-tree
+} finally {
+    Remove-Item $env:GIT_INDEX_FILE -ErrorAction SilentlyContinue
+    Remove-Item Env:GIT_INDEX_FILE
+}
+$before = (git -C $root ls-remote origin refs/heads/beta) -split '\s' | Select-Object -First 1
+$parent = @()
+if ($before) { git -C $root fetch -q origin refs/heads/beta; $parent = '-p', $before }
+$commit = git -C $root commit-tree $tree @parent -m "WrenClip $version"
+if (-not $commit) { throw 'The branch beta could not be put together.' }
+git -C $root push -q origin "${commit}:refs/heads/beta"
+if ($LASTEXITCODE -ne 0) { throw 'The release is published, but the branch beta could not be updated.' }
 Write-Host "Published: https://github.com/$repository/releases/tag/$tag" -ForegroundColor Green

@@ -292,6 +292,7 @@ public partial class MainWindow : Window, IDialogHost
         UpdCheck.IsChecked = updates.Get("check", true);
         UpdNotify.IsChecked = updates.Get("notify", true);
         UpdOff.IsChecked = updates.Get("paused", false);
+        UpdBeta.IsChecked = updates.Get("beta", false);
         UpdSecurity.IsChecked = updates.Get("security", true);
         UpdPause.IsChecked = updates.Get("pauseOnVulnerability", true);
 
@@ -426,6 +427,7 @@ public partial class MainWindow : Window, IDialogHost
         updates["check"] = UpdCheck.IsChecked == true;
         updates["notify"] = UpdNotify.IsChecked == true;
         updates["paused"] = UpdOff.IsChecked == true;
+        updates["beta"] = UpdBeta.IsChecked == true;
         updates["security"] = UpdSecurity.IsChecked == true;
         updates["pauseOnVulnerability"] = UpdPause.IsChecked == true;
         return ui;
@@ -507,7 +509,7 @@ public partial class MainWindow : Window, IDialogHost
             }
             Core.SaveConfig(config);
             _cfg = config;
-            bool waits = ChangesWaitForRecording(ui);
+            bool waits = ChangesWaitForRecording(ui), beta = !JsonNode.DeepEquals(ui["updates"]?["beta"], _uiState["updates"]?["beta"]);
             if (!JsonNode.DeepEquals(ui["hotkeys"], _uiState["hotkeys"])) _heldByOthers = [];  // applies again only after a new query
             ApplyToUi();  // also shows what has been changed outside the UI meanwhile
             DebugLog.Write("CONFIG", "Saved");  // DebugLog.DiffConfig logs the changed values
@@ -515,6 +517,7 @@ public partial class MainWindow : Window, IDialogHost
             DebugLog.WatchOutputFolder(EffectiveOutputFolder());
             WatchFolder(EffectiveOutputFolder());
             Okay(L.T("Einstellungen gespeichert"));
+            if (beta) _ = CheckUpdatesAsync();  // signed up or off: look right away what is offered now
             if (waits && QueryRecording())
                 AppDialog.Notify(this, L.T("Gespeichert"), L.T("Die Aufnahme läuft weiter wie bisher. Änderungen an Aufnahme, Audio und Replay gelten erst danach."), DialogKind.Info);
             return true;

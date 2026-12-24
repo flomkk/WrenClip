@@ -42,6 +42,7 @@ constexpr Entry kTexts[] = {
 
     // updates
     LC_TEXT("WrenClip {} ist da", "WrenClip {} is here"),
+    LC_TEXT("WrenClip {} (Beta) ist da", "WrenClip {} (beta) is here"),
     LC_TEXT("PawnIO {} ist da", "PawnIO {} is here"),
     LC_TEXT("PawnIO-Module {} sind da", "PawnIO modules {} are here"),
     LC_TEXT("Klicken, um das Update anzusehen", "Click to view the update"),

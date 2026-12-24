@@ -31,6 +31,9 @@ namespace fs = std::filesystem;
 // WrenClip's own update description: a file of the newest release on GitHub (made by installer/Build-Installer.ps1).
 // The address also stands there.
 constexpr char kAppFeed[] = "https://github.com/flomkk/WrenClip/releases/latest/download/latest.json";
+// The newest version for everybody who takes beta updates: the same file of the newest pre-release, in the branch "beta"
+// (tools/Publish-Release.ps1). GitHub leaves pre-releases out of "latest", so nobody else ever sees them.
+constexpr char kBetaFeed[] = "https://raw.githubusercontent.com/flomkk/WrenClip/beta/latest.json";
 constexpr auto kFirstCheck = std::chrono::minutes(2);
 constexpr auto kInterval = std::chrono::hours(24);
 constexpr int64_t kPartsPause = 10 * 60, kPartsRetry = 3 * 60;  // s, see PartsDue
@@ -459,6 +462,21 @@ bool ClosesAppGap(const json& app) {
   return !fixed.empty() && version::Compare(fixed, WRENCLIP_VERSION) > 0 && version::Compare(available, fixed) >= 0;
 }
 
+// Finished version or beta: the newer one counts. If a source did not answer, never go back behind what is already known.
+std::optional<json> PickApp(const std::optional<json>& ready, const std::optional<json>& beta, const json& before, bool takesBeta) {
+  const auto number = [](const json& app) { return version::Clean(Str(app, "available")); };
+  const std::string stable = ready ? number(*ready) : Str(before, "stable");
+  const bool newer = takesBeta && beta && (stable.empty() || version::Compare(number(*beta), stable) > 0);
+  if (!newer && !ready) return std::nullopt;
+  json best = newer ? *beta : *ready;
+  best["beta"] = newer;
+  best["stable"] = stable;
+  const bool complete = ready && (!takesBeta || beta), hidden = !takesBeta && At(before, "beta") == json(true);
+  const std::string known = number(before);
+  if (!complete && !hidden && !known.empty() && version::Compare(known, number(best)) > 0) return std::nullopt;
+  return best;
+}
+
 void TakeApp(json& state, const std::optional<json>& found, bool hasSource, bool securityOnly) {
   json a = hasSource && At(state, "app").is_object() ? At(state, "app") : json::object();
   if (found && (!securityOnly || ClosesAppGap(*found))) a.update(*found);
@@ -496,7 +514,7 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     const json before = ReadState();
     const auto now = static_cast<int64_t>(std::time(nullptr));
     json wait = json::object();
-    for (const char* host : {"github.com", "api.github.com", "services.nvd.nist.gov"})
+    for (const char* host : {"github.com", "raw.githubusercontent.com", "api.github.com", "services.nvd.nist.gov"})
       if (Waiting(before, host, now)) wait[host] = At(before, "wait")[host];
     const auto source = [&](const char* name, const char* host, auto&& fetch) {
       if (stop && *stop) return false;
@@ -525,10 +543,21 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
       }
     };
 
-    std::string feed = Env(L"WRENCLIP_UPDATE_FEED");
-    if (feed.empty()) feed = kAppFeed;
-    std::optional<json> app;
-    if (!feed.empty()) source("WrenClip", "github.com", [&] { app = AppFeed(*http, feed); });
+    Config config;
+    try {
+      config = Config::Load();
+    } catch (const std::exception&) {
+    }
+
+    std::string feed = Env(L"WRENCLIP_UPDATE_FEED"), betaFeed = Env(L"WRENCLIP_UPDATE_FEED_BETA");
+    if (feed.empty()) {
+      feed = kAppFeed;
+      if (betaFeed.empty()) betaFeed = kBetaFeed;
+    }
+    const bool takesBeta = config.updates.beta && !betaFeed.empty();
+    std::optional<json> ready, beta;
+    if (!feed.empty()) source("WrenClip", "github.com", [&] { ready = AppFeed(*http, feed); });
+    if (takesBeta) source("WrenClip beta", "raw.githubusercontent.com", [&] { beta = AppFeed(*http, betaFeed); });
 
     // without an installed sensor service driver and modules are not queried at all, and not on every click (PartsDue)
     const bool parts = (!installed.driver.empty() || !installed.modules.empty()) && (stop || PartsDue(before, installed, now));
@@ -563,12 +592,6 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     if (!parts) driverComplete = modulesComplete = false;  // keep what is known
     if (stop && *stop) return false;
 
-    Config config;
-    try {
-      config = Config::Load();
-    } catch (const std::exception&) {
-    }
-
     const StateLock lock;
     json state = ReadState();
     const bool reached = answered > 0 || asked == 0;
@@ -579,7 +602,7 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     state["wait"] = wait;
     if (parts) state["parts"] = {{"asked", now}, {"driver", installed.driver}, {"modules", installed.modules}, {"complete", driver.has_value() == !installed.driver.empty() && modules.has_value() == !installed.modules.empty() && driverComplete && modulesComplete}};
 
-    TakeApp(state, app, !feed.empty(), securityOnly);
+    TakeApp(state, PickApp(ready, beta, At(state, "app"), takesBeta), !feed.empty(), securityOnly);
     TakePart(state, "driver", installed.driver, driver, driverSecurity, driverComplete, securityOnly);
     TakePart(state, "modules", installed.modules, modules, modulesSecurity, modulesComplete, securityOnly);
     state["paused"] = Paused(state, installed, config.updates.pauseOnVulnerability);
@@ -589,7 +612,7 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
       log::Warn("Updates: result could not be saved");
       return false;
     }
-    log::Info("Updates checked{}: app {}, PawnIO {} -> {} ({} security), modules {} -> {} ({} security), paused {}", securityOnly ? " (security only)" : "", Str(At(state, "app"), "available"),
+    log::Info("Updates checked{}: app {}{}, PawnIO {} -> {} ({} security), modules {} -> {} ({} security), paused {}", securityOnly ? " (security only)" : "", Str(At(state, "app"), "available"), At(At(state, "app"), "beta") == json(true) ? " (beta)" : "",
               installed.driver, Str(At(state, "driver"), "available"), At(At(state, "driver"), "security").size(), installed.modules,
               Str(At(state, "modules"), "available"), At(At(state, "modules"), "security").size(), At(state, "paused").dump());
     return reached;
@@ -603,8 +626,9 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
 
 // --- Notifications --------------------------------------------------------------------------------
 
-UpdateNotice AppNotice(const std::string& available) {
-  return {ToastKind::Update, TrFormat(L"WrenClip {} ist da", Utf8ToWide(available)), Tr(L"Klicken, um das Update anzusehen"), {{"app", available}}};
+UpdateNotice AppNotice(const std::string& available, bool beta = false) {
+  const std::wstring v = Utf8ToWide(available);
+  return {ToastKind::Update, beta ? TrFormat(L"WrenClip {} (Beta) ist da", v) : TrFormat(L"WrenClip {} ist da", v), Tr(L"Klicken, um das Update anzusehen"), {{"app", available}}};
 }
 
 UpdateNotice AppSecurityNotice(const std::string& available, const std::string& fixed) {
@@ -629,12 +653,13 @@ std::vector<UpdateNotice> Notices(const json& state, const Installed& installed,
   std::vector<UpdateNotice> list;
   const bool normal = config.notify && !config.paused;
   const json& notified = At(state, "notified");
+  const bool beta = At(At(state, "app"), "beta") == json(true), wanted = !beta || config.beta;  // signed off: not a word about the beta anymore
   const std::string app = version::Clean(Str(At(state, "app"), "available"));
   const std::string fixed = version::Clean(Str(At(state, "app"), "security"));
-  if (config.security && ClosesAppGap(At(state, "app"))) {
+  if (wanted && config.security && ClosesAppGap(At(state, "app"))) {
     if (Str(notified, "appSecurity") != fixed) list.push_back(AppSecurityNotice(app, fixed));
-  } else if (normal && !app.empty() && version::Compare(app, WRENCLIP_VERSION) > 0 && Str(notified, "app") != app) {
-    list.push_back(AppNotice(app));
+  } else if (wanted && normal && !app.empty() && version::Compare(app, WRENCLIP_VERSION) > 0 && Str(notified, "app") != app) {
+    list.push_back(AppNotice(app, beta));
   }
 
   bool securityShown = false;  // driver and modules do not report the same gap twice
@@ -716,7 +741,7 @@ void Updates::Start(const UpdatesConfig& config) {
 
 void Updates::UpdateConfig(const UpdatesConfig& config) {
   if (config.pauseOnVulnerability != config_.pauseOnVulnerability || config.notify != config_.notify || config.paused != config_.paused ||
-      config.security != config_.security)
+      config.beta != config_.beta || config.security != config_.security)
     stale_ = true;
   config_ = config;
   if (!shared_) return;
@@ -906,6 +931,24 @@ int RunUpdatesSelfTest() {
   seen["notified"] = {{"app", "99.1.0"}, {"driver", "2.3.0"}};
   seen["app"]["security"] = "99.1.0";
   test("security: reported even if the version was seen as normal", kinds(seen, on) == "S");
+  const auto pick = [&](const char* ready, const char* beta, const json& before, bool takes) {
+    const auto some = [&](const char* v) { return *v ? std::make_optional<json>(app(v, "")) : std::nullopt; };
+    const auto best = PickApp(some(ready), some(beta), before, takes);
+    return best ? Str(*best, "available") + (At(*best, "beta") == json(true) ? " beta" : "") : std::string("keep");
+  };
+  const json none = json::object(), knowsBeta = {{"available", "99.2.0"}, {"beta", true}, {"stable", "99.1.0"}};
+  test("beta: only for those who signed up", pick("99.1.0", "99.2.0", none, false) == "99.1.0" && pick("99.1.0", "99.2.0", none, true) == "99.2.0 beta");
+  test("beta: the finished version counts once it is as new", pick("99.2.0", "99.2.0", none, true) == "99.2.0" && pick("99.3.0", "99.2.0", none, true) == "99.3.0");
+  test("beta: signed off, back to the finished version", pick("99.1.0", "", knowsBeta, false) == "99.1.0");
+  test("beta: withdrawn", pick("99.1.0", "99.1.0", knowsBeta, true) == "99.1.0");
+  test("beta: no answer keeps what is known", pick("99.1.0", "", knowsBeta, true) == "keep" && pick("", "", knowsBeta, true) == "keep");
+  test("beta: found although the finished version did not answer", pick("", "99.3.0", knowsBeta, true) == "99.3.0 beta");
+  test("beta: an old beta never replaces a newer finished version", pick("", "99.1.0", json{{"available", "99.2.0"}, {"stable", "99.2.0"}}, true) == "keep");
+  UpdatesConfig takes;
+  takes.beta = true;
+  json testing = json::object();
+  testing["app"] = knowsBeta;
+  test("beta: reported only to those who signed up", kinds(testing, takes) == "u" && kinds(testing, on).empty());
   const std::string sum = std::to_string(passed) + " of " + std::to_string(total) + " passed\n";
   DWORD written;
   WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), sum.data(), static_cast<DWORD>(sum.size()), &written, nullptr);

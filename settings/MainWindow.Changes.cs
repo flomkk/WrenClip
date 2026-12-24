@@ -165,6 +165,7 @@ public partial class MainWindow
         ("updates", "check") => L.T("Automatisch suchen"),
         ("updates", "notify") => L.T("Benachrichtigen"),
         ("updates", "paused") => L.T("Updates auf unbestimmte Zeit pausieren"),
+        ("updates", "beta") => L.T("Beta-Updates erhalten"),
         ("updates", "security") => L.T("Vor Sicherheitslücken warnen"),
         ("updates", _) => L.T("CPU-Temperatur bei Sicherheitslücke pausieren"),
         ("hotkeys", _) => "Hotkeys",

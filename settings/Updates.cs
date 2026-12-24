@@ -15,6 +15,8 @@ internal sealed class UpdatePart
     public string Installed = "", Available = "", Url = "", Sha256 = "", Signature = "", Page = "", Published = "";
     public long Size;
     public bool HasSource;
+    public bool Beta;  // WrenClip: a version that is still being tested
+    public string Stable = "";  // WrenClip: the newest finished version
     public List<string> Notes = new();
     public List<Vulnerability> Security = new();
 
@@ -32,6 +34,8 @@ internal sealed class UpdatePart
         part.Published = o.Get("published", "");
         part.Size = o.Get("size", 0L);
         part.HasSource = o.Get("hasSource", false);
+        part.Beta = o.Get("beta", false);
+        part.Stable = o.Get("stable", "");
         // WrenClip: {"de": [...], "en": [...]}, driver and modules: a text from the vendor
         if (o["notes"] is JsonObject notes)
             part.Notes = ((notes[Lang.Current] ?? notes["en"]) as JsonArray)?.OfType<JsonValue>().Select(v => v.ToString()).ToList() ?? new();
@@ -77,7 +81,12 @@ internal sealed class UpdateState
     /// <summary>After an update the file may still name the old state: then the running version counts.</summary>
     public string AppInstalled => IsNewer(App.Installed, AppInfo.Version) ? App.Installed : AppInfo.Version;
 
-    public bool AppUpdate => App.HasSource && App.Url.Length > 0 && IsNewer(App.Available, AppInstalled);
+    /// <summary>Signed up for beta updates; otherwise a beta that is already known stays unmentioned.</summary>
+    public bool TakesBeta;
+    /// <summary>The running version itself is a beta. Right after an update the result is still from before it and says nothing about that.</summary>
+    public bool IsBeta => App.Stable.Length > 0 && App.Installed == AppInfo.Version && IsNewer(AppInfo.Version, App.Stable);
+
+    public bool AppUpdate => App.HasSource && (TakesBeta || !App.Beta) && App.Url.Length > 0 && IsNewer(App.Available, AppInstalled);
     public bool DriverUpdate => Driver.Installed.Length > 0 && IsNewer(Driver.Available, Driver.Installed);
     public bool ModulesUpdate => Modules.Installed.Length > 0 && IsNewer(Modules.Available, Modules.Installed);
     public bool Vulnerable => Driver.Security.Count > 0 || Modules.Security.Count > 0;

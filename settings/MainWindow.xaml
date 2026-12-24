@@ -2499,6 +2499,9 @@
                 <local:SettingRow Glyph="&#xE7BA;" Title="{local:T 'Vor Sicherheitslücken warnen'}" local:SettingRow.Keywords="{local:T 'Update Sicherheitsupdate Lücke CVE Warnung'}" Hint="{local:T 'Sicherheitsupdates kommen auch durch, wenn Updates pausiert sind'}">
                   <CheckBox x:Name="UpdSecurity" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused" Click="OnSecurityWarnings"/>
                 </local:SettingRow>
+                <local:SettingRow x:Name="UpdBetaRow" Glyph="&#xF224;" Title="{local:T 'Beta-Updates erhalten'}" local:SettingRow.Keywords="{local:T 'Beta Vorabversion Pre-Release testen anmelden abmelden Update'}" Hint="{local:T 'Neue Versionen früher ausprobieren, sie können noch Fehler haben'}">
+                  <CheckBox x:Name="UpdBeta" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused"/>
+                </local:SettingRow>
                 <local:SettingRow x:Name="UpdCheckRow" Glyph="&#xE721;" Title="{local:T 'Automatisch suchen'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Nach dem Start und danach einmal am Tag'}">
                   <CheckBox x:Name="UpdCheck" Style="{StaticResource Switch}"/>
                 </local:SettingRow>

@@ -49,7 +49,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HotkeyConfig, toggleRecording, s
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ScreenshotsConfig, edit, save, copyImage, upload, copyLink, openLink, showCursor,
                                                 imageUploader, fileUploader, textUploader)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NotificationConfig, enabled, sound)
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UpdatesConfig, check, notify, paused, security, pauseOnVulnerability)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UpdatesConfig, check, notify, paused, beta, security, pauseOnVulnerability)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(OverlayConfig, enabled, alwaysShow, hideFromCapture, style, position, opacity, scale,
                                                 showCpu, showGpu, showGpuTemp, showCpuTemp, showDriveTemp, showRam, showStatus,
                                                 showDrops, showHotkey)
