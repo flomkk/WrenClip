@@ -1,8 +1,10 @@
 {
   "de": [
-    "Die Deko ist jetzt auch in den Einstellungen zu sehen: Schnee und Lichterkette an Weihnachten, Luftschlangen und Feuerwerk an Silvester"
+    "Leistung aufzeichnen: Unter Allgemein, Erweitert misst WrenClip sich 30 Sekunden lang und legt eine Datei in Downloads ab, die du mit einer Fehlermeldung mitschicken kannst",
+    "Die Datei enthält keine Namen von Clips, Ordnern oder anderen Programmen, und WrenClip verschickt nichts von selbst"
   ],
   "en": [
-    "The decoration now shows in the settings too: snow and a string of lights at Christmas, streamers and fireworks on New Year's Eve"
+    "Record performance: under General, Advanced, WrenClip measures itself for 30 seconds and puts a file in Downloads that you can attach to a bug report",
+    "The file contains no names of clips, folders or other programs, and WrenClip sends nothing by itself"
   ]
 }
