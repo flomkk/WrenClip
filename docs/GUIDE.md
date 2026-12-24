@@ -290,6 +290,8 @@ In the database as `settings.<key>`. To edit them by hand, export the settings a
 | `audio.bitrateKbps` | 64–320 | AAC bitrate per track |
 | `replay.seconds` | 30–7200 | Replay length (and thus the maximum length of a clip) |
 | `general.language` | `en` / `de` | language of the UI, tray menu, overlay and notifications (default: same as Windows, otherwise `en`) |
+| `general.festive` | true/false (default true) | small decoration in the window and on the notifications: Christmas from December 1 to 26, New Year's Eve from December 27 to January 1 |
+| `general.festiveMotion` | true/false (default true) | falling snow and fireworks; pauses whenever the window is not in front |
 | `general.accentColor` | `#RRGGBB` (default `#FCAF17`) | accent color of the UI, notifications, overlay and tray menu |
 | `general.startReplayOnLaunch` | true/false | turn Replay on when WrenClip starts |
 | `output.mode` | `local` / `youtube` / `both` | `deleteAfterUpload` moves the file to the Recycle Bin after the upload |

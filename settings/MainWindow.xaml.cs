@@ -53,6 +53,7 @@ public partial class MainWindow : Window, IDialogHost
         WireLayout();
         WireTest();
         WirePick();
+        WireFestive();
         Closing += (_, e) =>
         {
             if (!e.Cancel) ReleasePlayer();
@@ -298,6 +299,9 @@ public partial class MainWindow : Window, IDialogHost
         ShowAccent(general.Get("accentColor", Accent.Default));
         Autostart.IsChecked = general.Get("autostart", false);
         StartMinimized.IsChecked = general.Get("startMinimized", false);
+        FestiveOn.IsChecked = general.Get("festive", true);
+        FestiveMoves.IsChecked = general.Get("festiveMotion", true);
+        ShowFestive();
         Notifications.IsChecked = notif.Get("enabled", true);
         NotificationSound.IsChecked = notif.Get("sound", false);
         SelectTag(LogLevel, general.Get("logLevel", "info"));
@@ -337,6 +341,8 @@ public partial class MainWindow : Window, IDialogHost
         general["startReplayOnLaunch"] = ReplayOnLaunch.IsChecked == true;
         general["autostart"] = Autostart.IsChecked == true;
         general["startMinimized"] = StartMinimized.IsChecked == true;
+        general["festive"] = FestiveOn.IsChecked == true;
+        general["festiveMotion"] = FestiveMoves.IsChecked == true;
         general["logLevel"] = TagOf(LogLevel, "info");
 
         capture["source"] = SrcWindow.IsChecked == true ? "window" : "monitor";

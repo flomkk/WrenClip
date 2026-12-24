@@ -27,6 +27,8 @@ struct GeneralConfig {
   std::string logLevel = "info";     // debug | info | warn | error
   std::string language = DefaultLanguage();  // en | de, language of core and UI (util/Lang.h)
   std::string accentColor = "#FCAF17";  // "#RRGGBB", accent color of UI, banner, overlay and tray menu
+  bool festive = true;               // decoration at Christmas and New Year's Eve (app/Festive.h)
+  bool festiveMotion = true;         // with falling snow and fireworks
 };
 
 struct CaptureConfig {

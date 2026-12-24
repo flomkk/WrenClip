@@ -79,8 +79,10 @@ public partial class MainWindow
             _hungPolls = status.Hung ? _hungPolls + 1 : 0;
             if (_hungPolls is 1 or 2) return;  // briefly busy, e.g. while switching the recording source: keep the last display
             bool finished = (_status.Recording && !status.Recording) || (_status.Saving && !status.Saving);
+            bool saves = !_status.Saving && status.Saving;
             _status = status;
             ShowStatus(status);
+            if (saves) Celebrate();
             if (finished) QueueFolderRefresh();
         }
         finally
@@ -214,6 +216,7 @@ public partial class MainWindow
     {
         UpdateStatusPill();
         UpdateListHead();
+        ScrollFestive();
     }
 
     private static string Clock(int seconds) => FormatTime(TimeSpan.FromSeconds(seconds));
@@ -265,6 +268,7 @@ public partial class MainWindow
     {
         DebugLog.Write("ACTION", $"To the core: {action}");
         CoreWindow.Send(action);
+        if (action == CoreAction.SaveReplay) Celebrate();
         await Task.Delay(250);
         await PollStatusAsync();
     }

@@ -104,10 +104,10 @@ int RunCommand(const std::vector<std::wstring>& args) {
   } else if (cmd == L"--test-updates") {
     rc = RunUpdatesSelfTest();
   } else if (cmd == L"--toast-still" && args.size() >= 3) {
-    // <out.bmp> [de|en] [#RRGGBB] [image.jpg]
+    // <out.bmp> [de|en] [#RRGGBB] [image.jpg] [christmas|newyear]
     if (args.size() >= 4) lang::Set(WideToUtf8(args[3]));
     if (args.size() >= 5) theme::SetAccent(WideToUtf8(args[4]));
-    rc = RunToastStill(args[2], args.size() >= 6 ? args[5] : std::wstring());
+    rc = RunToastStill(args[2], args.size() >= 6 ? args[5] : std::wstring(), arg(6));
   } else if (cmd == L"--menu-still" && args.size() >= 3) {
     // <out.bmp> [de|en] [#RRGGBB] [idle|replay|recording] [entries further down with the arrow key]
     if (args.size() >= 4) lang::Set(WideToUtf8(args[3]));

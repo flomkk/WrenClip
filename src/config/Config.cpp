@@ -28,7 +28,7 @@ std::string DefaultLanguage() {
 }
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(GeneralConfig, autostart, startReplayOnLaunch, startMinimized,
-                                                logLevel, language, accentColor)
+                                                logLevel, language, accentColor, festive, festiveMotion)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(CaptureConfig, source, monitorIndex, monitorId, windowTitle,
                                                 windowExe, captureCursor)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(VideoConfig, codec, encoder, fps, width, height,

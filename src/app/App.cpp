@@ -1,6 +1,7 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 #include "app/App.h"
 
+#include "app/Festive.h"
 #include "app/Theme.h"
 #include "app/ToastSound.h"
 
@@ -318,6 +319,7 @@ void App::LoadConfig(bool initial) {
     lang::Set(config_.general.language);
     config_.LocalizeTexts();
     theme::SetAccent(config_.general.accentColor);
+    festive::Set(config_.general.festive, config_.general.festiveMotion);
     log::SetLevel(ParseLevel(config_.general.logLevel));
     log::Info("Settings loaded");
   } catch (const std::exception& e) {

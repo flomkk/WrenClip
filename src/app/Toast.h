@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "app/Festive.h"
 #include "util/Picture.h"
 
 namespace Gdiplus {
@@ -62,7 +63,8 @@ class Toast {
     std::wstring title, text, value;
     double progress = -1;  // from 0: with image, colored this far
   };
-  static int Still(const std::wstring& outFile, const std::vector<Card>& cards, const std::wstring& pictureFile);
+  static int Still(const std::wstring& outFile, const std::vector<Card>& cards, const std::wstring& pictureFile,
+                   festive::Season season = festive::Season::None);
 
  private:
   struct Item {
@@ -77,6 +79,8 @@ class Toast {
     ULONGLONG shown = 0, until = 0;  // start of sliding in, start of sliding out
     ULONGLONG changed = 0;           // time of the last Update, 0 = none
     bool settled = false;            // stands still and is drawn that way
+    festive::Season season = festive::Season::None;  // decoration, stays the same while the card is up
+    bool lively = false;             // the decoration moves in
     int y = 0, width = 0, height = 0;
     std::shared_ptr<Gdiplus::Bitmap> sheet, face, oldFace;  // shadow, card, card before the Update
     std::shared_ptr<Gdiplus::Bitmap> colored, dimmed;      // image in color and dark gray, in target size
@@ -92,6 +96,8 @@ class Toast {
   static int ShiftOf(const Item& item, ULONGLONG now);
   void DrawShadow(Gdiplus::Graphics& g, const Item& item, ULONGLONG now);
   void DrawItem(Gdiplus::Graphics& g, Item& item, ULONGLONG now);
+  void DrawFestive(Gdiplus::Graphics& g, const Item& item, int x, ULONGLONG now) const;
+  static ULONGLONG SparkOf(const Item& item);
   void Render(ULONGLONG now);
   static ULONGLONG StayOf(ToastKind kind);
   void Promote(ULONGLONG now);

@@ -56,6 +56,6 @@ int RunUpdatesSelfTest();
 // every kind of notification with sample text, for the test image and the "Testing" page
 std::vector<Toast::Card> SampleNotices();
 // wrenclip.exe --toast-still: test image of all update notifications
-int RunToastStill(const std::wstring& outFile, const std::wstring& picture);
+int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season);
 
 } // namespace wrenclip

@@ -25,6 +25,7 @@ constexpr ULONGLONG kStayUpdateNotice = 10'000, kStaySecurity = 12'000;
 bool IsUpdate(ToastKind kind) { return kind == ToastKind::Update || kind == ToastKind::SecurityUpdate; }
 constexpr UINT_PTR kTimer = 1;
 constexpr ULONGLONG kSlideIn = 560, kSlideOut = 400;
+constexpr ULONGLONG kFestive = 1550;  // the snow grows on the card, or the sparks fly
 constexpr ULONGLONG kChange = 420;   // transition from "saving" to "saved"
 constexpr ULONGLONG kFadePicture = 200;  // the image arrives a moment after the card
 constexpr ULONGLONG kCount = 100;        // this often the percentage changes at most
@@ -387,6 +388,8 @@ bool Toast::Show(ToastKind kind, const std::wstring& title, const std::wstring& 
   item.title = title;
   item.text = text;
   item.value = value;
+  item.season = festive::Now();
+  item.lively = item.season != festive::Season::None && festive::Moves();
   if (items_.size() >= kMaxItems) {
     // No more than three stack up: the rest waits behind the "+ n more" pill and moves up.
     // A running "Saving clip" notification always stays.
@@ -735,6 +738,76 @@ int Toast::ShiftOf(const Item& item, ULONGLONG now) {
   return static_cast<int>(std::round((EaseOut(Progress(now, item.shown, item.until)) - 1) * item.width));
 }
 
+// when the sparks of New Year's Eve start: once a clip or a recording is saved
+ULONGLONG Toast::SparkOf(const Item& item) {
+  if (item.kind != ToastKind::Saved && item.kind != ToastKind::ClipSaved) return ~0ull - kFestive;  // never
+  return item.changed ? item.changed : item.shown + kSlideIn / 2;
+}
+
+// Christmas: a cap of snow on the card. New Year's Eve: confetti on its edge, and when something was saved a short circle of sparks
+// around the tile, built from the ticks of the Replay ruler. Same shapes as in the window (settings/Festive.cs), never outside the card's own area
+void Toast::DrawFestive(Gdiplus::Graphics& g, const Item& item, int left, ULONGLONG now) const {
+  const float s = static_cast<float>(dpi_) / 96.0f, w = kWidth;
+  const auto corner = [](float d) { return d >= kRadius ? 0.0f : kRadius - std::sqrt(max(0.0f, kRadius * kRadius - (kRadius - d) * (kRadius - d))); };
+  const Gdiplus::GraphicsState state = g.Save();
+  g.TranslateTransform(static_cast<float>(left), static_cast<float>(item.y));
+  g.ScaleTransform(s, s);
+  if (item.season == festive::Season::Christmas) {
+    const double grown = item.lively ? 1 - std::pow(1 - Part(static_cast<double>(now - min(now, item.shown)), kSlideIn / 2.0, kSlideIn / 2.0 + kFestive), 3) : 1;
+    if (grown > 0.02) {
+      const float high = 11 * static_cast<float>(grown), low = static_cast<float>(grown);
+      const auto noise = [](float x, float seed) {
+        return 0.5f + 0.5f * (std::sin(x * 1.7f + seed * 3.1f) * 0.5f + std::sin(x * 3.9f + seed * 7.7f) * 0.3f + std::sin(x * 7.3f + seed * 1.3f) * 0.2f);
+      };
+      constexpr int n = 40;
+      for (const bool shade : {true, false}) {
+        std::vector<Gdiplus::PointF> edge;
+        for (int i = 0; i <= n; ++i) {
+          const float x = 3 + (w - 6) * i / n, d = min(x, w - x), thin = min(1.0f, std::pow(d / 46, 0.55f));
+          edge.emplace_back(x, corner(d) - high * thin * (0.5f + 0.5f * noise(x / 62, 5)));
+        }
+        for (int i = n; i >= 0; --i) {
+          const float x = 3 + (w - 6) * i / n, d = min(x, w - x), thin = min(1.0f, std::pow(d / 46, 0.55f));
+          const float drip = max(0.0f, noise(x / 19, 9) - 0.42f) * 1.75f;
+          edge.emplace_back(x, corner(d) + thin * (2 * low + high * 0.62f * drip) - (shade ? 0 : high * 0.17f));
+        }
+        const Gdiplus::SolidBrush snow(shade ? Gdiplus::Color(255, 0xB9, 0xCB, 0xE4) : Gdiplus::Color(255, 0xF6, 0xF9, 0xFE));
+        g.FillClosedCurve(&snow, edge.data(), static_cast<INT>(edge.size()), Gdiplus::FillModeWinding, 0.4f);
+      }
+    }
+  } else if (item.season == festive::Season::NewYear) {
+    const auto strip = [&](COLORREF color, double alpha, float width, float x0, float y0, float x1, float y1) {
+      Gdiplus::Pen pen(ToColor(color, alpha), width);
+      pen.SetStartCap(Gdiplus::LineCapRound);
+      pen.SetEndCap(Gdiplus::LineCapRound);
+      g.DrawLine(&pen, x0, y0, x1, y1);
+    };
+    const COLORREF accent = theme::Accent(), cream = RGB(0xFF, 0xF1, 0xCF);
+    const COLORREF paper[] = {accent, accent, cream, RGB(0xE5, 0x38, 0x3B), RGB(0xA7, 0x8B, 0xFA), RGB(0x3F, 0xB5, 0x6C)};
+    unsigned seed = 3917;  // the same confetti every time, so that it does not flicker
+    const auto next = [&seed] {
+      seed = seed * 1103515245u + 12345u;
+      return static_cast<float>(seed >> 16 & 0x7FFF) / 32768.0f;
+    };
+    for (int i = 0; i < 17; ++i) {
+      const float u = next(), x = 8 + (w - 16) * (next() < 0.5f ? u * u * 0.5f : 1 - u * u * 0.5f), d = min(x, w - x);
+      const float y = corner(d) - 1 - next() * std::clamp(1 - d / 170, 0.0f, 1.0f) * 7;
+      const float turn = next() < 0.75f ? (next() - 0.5f) * 0.7f : next() * 3, half = 2.2f + next() * 3.0f, dx = std::cos(turn) * half, dy = std::sin(turn) * half;
+      strip(paper[static_cast<int>(next() * 6) % 6], 1, 3.2f, x - dx, y - dy, x + dx, y + dy);
+    }
+    const ULONGLONG start = SparkOf(item);
+    if (item.lively && now >= start && now < start + kFestive) {
+      const float t = static_cast<float>(now - start) / kFestive, out = 1 - std::pow(1 - t, 3.0f), cx = kInset + kField / 2, cy = kHeight / 2;
+      for (int i = 0; i < 36; ++i) {
+        const bool tall = i % 6 == 0;
+        const float a = i * 0.174533f, outer = 27 + out * (tall ? 36 : 28), inner = outer - (tall ? 15 : 9) * (1 - t), x = std::cos(a), y = std::sin(a);
+        strip(tall ? cream : accent, 1 - t, 2.4f, cx + x * inner, cy + y * inner, cx + x * outer, cy + y * outer);
+      }
+    }
+  }
+  g.Restore(state);
+}
+
 // All shadows before the first card: they reach further than the gap and would otherwise darken the card above
 void Toast::DrawShadow(Gdiplus::Graphics& g, const Item& item, ULONGLONG now) {
   DrawLayer(g, *item.sheet, ShiftOf(item, now), item.y - BleedOf(static_cast<float>(dpi_) / 96.0f));
@@ -755,6 +828,7 @@ void Toast::DrawItem(Gdiplus::Graphics& g, Item& item, ULONGLONG now) {
   const float cy = static_cast<float>(item.y) + min(static_cast<float>(item.height) / 2, kHeight * s / 2);
   const float size = kGlyph * s * static_cast<float>(item.changed ? EaseBack(Part(change, 0.2, 1)) : 1.0);
   if (size > s) DrawIcon(g, look.glyph, cx, cy, size, ToColor(look.symbol, 1));
+  if (item.season != festive::Season::None) DrawFestive(g, item, x, now);
 
   if (!item.withPicture) return;
   Gdiplus::Rect place = PictureOf(item);
@@ -883,7 +957,8 @@ void Toast::Render(ULONGLONG now) {
   };
   for (Item& i : items_) {
     const bool moving = now < i.shown + kSlideIn || now >= i.until || (i.changed && now < i.changed + kChange) ||
-                        (i.picture && now < i.pictured + kFadePicture);
+                        (i.picture && now < i.pictured + kFadePicture) ||
+                        (i.lively && (now < i.shown + kSlideIn / 2 + kFestive || (i.changed && now < i.changed + kFestive)));
     if (moving || !i.settled) {
       add({0, i.y - bleed, i.width, i.height + 2 * bleed});
     } else if (i.kind == ToastKind::ClipSaving) {
@@ -924,7 +999,7 @@ void Toast::Render(ULONGLONG now) {
   PlaceClickArea(now);  // after raising: the click area lies above it
 }
 
-int Toast::Still(const std::wstring& outFile, const std::vector<Card>& cards, const std::wstring& pictureFile) {
+int Toast::Still(const std::wstring& outFile, const std::vector<Card>& cards, const std::wstring& pictureFile, festive::Season season) {
   Toast toast;  // without a window: only the images
   Gdiplus::GdiplusStartupInput input;
   if (cards.empty() || Gdiplus::GdiplusStartup(&toast.gdiToken_, &input, nullptr) != Gdiplus::Ok) return 1;
@@ -950,6 +1025,8 @@ int Toast::Still(const std::wstring& outFile, const std::vector<Card>& cards, co
     item.title = card.title;
     item.text = card.text;
     item.value = card.value;
+    item.season = season;
+    item.lively = season == festive::Season::NewYear && (card.kind == ToastKind::Saved || card.kind == ToastKind::ClipSaved);
     toast.Build(item);
     if (item.picture) toast.BuildPicture(item);
     item.y = height;

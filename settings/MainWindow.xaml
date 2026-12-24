@@ -50,7 +50,10 @@
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" Margin="22,0,18,0" VerticalAlignment="Center">
-        <ContentControl Template="{StaticResource LogoMark}" Width="34" Height="34" Focusable="False" IsHitTestVisible="False"/>
+        <Grid Width="34" Height="34" IsHitTestVisible="False">
+          <ContentControl Template="{StaticResource LogoMark}" Focusable="False"/>
+          <local:FestiveHat/>
+        </Grid>
         <local:Reveal x:Name="WordmarkReveal" FromLeft="True" VerticalAlignment="Center">
           <TextBlock x:Name="Wordmark" Text="WrenClip" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
         </local:Reveal>
@@ -72,6 +75,15 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="1000*" MaxWidth="250"/>
         </Grid.ColumnDefinitions>
+        <!-- Countdown to the new year, only from December 27 (MainWindow.Festive.cs) -->
+        <Grid x:Name="CountdownHost" IsHitTestVisible="False">
+          <Border x:Name="Countdown" Visibility="Collapsed" HorizontalAlignment="Left" Margin="8,0,0,0" Height="32" CornerRadius="8" Padding="11,0,12,0" Background="{StaticResource PanelBrush}">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="CountdownText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+            </StackPanel>
+          </Border>
+        </Grid>
         <Grid Grid.Column="1" WindowChrome.IsHitTestVisibleInChrome="True">
           <TextBox x:Name="SearchBox" SizeChanged="OnSearchBoxSize" Style="{StaticResource FrameInput}" MinHeight="34" Padding="32,0,8,0" TextChanged="OnSearchChanged"
                    AutomationProperties.Name="{local:T 'Clips durchsuchen'}"/>
@@ -91,6 +103,7 @@
             <TextBlock x:Name="SearchKey" DockPanel.Dock="Right" Text="{local:T 'Strg+K'}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
             <TextBlock x:Name="SearchPlaceholder" Text="{local:T 'Clips durchsuchen'}" FontSize="14" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
+          <local:FestiveEdge Radius="8" Depth="8"/>
         </Grid>
       </Grid>
 
@@ -312,6 +325,7 @@
                         </Style>
                       </Border.Style>
                     </Border>
+                    <local:FestiveEdge Depth="15" CacheMode="{DynamicResource CardCache}"/>
                   </Grid>
                 </Border>
 
@@ -371,7 +385,8 @@
                         <Button Grid.Column="1" Style="{StaticResource Btn}" Width="44" Height="38" Padding="0" Margin="8,0,0,0" Click="OnOpenFolder"
                                 ToolTip="{local:T 'Aufnahmeordner öffnen'}" AutomationProperties.Name="{local:T 'Aufnahmeordner öffnen'}" FontFamily="{StaticResource IconFont}" FontSize="15" FontWeight="Normal" Content="&#xE838;"/>
                       </Grid>
-                      <Button x:Name="SaveClipButton" DockPanel.Dock="Bottom" Style="{StaticResource BtnPrimary}" Height="46" Margin="18,0" Click="OnSaveClip">
+                      <Grid DockPanel.Dock="Bottom" Margin="18,0">
+                      <Button x:Name="SaveClipButton" Style="{StaticResource BtnPrimary}" Height="46" Click="OnSaveClip">
                         <StackPanel Orientation="Horizontal">
                           <TextBlock x:Name="SaveClipText" Text="{local:T 'Clip speichern'}" FontSize="15" VerticalAlignment="Center"/>
                           <Border x:Name="SaveClipChip" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -379,9 +394,12 @@
                           </Border>
                         </StackPanel>
                       </Button>
+                      <local:FestiveEdge x:Name="SaveEdge" Radius="9" Depth="15" CacheMode="{DynamicResource CardCache}"/>
+                      </Grid>
                     </DockPanel>
                     <!-- Recording running as well: red frame around the whole panel -->
                     <Border x:Name="LiveFrame" CornerRadius="12" BorderThickness="3" BorderBrush="{StaticResource LiveBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                    <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                   </Grid>
                 </Border>
               </Grid>
@@ -565,6 +583,7 @@
                         <!-- Frame in the accent color, lies around the outside of the card -->
                         <Border x:Name="Ring" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
                         <Border x:Name="PickRing" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                       </Grid>
                     </Border>
                     <DataTemplate.Triggers>
@@ -1439,6 +1458,7 @@
                       </StackPanel>
                       <!-- Frame in the accent color, lies around the outside of the card -->
                       <Border x:Name="Ring" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
+                      <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                     </Grid>
                   </Border>
                   <DataTemplate.Triggers>
@@ -2351,6 +2371,12 @@
                 <local:SettingRow Glyph="&#xE73F;" Title="{local:T 'Minimiert starten'}" local:SettingRow.Keywords="Tray" Hint="{local:T 'Nur das Symbol neben der Uhr'}">
                   <CheckBox x:Name="StartMinimized" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
+                <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" local:SettingRow.Keywords="{local:T 'Weihnachten Silvester Neujahr Schnee Feuerwerk Lichterkette'}" Hint="{local:T 'Weihnachten vom 1. bis 26. Dezember, Silvester vom 27. Dezember bis 1. Januar'}">
+                  <CheckBox x:Name="FestiveOn" Style="{StaticResource Switch}" IsChecked="True"/>
+                </local:SettingRow>
+                <local:SettingRow Glyph="&#xE768;" Title="{local:T 'Schnee und Feuerwerk bewegen'}" local:SettingRow.Keywords="{local:T 'Animation Weihnachten Silvester Deko'}" Hint="{local:T 'Pausiert, sobald das Fenster nicht im Vordergrund ist'}">
+                  <CheckBox x:Name="FestiveMoves" Style="{StaticResource Switch}" IsChecked="True"/>
+                </local:SettingRow>
               </StackPanel>
             </Border>
             <TextBlock Text="{local:T 'Benachrichtigungen'}" Style="{StaticResource GroupHead}"/>
@@ -2639,6 +2665,16 @@
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Fehler'}" Click="OnTestFailed"/>
                   </StackPanel>
                 </local:SettingRow>
+                <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" Hint="{local:T 'Bis WrenClip schließt. Mitternacht zeigt die Galerie.'}">
+                  <StackPanel Orientation="Horizontal">
+                    <ComboBox x:Name="TestFestiveBox" Width="220" SelectedIndex="0" Margin="0,0,8,0" SelectionChanged="OnTestFestive">
+                      <ComboBoxItem Tag="" Content="{local:T 'Nach Datum'}"/>
+                      <ComboBoxItem Tag="christmas" Content="{local:T 'Weihnachten'}"/>
+                      <ComboBoxItem Tag="newyear" Content="{local:T 'Silvester'}"/>
+                    </ComboBox>
+                    <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Mitternacht'}" Click="OnTestMidnight"/>
+                  </StackPanel>
+                </local:SettingRow>
                 <local:SettingRow Glyph="&#xE7C8;" Title="{local:T 'Protokollzeilen'}" Hint="{local:T 'Eine normale Zeile, eine Warnung und ein Fehler'}">
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Schreiben'}" Click="OnTestLog"/>
                 </local:SettingRow>
@@ -2668,6 +2704,9 @@
       </DockPanel>
       <local:CornerMask x:Name="SheetCorners" Margin="10,0,10,10"/>
     </Grid>
+
+    <!-- Lights and snow or fireworks around the turn of the year (MainWindow.Festive.cs); clicks go through -->
+    <local:FestiveSky x:Name="Sky" Grid.RowSpan="3" Visibility="Hidden"/>
 
     <!-- Short notification at the bottom center: green "saved", red with the reason (MainWindow.Changes.cs) -->
     <Grid x:Name="NoticeHost" Grid.RowSpan="3" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">

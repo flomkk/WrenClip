@@ -754,7 +754,10 @@ std::vector<Toast::Card> SampleNotices() {
   return cards;
 }
 
-int RunToastStill(const std::wstring& outFile, const std::wstring& picture) { return Toast::Still(outFile, SampleNotices(), picture); }
+int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season) {
+  return Toast::Still(outFile, SampleNotices(), picture,
+                      season == L"christmas" ? festive::Season::Christmas : season == L"newyear" ? festive::Season::NewYear : festive::Season::None);
+}
 
 
 // pause and security updates in all combinations, in memory only
