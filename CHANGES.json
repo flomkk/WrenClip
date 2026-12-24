@@ -1,18 +1,16 @@
 {
   "de": [
-    "Schatten sind jetzt überall weich und laufen sauber aus: unter Auswahllisten, Menüs, Tooltips, Dialogen, Leisten und Galerie-Karten. Bisher waren sie bei manchen Listen gerade abgeschnitten",
-    "Farbwähler und Aufklappfenster im Bildeditor heben sich jetzt mit einem Schatten vom Hintergrund ab",
-    "Auswahllisten und Menüs öffnen sich bündig mit ihrem Knopf und immer im gleichen Abstand",
-    "Die Einblendungen beim Spielen haben keinen dunklen, abgehackten Rand mehr",
-    "Bildeditor: Schatten an Zeichnungen sind weicher, und der Schatten um das ganze Bild wird unten nicht mehr abgeschnitten",
-    "Behoben: Das Vorbereiten der Datenbank konnte ungefragt den Rekorder starten"
+    "Weihnachten in WrenClip: Vom 1. bis 26. Dezember schneit es, auf den Karten liegt Schnee und oben hängt eine Lichterkette. Beim Speichern rutscht der Schnee vom Knopf",
+    "Silvester: Vom 27. Dezember bis 1. Januar gibt es Konfetti, Feuerwerk und einen Countdown. Ist WrenClip um Mitternacht offen, zählt es das neue Jahr herunter",
+    "Im Spiel bekommen nur die Einblendungen etwas Schnee oder Konfetti, das Overlay bleibt, wie es ist",
+    "Unter Allgemein lassen sich die Deko und ihre Bewegung getrennt ausschalten. Liegt das Fenster nicht vorn, pausiert sie",
+    "Die Setup-Datei trägt jetzt ihre Version im Namen"
   ],
   "en": [
-    "Shadows are now soft everywhere and fade out cleanly: under drop-down lists, menus, tooltips, dialogs, bars and gallery cards. Until now, some lists had theirs cut off in a straight line",
-    "The color picker and the pop-ups in the image editor now stand out from the background with a shadow",
-    "Drop-down lists and menus open flush with their button and always at the same distance",
-    "The on-screen notifications no longer have a dark, choppy edge",
-    "Image editor: shadows on drawings are softer, and the shadow around the whole image is no longer cut off at the bottom",
-    "Fixed: preparing the database could start the recorder without being asked"
+    "Christmas in WrenClip: from December 1 to 26 it snows, snow lies on the cards and a string of lights hangs at the top. Saving a clip makes the snow slide off the button",
+    "New Year's Eve: from December 27 to January 1 there are confetti, fireworks and a countdown. If WrenClip is open at midnight, it counts down to the new year",
+    "In a game only the on-screen notifications get a little snow or confetti, the overlay stays as it is",
+    "Under General you can switch off the decoration and its motion separately. It pauses while the window is not in front",
+    "The setup file now carries its version in its name"
   ]
 }
