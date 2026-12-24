@@ -93,7 +93,6 @@ internal static class AppDialog
     private sealed class Parts
     {
         public required Border Card;
-        public required UIElement Shadow;
         public required Button Primary;
         public Button? Cancel;
         public Button? Other;
@@ -217,18 +216,14 @@ internal static class AppDialog
             _ => "\uE946",
         };
         root.Children.Add(buttons);
-        // The shadow sits on its own surface underneath, so the text stays sharp
-        var shadow = new Border { Background = Res<Brush>("PanelBrush"), CornerRadius = new CornerRadius(12), Effect = Res<System.Windows.Media.Effects.Effect>("MenuShadow") };
-        var body = new Grid();
-        body.Children.Add(shadow);
-        body.Children.Add(new Border
+        var body = SoftShadow.Under(new Border
         {
             Background = Res<Brush>("PanelBrush"),
             BorderBrush = Res<Brush>("MenuStrokeBrush"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Child = WithField(root, glyph, red),
-        });
+        }, Elevation.Dialog, room: false);
         var card = new Border
         {
             MinWidth = 440,
@@ -242,7 +237,7 @@ internal static class AppDialog
         TextElement.SetFontSize(card, 13);
 
         FrameworkElement focus = (FrameworkElement?)input ?? (dangerPrimary && cancel != null ? cancel : primary);
-        return new Parts { Card = card, Shadow = shadow, Primary = primary, Cancel = cancel, Other = other, Input = input, InitialFocus = focus };
+        return new Parts { Card = card, Primary = primary, Cancel = cancel, Other = other, Input = input, InitialFocus = focus };
     }
 
     // ------------------------------------------------------------------ Display
@@ -352,7 +347,7 @@ internal static class AppDialog
             Topmost = true,
         };
         if (owner != null && owner.IsVisible) window.Owner = owner;
-        parts.Card.Margin = new Thickness(32);  // room for the shadow
+        parts.Card.Margin = SoftShadow.RoomOf(Elevation.Dialog);
         window.Content = parts.Card;
 
         parts.Primary.Click += (_, _) => window.DialogResult = true;
@@ -420,8 +415,6 @@ internal sealed class ProgressLayer : IDisposable
         var card = new Border
         {
             Width = 460,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
             Background = Res("PanelBrush"),
             BorderBrush = Res("MenuStrokeBrush"),
             BorderThickness = new Thickness(1),
@@ -429,7 +422,10 @@ internal sealed class ProgressLayer : IDisposable
             Child = AppDialog.WithField(content, "\uE896", danger: false),
         };
         _scrim = new Grid { Background = Res("ScrimBrush") };
-        _scrim.Children.Add(card);
+        var floating = SoftShadow.Under(card, Elevation.Dialog, room: false);
+        floating.HorizontalAlignment = HorizontalAlignment.Center;
+        floating.VerticalAlignment = VerticalAlignment.Center;
+        _scrim.Children.Add(floating);
         KeyboardNavigation.SetTabNavigation(_scrim, KeyboardNavigationMode.Cycle);
         _scrim.PreviewKeyDown += (_, e) =>
         {

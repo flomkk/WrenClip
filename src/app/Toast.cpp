@@ -87,8 +87,14 @@ void DrawIcon(Gdiplus::Graphics& g, wchar_t glyph, float cx, float cy, float siz
   g.SetTextRenderingHint(hint);
 }
 
-// margin around the card for the shadow
-int BleedOf(float s) { return static_cast<int>(std::ceil(10 * s)); }
+// The shadow like in the window (settings/SoftShadow.cs): a narrow part that grounds the edge and a wide, soft one below
+struct ShadowLayer {
+  float drop, sigma, alpha;
+};
+constexpr ShadowLayer kShadow[] = {{2, 2, 0.24f}, {8, 8, 0.42f}};
+
+// margin around the card for the shadow: it has faded out completely there
+int BleedOf(float s) { return static_cast<int>(std::ceil((8 * 2.8f + 8) * s)); }
 
 // GetTickCount64 jumps in steps of about 16 ms, that would stutter while gliding
 ULONGLONG NowMs() {
@@ -220,6 +226,68 @@ void Prepare(Gdiplus::Graphics& g) {
   g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
   g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
   g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+}
+
+// three passes of an average come very close to a bell curve and cost the same for any width
+void Soften(std::vector<float>& m, int w, int h, float sigma) {
+  const float r = (std::sqrt(4 * sigma * sigma + 1) - 1) / 2;
+  const int whole = static_cast<int>(r);
+  const float part = r - whole, scale = 1 / (2 * r + 1);
+  std::vector<float> line(static_cast<size_t>(max(w, h)));
+  const auto pass = [&](float* from, int length, int step) {
+    for (int i = 0; i < length; ++i) line[i] = from[static_cast<ptrdiff_t>(i) * step];
+    const auto at = [&](int i) { return i < 0 || i >= length ? 0.0f : line[i]; };
+    float sum = 0;
+    for (int i = -whole; i <= whole; ++i) sum += at(i);
+    for (int i = 0; i < length; ++i) {
+      from[static_cast<ptrdiff_t>(i) * step] = max(0.0f, sum + part * (at(i - whole - 1) + at(i + whole + 1))) * scale;
+      sum += at(i + whole + 1) - at(i - whole);
+    }
+  };
+  for (int n = 0; n < 3; ++n) {
+    for (int y = 0; y < h; ++y) pass(&m[static_cast<size_t>(y) * w], w, 1);
+    for (int x = 0; x < w; ++x) pass(&m[x], h, w);
+  }
+}
+
+// picture with only the shadow of a card at x, y with size w × h
+std::shared_ptr<Gdiplus::Bitmap> ShadowOf(int width, int height, float x, float y, float w, float h, float s) {
+  auto image = std::make_shared<Gdiplus::Bitmap>(width, height, PixelFormat32bppPARGB);
+  const Gdiplus::Rect all(0, 0, width, height);
+  // The card may reach the edge of the picture (left: monitor edge). Room on that side, otherwise the shadow would get lighter there
+  const int room = BleedOf(s), wide = width + room;
+  std::vector<float> light(static_cast<size_t>(width) * height, 1.0f);
+  for (const ShadowLayer& layer : kShadow) {
+    Gdiplus::Bitmap shape(wide, height, PixelFormat32bppPARGB);
+    {
+      Gdiplus::Graphics g(&shape);
+      Prepare(g);
+      Gdiplus::GraphicsPath path;
+      CardPath(path, x + room, y + layer.drop * s, w, h, kRadius * s);
+      const Gdiplus::SolidBrush full(Gdiplus::Color(255, 0, 0, 0));
+      g.FillPath(&full, &path);
+    }
+    std::vector<float> mask(static_cast<size_t>(wide) * height);
+    Gdiplus::BitmapData data;
+    const Gdiplus::Rect area(0, 0, wide, height);
+    if (shape.LockBits(&area, Gdiplus::ImageLockModeRead, PixelFormat32bppPARGB, &data) != Gdiplus::Ok) return image;
+    for (int row = 0; row < height; ++row) {
+      const auto* line = reinterpret_cast<const uint32_t*>(static_cast<const BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(row) * data.Stride);
+      for (int i = 0; i < wide; ++i) mask[static_cast<size_t>(row) * wide + i] = static_cast<float>(line[i] >> 24) / 255.0f;
+    }
+    shape.UnlockBits(&data);
+    Soften(mask, wide, height, layer.sigma * s);
+    for (int row = 0; row < height; ++row)
+      for (int i = 0; i < width; ++i) light[static_cast<size_t>(row) * width + i] *= 1 - layer.alpha * mask[static_cast<size_t>(row) * wide + room + i];
+  }
+  Gdiplus::BitmapData data;
+  if (image->LockBits(&all, Gdiplus::ImageLockModeWrite, PixelFormat32bppPARGB, &data) != Gdiplus::Ok) return image;
+  for (int row = 0; row < height; ++row) {
+    auto* line = reinterpret_cast<uint32_t*>(static_cast<BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(row) * data.Stride);
+    for (int i = 0; i < width; ++i) line[i] = static_cast<uint32_t>(std::lround((1 - light[static_cast<size_t>(row) * width + i]) * 255)) << 24;
+  }
+  image->UnlockBits(&data);
+  return image;
 }
 
 void DrawLayer(Gdiplus::Graphics& g, Gdiplus::Bitmap& image, int x, int y, double alpha = 1) {
@@ -577,15 +645,7 @@ void Toast::Build(Item& item) {
   item.height = h;
 
   if (!item.sheet || static_cast<int>(item.sheet->GetHeight()) != h + 2 * bleed) {
-    item.sheet = std::make_shared<Gdiplus::Bitmap>(item.width, h + 2 * bleed, PixelFormat32bppPARGB);
-    Gdiplus::Graphics g(item.sheet.get());
-    Prepare(g);
-    const Gdiplus::SolidBrush shadow(ToColor(0, 0.055));
-    for (float grow = static_cast<float>(bleed) - s; grow > 0; grow -= 1.5f * s) {
-      Gdiplus::GraphicsPath path;
-      CardPath(path, margin - grow, bleed - grow + s, w + 2 * grow, h + 2 * grow - s, kRadius * s + grow);
-      g.FillPath(&shadow, &path);
-    }
+    item.sheet = ShadowOf(item.width, h + 2 * bleed, static_cast<float>(margin), static_cast<float>(bleed), static_cast<float>(w), static_cast<float>(h), s);
   }
 
   item.face = std::make_shared<Gdiplus::Bitmap>(w, h, PixelFormat32bppPARGB);
@@ -670,16 +730,23 @@ void Toast::BuildPicture(Item& item) {
   item.dimmed = std::move(done[1]);
 }
 
+// one motion for the whole card. Whole pixels, so that edges and text do not flicker
+int Toast::ShiftOf(const Item& item, ULONGLONG now) {
+  return static_cast<int>(std::round((EaseOut(Progress(now, item.shown, item.until)) - 1) * item.width));
+}
+
+// All shadows before the first card: they reach further than the gap and would otherwise darken the card above
+void Toast::DrawShadow(Gdiplus::Graphics& g, const Item& item, ULONGLONG now) {
+  DrawLayer(g, *item.sheet, ShiftOf(item, now), item.y - BleedOf(static_cast<float>(dpi_) / 96.0f));
+}
+
 void Toast::DrawItem(Gdiplus::Graphics& g, Item& item, ULONGLONG now) {
   const float s = static_cast<float>(dpi_) / 96.0f;
   const Look look = LookOf(item.kind);
-  const double p = Progress(now, item.shown, item.until);
   const double change = item.changed ? min(1.0, static_cast<double>(now - item.changed) / kChange) : 1.0;
 
-  // one motion for the whole card. Whole pixels, so that edges and text do not flicker
-  const int shift = static_cast<int>(std::round((EaseOut(p) - 1) * item.width));
+  const int shift = ShiftOf(item, now);
   const int x = shift + static_cast<int>(std::round(kMargin * s));
-  DrawLayer(g, *item.sheet, shift, item.y - BleedOf(s));
   DrawLayer(g, *item.face, x, item.y);
   if (item.oldFace) DrawLayer(g, *item.oldFace, x, item.y, 1 - Part(change, 0, 0.6));
 
@@ -833,8 +900,12 @@ void Toast::Render(ULONGLONG now) {
       Gdiplus::Graphics g(&target);
       g.SetClip(dirty);
       g.Clear(Gdiplus::Color(0, 0, 0, 0));
+      const auto touched = [&](const Item& i) { return dirty.IntersectsWith(Gdiplus::Rect(0, i.y - bleed, i.width, i.height + 2 * bleed)); };
+      Prepare(g);
+      for (const Item& i : items_)
+        if (touched(i)) DrawShadow(g, i, now);
       for (Item& i : items_) {
-        if (!dirty.IntersectsWith(Gdiplus::Rect(0, i.y - bleed, i.width, i.height + 2 * bleed))) continue;
+        if (!touched(i)) continue;
         Prepare(g);
         DrawItem(g, i, now);
       }
@@ -896,6 +967,10 @@ int Toast::Still(const std::wstring& outFile, const std::vector<Card>& cards, co
     for (Item& i : toast.items_) {
       i.shown = 0;
       i.until = ~0ull;
+      Prepare(g);
+      toast.DrawShadow(g, i, kSlideIn * 2 - 200);
+    }
+    for (Item& i : toast.items_) {
       Prepare(g);
       toast.DrawItem(g, i, kSlideIn * 2 - 200);
     }

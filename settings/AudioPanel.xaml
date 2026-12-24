@@ -253,36 +253,38 @@
         </DockPanel>
       </Border>
 
-      <Popup x:Name="AddPopup" PlacementTarget="{Binding ElementName=AddButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+      <Popup x:Name="AddPopup" PlacementTarget="{Binding ElementName=AddButton}" local:DropDown.Place="Below" StaysOpen="False" AllowsTransparency="True"
              PopupAnimation="Fade" Closed="OnAddClosed">
-        <Border x:Name="AddBox" Width="640" Margin="12,6,12,18" Padding="12" CornerRadius="12" Background="{StaticResource MenuBrush}"
-                BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" Effect="{StaticResource MenuShadow}"
-                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" PreviewKeyDown="OnAddKey"
-                TextElement.Foreground="{StaticResource TextBrush}">
-          <StackPanel>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="14"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <StackPanel>
-                <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Programme'}"/>
-                <StackPanel x:Name="Programs"/>
-                <TextBlock x:Name="NoPrograms" Style="{StaticResource Small}" Margin="10,6" Text="{local:T 'Gerade läuft kein Programm, das WrenClip einzeln aufnehmen kann. Sprachchat, Musik oder Browser starten.'}"/>
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Geräte'}"/>
-                <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False">
-                  <StackPanel x:Name="DeviceChoices"/>
-                </ScrollViewer>
-              </StackPanel>
-            </Grid>
-            <Border BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="10,10,10,2">
-              <TextBlock Style="{StaticResource Small}" Text="{local:T 'Ein Programm bekommt eine eigene Spur, ohne dass du dort etwas umstellst.'}"/>
-            </Border>
-          </StackPanel>
-        </Border>
+        <local:SoftShadow Room="True">
+          <Border x:Name="AddBox" Width="640" Padding="12" CornerRadius="12" Background="{StaticResource MenuBrush}"
+                  BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
+                  KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" PreviewKeyDown="OnAddKey"
+                  TextElement.Foreground="{StaticResource TextBrush}">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="14"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Programme'}"/>
+                  <StackPanel x:Name="Programs"/>
+                  <TextBlock x:Name="NoPrograms" Style="{StaticResource Small}" Margin="10,6" Text="{local:T 'Gerade läuft kein Programm, das WrenClip einzeln aufnehmen kann. Sprachchat, Musik oder Browser starten.'}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Geräte'}"/>
+                  <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel x:Name="DeviceChoices"/>
+                  </ScrollViewer>
+                </StackPanel>
+              </Grid>
+              <Border BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="10,10,10,2">
+                <TextBlock Style="{StaticResource Small}" Text="{local:T 'Ein Programm bekommt eine eigene Spur, ohne dass du dort etwas umstellst.'}"/>
+              </Border>
+            </StackPanel>
+          </Border>
+        </local:SoftShadow>
       </Popup>
     </StackPanel>
   </Border>

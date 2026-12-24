@@ -970,7 +970,8 @@ public partial class MainWindow
     private void OnMarkList(object sender, RoutedEventArgs e)
     {
         if (_edit == null || sender is not FrameworkElement target) return;
-        var menu = new ContextMenu { PlacementTarget = target, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        var menu = new ContextMenu();
+        DropDown.Attach(menu, target, "Above");
         foreach (var mark in _edit.Marks.OrderBy(m => m.Time))
         {
             var item = new MenuItem { Header = $"{MarkTime(mark.Time)}   {mark.Name}", Icon = new System.Windows.Shapes.Ellipse { Width = 10, Height = 10, Fill = MarkBrush(mark) } };

@@ -343,8 +343,7 @@ public partial class MainWindow
     {
         var menu = MoreButton.ContextMenu;
         menu.DataContext = _currentRow;  // for "Name clip …" or "Change name …"
-        menu.PlacementTarget = MoreButton;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        DropDown.Attach(menu, MoreButton);
         menu.IsOpen = true;
     }
 
@@ -645,8 +644,7 @@ public partial class MainWindow
     {
         var menu = (System.Windows.Controls.ContextMenu)FindResource("ShareMenu");
         menu.DataContext = row;
-        menu.PlacementTarget = target;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        DropDown.Attach(menu, target);
         menu.IsOpen = true;
     }
 

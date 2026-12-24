@@ -406,16 +406,18 @@
                   <Button x:Name="LayoutButton" Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnLayoutMenu" ToolTip="{local:T 'Ansicht'}">
                     <local:LayoutSketch x:Name="LayoutIcon" Width="21" Height="14" Brush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                   </Button>
-                  <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutButton}" Placement="Custom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
-                    <Border CornerRadius="12" Padding="8" Margin="16,6,16,22" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
-                            Effect="{StaticResource MenuShadow}" local:Motion.PopIn="True" TextElement.Foreground="{StaticResource TextBrush}"
-                            KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
-                      <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="LayoutStandard" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="standard" Content="Standard"/>
-                        <RadioButton x:Name="LayoutHighlights" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="highlights" Content="Highlights"/>
-                        <RadioButton x:Name="LayoutSplit" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="split" Content="{local:T 'Geteilt'}"/>
-                      </StackPanel>
-                    </Border>
+                  <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutButton}" local:DropDown.Place="BelowRight" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                    <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                      <Border CornerRadius="12" Padding="8" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
+                              TextElement.Foreground="{StaticResource TextBrush}"
+                              KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="LayoutStandard" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="standard" Content="Standard"/>
+                          <RadioButton x:Name="LayoutHighlights" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="highlights" Content="Highlights"/>
+                          <RadioButton x:Name="LayoutSplit" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="split" Content="{local:T 'Geteilt'}"/>
+                        </StackPanel>
+                      </Border>
+                    </local:SoftShadow>
                   </Popup>
                   <Button Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnRefreshRecordings" ToolTip="{local:T 'Aktualisieren'}" Content="&#xE72C;"/>
                 </StackPanel>
@@ -489,7 +491,7 @@
                         </Grid.RenderTransform>
                         <!-- Under the mouse a soft shadow, at rest two plain areas. What never moves is kept pre-drawn in memory
                              (CardCache), otherwise WPF would recompute the rounded shapes of every card for every frame while scrolling -->
-                        <Border x:Name="Glow" Style="{StaticResource CardGlow}"/>
+                        <local:SoftShadow x:Name="Glow" Style="{StaticResource CardGlow}"/>
                         <Grid x:Name="Shell" CacheMode="{DynamicResource CardCache}" IsHitTestVisible="False">
                           <Border Margin="-1,2,-1,-4" CornerRadius="15" Background="#1C000000"/>
                           <Border Margin="0,1,0,-2" CornerRadius="13" Background="#30000000"/>
@@ -621,11 +623,7 @@
           <!-- Floats at the bottom while clips are selected (MainWindow.Pick.cs). Position, size and look like the bar of the settings (SaveBar) -->
           <Grid Grid.ColumnSpan="2" Panel.ZIndex="6" LayoutTransform="{Binding LayoutTransform, ElementName=SettingsRoot}" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="PickBar" Height="56" Margin="22,0,22,20" Visibility="Collapsed">
-            <Border CornerRadius="14" Background="{StaticResource FloatBrush}">
-              <Border.Effect>
-                <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity="0.7" Color="Black"/>
-              </Border.Effect>
-            </Border>
+            <local:SoftShadow Elevation="Bar" CornerRadius="14"/>
             <Border CornerRadius="14" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -1405,7 +1403,7 @@
                       </Grid.RenderTransform>
                       <!-- Under the mouse a soft shadow, at rest two plain areas. What never moves is kept pre-drawn in memory
                            (CardCache), otherwise WPF would recompute the rounded shapes of every card for every frame while scrolling -->
-                      <Border x:Name="Glow" Style="{StaticResource CardGlow}"/>
+                      <local:SoftShadow x:Name="Glow" Style="{StaticResource CardGlow}"/>
                       <Grid x:Name="Shell" CacheMode="{DynamicResource CardCache}" IsHitTestVisible="False">
                         <Border Margin="-1,2,-1,-4" CornerRadius="15" Background="#1C000000"/>
                         <Border Margin="0,1,0,-2" CornerRadius="13" Background="#30000000"/>
@@ -2653,11 +2651,7 @@
         <!-- Floats at the bottom once something is changed (MainWindow.Changes.cs). The shadow is on its own area, otherwise the text would blur -->
         <Grid Panel.ZIndex="4" Margin="256,0,32,30" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="SaveBar" Height="56" Visibility="Collapsed">
-            <Border CornerRadius="14" Background="{StaticResource FloatBrush}">
-              <Border.Effect>
-                <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity="0.7" Color="Black"/>
-              </Border.Effect>
-            </Border>
+            <local:SoftShadow Elevation="Bar" CornerRadius="14"/>
             <Border CornerRadius="14" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -2677,11 +2671,7 @@
 
     <!-- Short notification at the bottom center: green "saved", red with the reason (MainWindow.Changes.cs) -->
     <Grid x:Name="NoticeHost" Grid.RowSpan="3" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">
-      <Border CornerRadius="12" Background="{Binding Background, ElementName=NoticeBack}">
-        <Border.Effect>
-          <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270" Opacity="0.7" Color="Black"/>
-        </Border.Effect>
-      </Border>
+      <local:SoftShadow Elevation="Bar"/>
       <Border x:Name="NoticeBack" CornerRadius="12" MinHeight="44" Padding="16,10,20,10">
         <DockPanel>
           <TextBlock x:Name="NoticeGlyph" FontFamily="{StaticResource IconFont}" FontSize="17" VerticalAlignment="Center" Margin="0,0,11,0"/>

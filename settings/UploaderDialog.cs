@@ -232,12 +232,16 @@ internal sealed class UploaderDialog
 
         var card = new Border
         {
-            Width = 640, Margin = new Thickness(24), MaxHeight = 760,
+            Width = 640, MaxHeight = 760,
             Background = Res<Brush>("PanelBrush"), BorderBrush = Res<Brush>("MenuStrokeBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
             Child = layout,
         };
         var scrim = new Grid { Background = Res<Brush>("ScrimBrush") };
-        scrim.Children.Add(card);
+        var floating = SoftShadow.Under(card, Elevation.Dialog, room: false);
+        floating.Margin = new Thickness(24);
+        floating.HorizontalAlignment = HorizontalAlignment.Center;
+        floating.VerticalAlignment = VerticalAlignment.Center;
+        scrim.Children.Add(floating);
         KeyboardNavigation.SetTabNavigation(scrim, KeyboardNavigationMode.Cycle);
         KeyboardNavigation.SetControlTabNavigation(scrim, KeyboardNavigationMode.Cycle);
 

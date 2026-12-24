@@ -117,12 +117,13 @@ public partial class MainWindow
     /// <summary>Under the element, above it if there is no room below; always fully inside the window.</summary>
     private Point PlaceInWindow(FrameworkElement popup, Rect target)
     {
-        const double gap = 6, edge = 12, room = 270;  // room: this is how tall the pages for creating and editing get
+        const double edge = 12, room = 270;  // room: this is how tall the pages for creating and editing get
         popup.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double height = Math.Max(popup.DesiredSize.Height, room);
-        double y = target.Bottom + gap;
-        if (y + height > RootGrid.ActualHeight - edge) y = target.Top - gap - height >= edge ? target.Top - gap - height : RootGrid.ActualHeight - edge - height;
-        return new Point(Math.Clamp(target.Left, edge, Math.Max(edge, RootGrid.ActualWidth - edge - popup.DesiredSize.Width)), Math.Max(edge, y));
+        var rim = SoftShadow.RoomOf(Elevation.Menu);  // only the card counts, its shadow may lie over the edge
+        double width = popup.DesiredSize.Width - rim.Left - rim.Right, height = Math.Max(popup.DesiredSize.Height - rim.Top - rim.Bottom, room);
+        double y = target.Bottom + DropDown.Gap;
+        if (y + height > RootGrid.ActualHeight - edge) y = target.Top - DropDown.Gap - height >= edge ? target.Top - DropDown.Gap - height : RootGrid.ActualHeight - edge - height;
+        return new Point(Math.Clamp(target.Left, edge, Math.Max(edge, RootGrid.ActualWidth - edge - width)) - rim.Left, Math.Max(edge, y) - rim.Top);
     }
 
     /// <summary>Tiles and player show changes right away, while the popup is still open.</summary>

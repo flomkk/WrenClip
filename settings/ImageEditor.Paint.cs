@@ -23,15 +23,24 @@ internal sealed partial class AnnotationSurface
         return p;
     }
 
-    /// <summary>Soft shadow without Effect: two offset translucent versions. draw gets the color and the addition to the stroke width.</summary>
+    /// <summary>
+    /// Soft shadow without Effect, because the same drawing also goes into the saved picture: faint layers, each a little narrower, add up to a
+    /// smooth edge. Every layer is one flat surface, so overlapping strokes do not get darker. draw gets the color and the addition to the width.
+    /// </summary>
     private static void Shadow(DrawingContext dc, bool on, Action<Color, double> draw)
     {
         if (!on) return;
-        dc.PushTransform(new TranslateTransform(2, 3));
-        draw(Color.FromArgb(28, 0, 0, 0), 3);
-        draw(Color.FromArgb(55, 0, 0, 0), 0);
+        dc.PushTransform(new TranslateTransform(0, 2.5));
+        for (int i = 0; i < ShadowLayers.Length; i++)
+        {
+            dc.PushOpacity(ShadowLayers[i]);
+            draw(Colors.Black, (ShadowLayers.Length - 1 - i) * 2.5);
+            dc.Pop();
+        }
         dc.Pop();
     }
+
+    private static readonly double[] ShadowLayers = [0.02, 0.035, 0.055, 0.075, 0.09, 0.1];
 
     private void Paint(DrawingContext dc, int index)
     {
@@ -57,7 +66,7 @@ internal sealed partial class AnnotationSurface
                 bool filled = s.Fill.A > 0;
                 double radius = Math.Min(s.Radius, Math.Min(a.R.Width, a.R.Height) / 2);
                 Shadow(dc, s.Shadow && (s.Size > 0 || filled), (c, extra) =>
-                    dc.DrawRoundedRectangle(filled ? Brush(c) : null, s.Size > 0 ? MakePen(c, s.Size + extra) : null, a.R, radius, radius));
+                    dc.DrawRoundedRectangle(filled ? Brush(c) : null, MakePen(c, s.Size + extra), a.R, radius, radius));
                 dc.DrawRoundedRectangle(filled ? Brush(s.Fill) : null, MakePen(s.Color, s.Size), a.R, radius, radius);
                 break;
             }
@@ -66,7 +75,7 @@ internal sealed partial class AnnotationSurface
                 bool filled = s.Fill.A > 0;
                 var center = new Point(a.R.X + a.R.Width / 2, a.R.Y + a.R.Height / 2);
                 Shadow(dc, s.Shadow && (s.Size > 0 || filled), (c, extra) =>
-                    dc.DrawEllipse(filled ? Brush(c) : null, s.Size > 0 ? MakePen(c, s.Size + extra) : null, center, a.R.Width / 2, a.R.Height / 2));
+                    dc.DrawEllipse(filled ? Brush(c) : null, MakePen(c, s.Size + extra), center, a.R.Width / 2, a.R.Height / 2));
                 dc.DrawEllipse(filled ? Brush(s.Fill) : null, MakePen(s.Color, s.Size), center, a.R.Width / 2, a.R.Height / 2);
                 break;
             }
@@ -133,7 +142,7 @@ internal sealed partial class AnnotationSurface
                 break;
             }
             case AnnotationTool.Image or AnnotationTool.Cursor when a.Picture != null:
-                Shadow(dc, s.Shadow && a.Kind == AnnotationTool.Image, (c, extra) => dc.DrawRectangle(Brush(c), null, a.R));
+                Shadow(dc, s.Shadow && a.Kind == AnnotationTool.Image, (c, extra) => dc.DrawRectangle(Brush(c), MakePen(c, extra), a.R));
                 dc.DrawImage(a.Picture, a.R);
                 if (MakePen(s.Color, s.Size) is { } border) dc.DrawRectangle(null, border, a.R);
                 break;
@@ -295,7 +304,7 @@ internal sealed partial class AnnotationSurface
         double pad = TextPad(a), radius = Math.Min(s.Radius, a.R.Height / 2);
         if (s.Fill.A > 0)
         {
-            Shadow(dc, s.Shadow, (c, extra) => dc.DrawRoundedRectangle(Brush(c), null, a.R, radius, radius));
+            Shadow(dc, s.Shadow, (c, extra) => dc.DrawRoundedRectangle(Brush(c), MakePen(c, extra), a.R, radius, radius));
             dc.DrawRoundedRectangle(Brush(s.Fill), null, a.R, radius, radius);
         }
         if (a.Text.Length == 0) return;  // also during input: the text field on top is transparent and shows only the caret

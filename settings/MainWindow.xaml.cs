@@ -1670,16 +1670,13 @@ public partial class MainWindow : Window, IDialogHost
         StopPreview();
         menu.DataContext = frame.DataContext;
         if (RowOf(frame) is { } row) PrepareCardMenu(menu, row);
-        menu.PlacementTarget = button;  // right-aligned under the three dots, Tags… opens there
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Left;
-        menu.HorizontalOffset = button.ActualWidth;
-        menu.VerticalOffset = button.ActualHeight + 4;
+        DropDown.Attach(menu, button, "BelowRight");  // under the three dots, Tags… opens there
         // Reset after closing: the right click should open the menu at the mouse again
         void Reset(object? s, RoutedEventArgs args)
         {
             menu.Closed -= Reset;
-            foreach (var p in new[] { ContextMenu.PlacementTargetProperty, ContextMenu.PlacementProperty, ContextMenu.HorizontalOffsetProperty, ContextMenu.VerticalOffsetProperty, DataContextProperty })
-                menu.ClearValue(p);
+            DropDown.Detach(menu);
+            menu.ClearValue(DataContextProperty);
         }
         menu.Closed += Reset;
         menu.IsOpen = true;

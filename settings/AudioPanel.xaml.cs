@@ -177,7 +177,8 @@ public partial class AudioPanel : UserControl
     private void OpenMenu(Button button, AudioSourceRow row)
     {
         if (_owner == null) return;
-        var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu();
+        DropDown.Attach(menu, button);
         void Item(string glyph, string text, Action run)
         {
             var item = new MenuItem { Header = new TextBlock { Text = text }, Tag = glyph };

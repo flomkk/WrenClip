@@ -43,12 +43,6 @@ public partial class MainWindow
                 LayoutButton.Focus();
             };
         }
-        // Right-aligned under the button, otherwise the menu would stick out of the window. It has 16 units of room all around for the shadow.
-        LayoutMenu.CustomPopupPlacementCallback = (popup, target, _) =>
-        {
-            double rim = LayoutButton.ActualWidth > 0 ? 16 * target.Width / LayoutButton.ActualWidth : 16;
-            return [new CustomPopupPlacement(new Point(target.Width - popup.Width + rim, target.Height), PopupPrimaryAxis.Horizontal)];
-        };
         LayoutMenu.Opened += (_, _) => LayoutTiles.First(t => t.IsChecked == true).Focus();
         LayoutMenu.Closed += (_, _) =>
         {

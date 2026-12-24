@@ -128,13 +128,13 @@ internal static class ImageOps
 
     private static BitmapSource Shadow(BitmapSource image, int size)
     {
-        int w = image.PixelWidth, h = image.PixelHeight, ow = w + size * 2, oh = h + size * 2, drop = size / 3;
+        int w = image.PixelWidth, h = image.PixelHeight, ow = w + size * 2, oh = h + size * 2, drop = size / 4;
         var source = ImagePixels.Read(image, new Int32Rect(0, 0, w, h));
         var shade = new byte[ow * oh * 4];
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
                 shade[((y + size + drop) * ow + x + size) * 4 + 3] = (byte)(source[(y * w + x) * 4 + 3] * 150 / 255);
-        ImagePixels.Blur(shade, ow, oh, Math.Max(1, size / 3));
+        ImagePixels.Blur(shade, ow, oh, Math.Max(1, size / 4));  // three passes: with the drop it just reaches the edge, so nothing is cut off
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {

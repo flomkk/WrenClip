@@ -144,7 +144,7 @@ internal sealed class AnnotationToolbar : ContentControl
             Height = NarrowHeight;
             SizeChanged += (_, e) => Height = e.NewSize.Width >= OneRowWidth ? WideHeight : NarrowHeight;
         }
-        Content = panel;
+        Content = overlay ? SoftShadow.Under(panel, Elevation.Menu, room: false) : panel;  // over the picture the bar floats
 
         surface.ToolChanged += Sync;
         surface.SelectionChanged += Sync;
@@ -405,7 +405,8 @@ internal sealed class AnnotationToolbar : ContentControl
         card.SetResourceReference(Border.BackgroundProperty, "MenuBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "MenuStrokeBrush");
         System.Windows.Documents.TextElement.SetFontFamily(card, (FontFamily)Application.Current.FindResource("UiFont"));
-        _popup = new Popup { PlacementTarget = target, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, Child = card, VerticalOffset = 4 };
+        _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = SoftShadow.Under(card, Elevation.Menu) };
+        DropDown.SetPlace(_popup, "Below");
         _popup.Closed += (_, _) => _surface.FocusEditor();
         _popup.IsOpen = true;
     }

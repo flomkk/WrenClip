@@ -131,7 +131,8 @@ public partial class MainWindow
 
     private void OpenUploaderMenu(Button button, UploaderRow data)
     {
-        var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var menu = new ContextMenu();
+        DropDown.Attach(menu, button);
         MenuItem Add(string header, string glyph, RoutedEventHandler click, bool enabled = true)
         {
             var item = new MenuItem { Header = header, Tag = glyph, DataContext = data, IsEnabled = enabled };
@@ -167,8 +168,7 @@ public partial class MainWindow
     private void OnAddUploaderMenu(object sender, RoutedEventArgs e)
     {
         var menu = AddUploaderButton.ContextMenu;
-        menu.PlacementTarget = AddUploaderButton;
-        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        DropDown.Attach(menu, AddUploaderButton);
         menu.IsOpen = true;
     }
 

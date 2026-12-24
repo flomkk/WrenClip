@@ -62,9 +62,10 @@ public partial class MainWindow
         picker.Picked += color => ShowAccent(Accent.Hex(color));
         _colorPopup = new Popup
         {
-            Child = picker, PlacementTarget = _ownAccent, Placement = PlacementMode.Bottom, VerticalOffset = 6, HorizontalOffset = -214,
+            Child = SoftShadow.Under(picker, Elevation.Menu), PlacementTarget = _ownAccent,
             AllowsTransparency = true, StaysOpen = false, PopupAnimation = PopupAnimation.Fade,
         };
+        DropDown.SetPlace(_colorPopup, "BelowRight");
         picker.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.Escape) return;

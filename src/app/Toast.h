@@ -89,6 +89,8 @@ class Toast {
   void BuildPicture(Item& item);
   void Advance(Item& item, ULONGLONG now);
   Gdiplus::Rect PictureOf(const Item& item) const;
+  static int ShiftOf(const Item& item, ULONGLONG now);
+  void DrawShadow(Gdiplus::Graphics& g, const Item& item, ULONGLONG now);
   void DrawItem(Gdiplus::Graphics& g, Item& item, ULONGLONG now);
   void Render(ULONGLONG now);
   static ULONGLONG StayOf(ToastKind kind);

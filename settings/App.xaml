@@ -41,12 +41,10 @@
     <SolidColorBrush x:Key="PanelBrush" Color="#292A2F"/>
     <SolidColorBrush x:Key="CardEdgeBrush" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="CardHoverBrush" Color="#33353B"/>
-    <!-- Menus, drop-down lists, tooltips: one step lighter than cards, with a strong shadow -->
+    <!-- Menus, drop-down lists, tooltips: one step lighter than cards, shadow: SoftShadow -->
     <SolidColorBrush x:Key="MenuBrush" Color="#34363C"/>
     <SolidColorBrush x:Key="MenuStrokeBrush" Color="#53555D"/>
     <SolidColorBrush x:Key="MenuHoverBrush" Color="#484A52"/>
-    <DropShadowEffect x:Key="MenuShadow" BlurRadius="26" ShadowDepth="8" Direction="270" Color="#000000" Opacity="0.6" RenderingBias="Performance"/>
-    <DropShadowEffect x:Key="TipShadow" BlurRadius="14" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.5" RenderingBias="Performance"/>
     <SolidColorBrush x:Key="BadgeBrush" Color="#D1101012"/>
     <SolidColorBrush x:Key="ScrimBrush" Color="#D0101012"/>
     <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5"/>
@@ -1492,13 +1490,17 @@
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="HorizontalOffset" Value="{x:Static local:DropDown.MouseX}"/>
+      <Setter Property="VerticalOffset" Value="{x:Static local:DropDown.MouseY}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
-            <Border CornerRadius="12" Padding="6" Margin="12,4,12,18" Effect="{StaticResource MenuShadow}" Background="{StaticResource MenuBrush}" local:Motion.PopIn="True"
-                    BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
-              <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
-            </Border>
+            <local:SoftShadow Room="True" local:Motion.PopIn="True">
+              <Border CornerRadius="12" Padding="6" Background="{StaticResource MenuBrush}"
+                      BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
+                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+              </Border>
+            </local:SoftShadow>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -1680,19 +1682,23 @@
       <Setter Property="FontWeight" Value="Normal"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="HorizontalOffset" Value="{x:Static local:DropDown.TipX}"/>
+      <Setter Property="VerticalOffset" Value="{x:Static local:DropDown.TipY}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
-            <Border CornerRadius="8" Padding="11,7" Margin="8,4,8,12" MaxWidth="380" Effect="{StaticResource TipShadow}" Background="{StaticResource MenuBrush}"
-                    BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
-              <ContentPresenter>
-                <ContentPresenter.Resources>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="TextWrapping" Value="Wrap"/>
-                  </Style>
-                </ContentPresenter.Resources>
-              </ContentPresenter>
-            </Border>
+            <local:SoftShadow Elevation="Tip" CornerRadius="8" Room="True">
+              <Border CornerRadius="8" Padding="11,7" MaxWidth="380" Background="{StaticResource MenuBrush}"
+                      BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
+                <ContentPresenter>
+                  <ContentPresenter.Resources>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="TextWrapping" Value="Wrap"/>
+                    </Style>
+                  </ContentPresenter.Resources>
+                </ContentPresenter>
+              </Border>
+            </local:SoftShadow>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -1839,17 +1845,13 @@
       </Style.Triggers>
     </Style>
     <!-- Group of setting rows: one surface with a border, containing a StackPanel with SettingRow -->
-    <!-- Soft shadow of a card under the mouse. Switched off completely at rest: otherwise every card would compute it on every frame -->
-    <DropShadowEffect x:Key="CardShadow" BlurRadius="30" ShadowDepth="12" Direction="270" Opacity="0.75" Color="Black" RenderingBias="Performance"/>
-    <Style x:Key="CardGlow" TargetType="Border">
-      <Setter Property="CornerRadius" Value="12"/>
-      <Setter Property="Background" Value="Black"/>
+    <!-- Soft shadow of a card under the mouse, not drawn at all at rest -->
+    <Style x:Key="CardGlow" TargetType="local:SoftShadow">
+      <Setter Property="Elevation" Value="Card"/>
       <Setter Property="IsHitTestVisible" Value="False"/>
       <Setter Property="Opacity" Value="0"/>
-      <Setter Property="Effect" Value="{StaticResource CardShadow}"/>
       <Style.Triggers>
         <Trigger Property="Opacity" Value="0">
-          <Setter Property="Effect" Value="{x:Null}"/>
           <Setter Property="Visibility" Value="Hidden"/>
         </Trigger>
       </Style.Triggers>
@@ -2161,14 +2163,16 @@
                                 ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
               <TextBox x:Name="PART_EditableTextBox" Style="{StaticResource ComboText}" Margin="12,0,34,0" Visibility="Hidden"
                        IsReadOnly="{TemplateBinding IsReadOnly}"/>
-              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" VerticalOffset="4"
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="Below"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-                <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5" Margin="0,0,0,16" Effect="{StaticResource MenuShadow}" local:Motion.PopIn="True"
-                        Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
-                  <ScrollViewer>
-                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-                  </ScrollViewer>
-                </Border>
+                <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                  <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5"
+                          Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
+                    <ScrollViewer>
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </local:SoftShadow>
               </Popup>
             </Grid>
             <ControlTemplate.Triggers>
@@ -2239,12 +2243,14 @@
               </ToggleButton>
               <ContentPresenter IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
-              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Top" VerticalOffset="-8" HorizontalOffset="-12"
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="AboveCenter"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-                <Border MinWidth="84" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5" Margin="0,0,0,16" Effect="{StaticResource MenuShadow}" local:Motion.PopIn="True"
-                        Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
-                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-                </Border>
+                <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                  <Border MinWidth="84" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5"
+                          Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                  </Border>
+                </local:SoftShadow>
               </Popup>
             </Grid>
           </ControlTemplate>

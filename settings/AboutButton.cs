@@ -47,8 +47,9 @@ public sealed class AboutButton : ToggleButton
     {
         Popup = new Popup
         {
-            PlacementTarget = this, Placement = PlacementMode.Top, HorizontalOffset = -14, VerticalOffset = 8, StaysOpen = false, AllowsTransparency = true,
+            PlacementTarget = this, StaysOpen = false, AllowsTransparency = true,
         };
+        DropDown.SetPlace(Popup, "Above");
         Checked += (_, _) =>
         {
             Popup.Child ??= Build();
@@ -97,11 +98,10 @@ public sealed class AboutButton : ToggleButton
 
         var card = new Border
         {
-            Width = 430, Margin = new Thickness(14, 14, 24, 8), Padding = new Thickness(8, 16, 8, 6), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
-            Background = Brush("MenuBrush"), BorderBrush = Brush("MenuStrokeBrush"), Effect = (System.Windows.Media.Effects.Effect)FindResource("MenuShadow"), Child = list,
+            Width = 430, Padding = new Thickness(8, 16, 8, 6), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
+            Background = Brush("MenuBrush"), BorderBrush = Brush("MenuStrokeBrush"), Child = list,
         };
         TextElementDefaults(card);
-        Motion.SetPopIn(card, true);
         card.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
@@ -109,7 +109,9 @@ public sealed class AboutButton : ToggleButton
             Focus();
             e.Handled = true;
         };
-        return card;
+        var floating = SoftShadow.Under(card, Elevation.Menu);
+        Motion.SetPopIn(floating, true);
+        return floating;
     }
 
     // A popup doesn't reliably inherit the window's font and color
