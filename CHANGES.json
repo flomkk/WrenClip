@@ -1,16 +1,8 @@
 {
   "de": [
-    "Weihnachten in WrenClip: Vom 1. bis 26. Dezember schneit es, auf den Karten liegt Schnee und oben hängt eine Lichterkette. Beim Speichern rutscht der Schnee vom Knopf",
-    "Silvester: Vom 27. Dezember bis 1. Januar gibt es Konfetti, Feuerwerk und einen Countdown. Ist WrenClip um Mitternacht offen, zählt es das neue Jahr herunter",
-    "Im Spiel bekommen nur die Einblendungen etwas Schnee oder Konfetti, das Overlay bleibt, wie es ist",
-    "Unter Allgemein lassen sich die Deko und ihre Bewegung getrennt ausschalten. Liegt das Fenster nicht vorn, pausiert sie",
-    "Die Setup-Datei trägt jetzt ihre Version im Namen"
+    "Die Deko ist jetzt auch in den Einstellungen zu sehen: Schnee und Lichterkette an Weihnachten, Luftschlangen und Feuerwerk an Silvester"
   ],
   "en": [
-    "Christmas in WrenClip: from December 1 to 26 it snows, snow lies on the cards and a string of lights hangs at the top. Saving a clip makes the snow slide off the button",
-    "New Year's Eve: from December 27 to January 1 there are confetti, fireworks and a countdown. If WrenClip is open at midnight, it counts down to the new year",
-    "In a game only the on-screen notifications get a little snow or confetti, the overlay stays as it is",
-    "Under General you can switch off the decoration and its motion separately. It pauses while the window is not in front",
-    "The setup file now carries its version in its name"
+    "The decoration now shows in the settings too: snow and a string of lights at Christmas, streamers and fireworks on New Year's Eve"
   ]
 }
