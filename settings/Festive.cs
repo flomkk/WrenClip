@@ -198,12 +198,13 @@ public sealed class FestiveEdge : FrameworkElement
     private StreamGeometry Blanket(double width, bool low)
     {
         double from = 3, to = width - 3;
-        int n = Math.Max(12, (int)Math.Round((to - from) / 13));
+        // Counted from the left in fixed steps: the snow keeps its shape while the card gets wider
+        int n = Math.Max(1, (int)Math.Ceiling((to - from) / 13));
         var top = new List<Point>();
         var bottom = new List<Point>();
         for (int i = 0; i <= n; i++)
         {
-            double x = from + (to - from) * i / n, d = Math.Min(x, width - x), edge = Corner(d), thin = Math.Min(1, Math.Pow(d / 46, 0.55));
+            double x = Math.Min(to, from + 13 * i), d = Math.Min(x, width - x), edge = Corner(d), thin = Math.Min(1, Math.Pow(d / 46, 0.55));
             top.Add(new Point(x, edge - Depth * thin * (0.5 + 0.5 * Noise(x / 62, _seed))));
             double drip = Math.Max(0, Noise(x / 19, _seed + 4) - 0.42) * 1.75;
             bottom.Add(new Point(x, edge + thin * (2 + Depth * 0.62 * drip) - (low ? 0 : Depth * 0.17)));

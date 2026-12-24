@@ -63,6 +63,7 @@ public sealed class FestiveSky : FrameworkElement
             return;
         }
         CompositionTarget.Rendering -= OnRendering;
+        _trim.Opacity = _fade = 1;
         if (!IsMidnight) return;  // everything else simply stands still, but the dark window must not stay
         ClearNight();
     }
@@ -105,6 +106,7 @@ public sealed class FestiveSky : FrameworkElement
     protected override void OnRenderSizeChanged(SizeChangedInfo info)
     {
         base.OnRenderSizeChanged(info);
+        Spread(info.PreviousSize);
         var below = new RectangleGeometry(new Rect(0, 46, Math.Max(0, ActualWidth), Math.Max(0, ActualHeight - 46)));
         below.Freeze();
         _trim.Clip = below;
@@ -126,6 +128,7 @@ public sealed class FestiveSky : FrameworkElement
     {
         _now += dt;
         if (ActualWidth < 1 || ActualHeight < 1) return;
+        if (_fade < 1) _trim.Opacity = _fade = Math.Min(1, _fade + dt / 0.3);
         // Twinkling is slow, a third of the frames is enough; only the light that runs through needs all of them
         if (_season == Season.Christmas && (_now - _wave < 2 || _now - _born < 3 || _now - _glowed > 0.045)) DrawGlow();
         using (var dc = _air.RenderOpen())
@@ -154,6 +157,18 @@ public sealed class FestiveSky : FrameworkElement
     // ------------------------------------------------------------------ what hangs below the title bar
 
     private (Point At, Color Color, double Phase)[] _lamps = [];
+    private (Season, double, int) _hung;
+    private double _fade = 1;
+
+    /// <summary>Another number of arcs or curls, or another place: everything moves at once then, so it fades in instead of jumping.</summary>
+    private void Hung(int parts)
+    {
+        var now = (_season, _left, parts);
+        if (now == _hung) return;
+        bool jump = _running && _hung.Item1 == _season;
+        _hung = now;
+        if (jump) _trim.Opacity = _fade = 0;
+    }
 
     private void DrawTrim()
     {
@@ -164,6 +179,8 @@ public sealed class FestiveSky : FrameworkElement
         if (_season != Season.NewYear) return;
         Color accent = Accent.Instance.Base;
         double first = _left + 284 * Unit;
+        double wide = Math.Min(first + 460 * Unit, ActualWidth - 430 * Unit) - first;
+        Hung(Curls(wide));
         Streamer(dc, first, Math.Min(first + 460 * Unit, ActualWidth - 430 * Unit), Festive.Violet, 0);
         Streamer(dc, ActualWidth - 408 * Unit, ActualWidth - 8 * Unit, accent, 2);
     }
@@ -173,6 +190,7 @@ public sealed class FestiveSky : FrameworkElement
         double width = ActualWidth - _left - Side;
         int swags = Math.Max(2, (int)Math.Round(width / Swag));
         double step = width / swags;
+        Hung(swags);
         var wire = Color.FromRgb(0x0A, 0x2A, 0x1E);
         dc.DrawGeometry(null, Festive.Line(wire, 2), Festive.Shape(c =>
         {
@@ -218,11 +236,13 @@ public sealed class FestiveSky : FrameworkElement
         }
     }
 
+    private static int Curls(double length) => Math.Max(3, (int)Math.Round(length / (11 * Unit * 2.5)));
+
     /// <summary>A paper streamer: a curl that rolls along, with a darker back.</summary>
     private static void Streamer(DrawingContext dc, double from, double to, Color color, double phase)
     {
         double curl = 11 * Unit, y = 53;
-        int turns = Math.Max(3, (int)Math.Round((to - from) / (curl * 2.5))), n = turns * 26;
+        int turns = Curls(to - from), n = turns * 26;
         Point At(int i)
         {
             double t = (double)i / n, a = t * turns * Math.Tau + phase, k = 0.55 + 0.45 * Math.Sin(t * Math.PI);
@@ -245,64 +265,88 @@ public sealed class FestiveSky : FrameworkElement
 
     // ------------------------------------------------------------------ small pictures
 
-    private const int Levels = 10;
-    private static readonly Dictionary<Color, BitmapSource[]> Glows = [], Bars = [];
-    private static BitmapSource[]? _crystals;
+    private const int Levels = 40;  // so fine that a slow change of brightness shows no steps
+    private static readonly Dictionary<Color, BitmapSource?[]> Glows = [], Bars = [];
+    private static readonly Dictionary<(bool Star, int Size, int Level), BitmapSource> Flakes = [];
+    private static readonly int[] Sizes = [8, 12, 16, 24, 32, 48];
+
+    /// <summary>Every step is only drawn when it is needed for the first time: all at once would be a noticeable hitch.</summary>
+    private static BitmapSource Step(Dictionary<Color, BitmapSource?[]> known, Color color, double strength, Func<double, BitmapSource> draw)
+    {
+        if (!known.TryGetValue(color, out var steps))
+        {
+            if (known.Count > 24) known.Clear();  // trying out accent colors
+            known[color] = steps = new BitmapSource?[Levels + 1];
+        }
+        int level = (int)Math.Round(Math.Clamp(strength, 0, 1) * Levels);
+        return steps[level] ??= draw((double)level / Levels);
+    }
 
     /// <summary>A soft light spot. The brightness comes from ready-made steps: an opacity per lamp would cost an extra drawing layer each.</summary>
-    private static BitmapSource Glow(Color color, double strength)
+    private static BitmapSource Glow(Color color, double strength) => Step(Glows, color, strength, a => Picture(64, dc =>
     {
-        if (!Glows.TryGetValue(color, out var steps))
-        {
-            if (Glows.Count > 24) Glows.Clear();  // trying out accent colors
-            Glows[color] = steps = Enumerable.Range(0, Levels + 1).Select(i => Picture(64, dc =>
-            {
-                double a = (double)i / Levels;
-                var light = new RadialGradientBrush();
-                foreach (var (at, part) in new[] { (0.0, 1.0), (0.25, 0.62), (0.5, 0.27), (0.75, 0.07), (1.0, 0.0) })
-                    light.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * a * part), color.R, color.G, color.B), at));
-                dc.DrawRectangle(light, null, new Rect(0, 0, 64, 64));
-            })).ToArray();
-        }
-        return steps[(int)Math.Round(Math.Clamp(strength, 0, 1) * Levels)];
-    }
+        var light = new RadialGradientBrush();
+        foreach (var (at, part) in new[] { (0.0, 1.0), (0.25, 0.62), (0.5, 0.27), (0.75, 0.07), (1.0, 0.0) })
+            light.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(255 * a * part), color.R, color.G, color.B), at));
+        dc.DrawRectangle(light, null, new Rect(0, 0, 64, 64));
+    }));
 
     /// <summary>One tick of a firework, lying. Up to a thousand are in the air at midnight: as lines each would be computed anew for every frame.</summary>
-    private static BitmapSource Tick(Color color, double strength)
+    private static BitmapSource Tick(Color color, double strength) =>
+        Step(Bars, color, strength, a => Picture(64, 8, dc => dc.DrawLine(Festive.Line(color, 7, a), new Point(4, 4), new Point(60, 4))));
+
+    /// <summary>
+    /// A flake, crystal or round. There is a picture for every size: shrinking one big picture would leave out pixels, and small flakes
+    /// would flicker while they drift. The clear margin keeps the edge soft wherever between two pixels it lies.
+    /// </summary>
+    private void Flurry(DrawingContext dc, bool star, Point at, double radius, double turn, double alpha)
     {
-        if (!Bars.TryGetValue(color, out var steps))
+        double wanted = (radius + 1.5) * 2 * _dpi;
+        int size = Sizes[^1], level = (int)Math.Round(Math.Clamp(alpha, 0, 1) * Levels);
+        if (level == 0) return;
+        foreach (int s in Sizes)
+            if (s >= wanted)
+            {
+                size = s;
+                break;
+            }
+        double half = size / 2.0, full = half - 1.5;  // radius in the picture
+        if (!Flakes.TryGetValue((star, size, level), out var picture))
+            Flakes[(star, size, level)] = picture = Picture(size, dc =>
+            {
+                var mid = new Point(half, half);
+                double a = (double)level / Levels;
+                if (star) dc.DrawGeometry(null, Festive.Line(Colors.White, full * 0.16, a), Crystal(mid, full * 0.92));
+                else dc.DrawEllipse(Festive.Ink(Colors.White, a), null, mid, full, full);
+            });
+        double scale = radius / full;
+        if (star)
         {
-            if (Bars.Count > 24) Bars.Clear();
-            Bars[color] = steps = Enumerable.Range(0, Levels + 1).Select(i =>
-                Picture(64, 8, dc => dc.DrawLine(Festive.Line(color, 7, (double)i / Levels), new Point(4, 4), new Point(60, 4)))).ToArray();
+            double cos = Math.Cos(turn) * scale, sin = Math.Sin(turn) * scale;
+            dc.PushTransform(new MatrixTransform(cos, sin, -sin, cos, at.X, at.Y));
+            dc.DrawImage(picture, new Rect(-half, -half, size, size));
+            dc.Pop();
         }
-        return steps[(int)Math.Round(Math.Clamp(strength, 0, 1) * Levels)];
+        else dc.DrawImage(picture, new Rect(at.X - half * scale, at.Y - half * scale, size * scale, size * scale));
     }
 
-    /// <summary>A snow crystal, turned by up to 60 degrees; after that it looks the same again.</summary>
-    private static BitmapSource Crystal(double turn)
+    private double _dpi = 1;
+
+    private static StreamGeometry Crystal(Point mid, double r) => Festive.Shape(c =>
     {
-        const int steps = 24, size = 40;
-        _crystals ??= Enumerable.Range(0, steps).Select(n => Picture(size, dc => dc.DrawGeometry(null, Festive.Line(Colors.White, 3), Festive.Shape(c =>
+        for (int i = 0; i < 6; i++)
         {
-            const double r = 17;
-            var mid = new Point(size / 2.0, size / 2.0);
-            for (int i = 0; i < 6; i++)
-            {
-                double a = (i + (double)n / steps) * Math.Tau / 6;
-                var arm = new Vector(Math.Cos(a), Math.Sin(a)) * r;
-                Stroke(mid, mid + arm);
-                foreach (int s in new[] { -1, 1 }) Stroke(mid + arm * 0.55, mid + arm * 0.55 + new Vector(Math.Cos(a + s * 0.95), Math.Sin(a + s * 0.95)) * r * 0.4);
-            }
-            void Stroke(Point a, Point b)
-            {
-                c.BeginFigure(a, false, false);
-                c.LineTo(b, true, true);
-            }
-        })))).ToArray();
-        double part = turn / (Math.Tau / 6);
-        return _crystals[(int)((part - Math.Floor(part)) * steps) % steps];
-    }
+            double a = i * Math.Tau / 6;
+            var arm = new Vector(Math.Cos(a), Math.Sin(a)) * r;
+            Stroke(mid, mid + arm);
+            foreach (int s in new[] { -1, 1 }) Stroke(mid + arm * 0.55, mid + arm * 0.55 + new Vector(Math.Cos(a + s * 0.95), Math.Sin(a + s * 0.95)) * r * 0.4);
+        }
+        void Stroke(Point a, Point b)
+        {
+            c.BeginFigure(a, false, false);
+            c.LineTo(b, true, true);
+        }
+    });
 
     private static BitmapSource Picture(int size, Action<DrawingContext> draw) => Picture(size, size, draw);
 
@@ -320,38 +364,57 @@ public sealed class FestiveSky : FrameworkElement
 
     private sealed class Flake
     {
-        public double X, Y, Near, Size, Speed, Sway, Phase, Turn, Rest;
+        public double X, Y, Near, Size, Speed, Sway, Phase, Turn, Rest, Shown = 1;
+        public FestiveEdge? On;  // lies there and goes along with it; X and Y are then relative to it
     }
 
     private readonly List<Flake> _flakes = [];
-    private readonly List<Rect> _grounds = [];
-    private double _looked;
+    private readonly Dictionary<FestiveEdge, Rect> _grounds = [];
+    private double _missing;
 
     private Flake Renew(Flake f, double y)
     {
         double near = _random.NextDouble();
         (f.X, f.Y, f.Near, f.Size, f.Speed) = (Between(-30, ActualWidth + 30), y, near, (1.6 + near * near * 7) * Unit, (26 + near * 58) * Unit);
-        (f.Sway, f.Phase, f.Turn, f.Rest) = (Between(0.4, 1.3), Between(0, Math.Tau), Between(0, 6), 0);
+        (f.Sway, f.Phase, f.Turn, f.Rest, f.On, f.Shown) = (Between(0.4, 1.3), Between(0, Math.Tau), Between(0, 6), 0, null, 1);
         return f;
     }
 
-    /// <summary>Round flakes as pictures too: computing circles anew for every frame costs far more.</summary>
-    private static readonly Lazy<BitmapSource[]> Dots = new(() => Enumerable.Range(0, 11).Select(i =>
-        Picture(24, dc => dc.DrawEllipse(Festive.Ink(Colors.White, i / 10.0), null, new Point(12, 12), 11, 11))).ToArray());
+    private int Wanted => (int)Math.Clamp(ActualWidth * ActualHeight / 8900, 60, 220);  // the same density in every window
+
+    /// <summary>The window got bigger: the new part gets its flakes right away, they fade in. Otherwise it would stay empty for seconds.</summary>
+    private void Spread(Size before)
+    {
+        double more = ActualWidth * ActualHeight - before.Width * before.Height;
+        if (_flakes.Count == 0 || more <= 0 || before.Width < 1 || before.Height < 1 || _now - _born < 3) return;
+        for (_missing += _flakes.Count * more / (before.Width * before.Height); _missing >= 1 && _flakes.Count < 500; _missing--)
+        {
+            var f = Renew(new Flake { }, 0);
+            for (int i = 0; i < 40 && (i == 0 || f.X < before.Width && f.Y < before.Height); i++) (f.X, f.Y) = (Between(0, ActualWidth), Between(0, ActualHeight));
+            f.Shown = 0;
+            _flakes.Add(f);
+        }
+        _missing = Math.Min(_missing, 1);
+    }
 
     private void Fall(DrawingContext dc, double dt)
     {
-        int wanted = (int)Math.Clamp(ActualWidth * ActualHeight / 8900, 60, 220);  // the same density in every window
-        while (_flakes.Count < wanted) _flakes.Add(Renew(new Flake(), Between(_now - _born < 1 ? -ActualHeight : 0, 0)));
-        if (_flakes.Count > wanted) _flakes.RemoveRange(wanted, _flakes.Count - wanted);
-        if (_now - _looked > 0.7) FindGrounds();
-        foreach (var f in _flakes)
+        _dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        while (_flakes.Count < Wanted) _flakes.Add(Renew(new Flake(), Between(-ActualHeight, 0)));
+        int spare = _flakes.Count - Wanted;  // the window got smaller: whoever is down does not come back
+        FindGrounds();
+        for (int n = _flakes.Count - 1; n >= 0; n--)
         {
+            var f = _flakes[n];
             double alpha = 0.5 + 0.45 * f.Near;
-            if (f.Rest > 0)
+            bool gone = false;
+            var at = new Point(f.X, f.Y);
+            f.Shown = Math.Min(1, f.Shown + dt / 0.9);
+            if (f.On != null)
             {
                 f.Rest += dt / 1.4;
-                if (f.Rest >= 1) Renew(f, Between(-70, -10));
+                gone = f.Rest >= 1 || !_grounds.TryGetValue(f.On, out var ground);  // melted, or the page is no longer there
+                if (!gone) at = _grounds[f.On].TopLeft + new Vector(f.X, f.Y);
                 alpha *= 1 - f.Rest;
             }
             else
@@ -360,29 +423,35 @@ public sealed class FestiveSky : FrameworkElement
                 f.Y += f.Speed * dt;
                 f.X += Math.Sin(_now * f.Sway + f.Phase) * 12 * dt * (1 + f.Near);
                 f.Turn += dt * 0.35;
-                foreach (var g in _grounds)
+                at = new Point(f.X, f.Y);
+                foreach (var (edge, g) in _grounds)
                     if (before < g.Y && f.Y >= g.Y && f.X > g.X + 8 && f.X < g.Right - 8 && _random.NextDouble() < 0.4)
                     {
-                        f.Rest = 0.01;
+                        (f.On, f.X, f.Y) = (edge, f.X - g.X, f.Y - g.Y);
                         break;
                     }
-                if (f.Y > ActualHeight + 11) Renew(f, Between(-70, -10));
+                gone = at.Y > ActualHeight + 11;
             }
-            double size = f.Size * 1.45;
-            if (f.Size < 4.4 * Unit || f.Rest > 0) dc.DrawImage(Dots.Value[(int)Math.Clamp(alpha * 10, 0, 10)], new Rect(f.X - f.Size, f.Y - f.Size, f.Size * 2, f.Size * 2));
-            else dc.DrawImage(Crystal(f.Turn), new Rect(f.X - size, f.Y - size, size * 2, size * 2));
+            if (gone)
+            {
+                if (spare-- > 0) _flakes.RemoveAt(n);
+                else Renew(f, Between(-70, -10));
+                continue;
+            }
+            bool star = f.Size >= 4.4 * Unit;
+            Flurry(dc, star, at, f.Size * (star ? 1.35 : 1), f.Turn, alpha * f.Shown);
         }
     }
 
-    /// <summary>Upper edges in view on which a flake can settle.</summary>
+    /// <summary>Upper edges in view on which a flake can settle. Every frame anew, since they move along when scrolling.</summary>
     private void FindGrounds()
     {
-        _looked = _now;
         _grounds.Clear();
+        double top = _scroll > 0 ? 100 : 46;  // when scrolled, the heading of the list covers the cards
         foreach (var edge in FestiveEdge.All)
         {
             if (!edge.IsVisible || edge.ActualWidth < 40 || PlaceOf(edge) is not { } place) continue;
-            if (place.Y > 0 && place.Y < ActualHeight) _grounds.Add(place with { Y = place.Y - 5 });
+            if ((place.Y > top || place.Y is > 0 and < 30) && place.Y < ActualHeight) _grounds[edge] = place with { Y = place.Y - 5 };
         }
     }
 

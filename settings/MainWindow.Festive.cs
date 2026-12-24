@@ -10,6 +10,7 @@ namespace WrenClip.Settings;
 public partial class MainWindow
 {
     private long _celebrated = -10_000;
+    private readonly System.Windows.Threading.DispatcherTimer _nextSecond = new();  // the status timer alone would skip a second now and then
 
     /// <summary>Once, in the constructor.</summary>
     private void WireFestive()
@@ -26,6 +27,8 @@ public partial class MainWindow
         foreach (var page in new[] { ScreenshotsScroll, UploadsScroll }) page.ScrollChanged += (_, _) => ScrollFestive();
         PreviewMouseDown += (_, _) => Sky.EndMidnight();
         PreviewKeyDown += (_, _) => Sky.EndMidnight();
+        _nextSecond.Tick += (_, _) => UpdateCountdown();
+        Closed += (_, _) => _nextSecond.Stop();
         CountdownHost.SizeChanged += (_, _) => UpdateCountdown();
         FestiveOn.Checked += OnFestiveSwitch;
         FestiveOn.Unchecked += OnFestiveSwitch;
@@ -73,6 +76,7 @@ public partial class MainWindow
 
     private void UpdateCountdown()
     {
+        _nextSecond.Stop();
         if (Festive.Instance.Season != Season.NewYear)
         {
             Countdown.Visibility = Visibility.Collapsed;
@@ -81,6 +85,11 @@ public partial class MainWindow
         DateTime now = DateTime.Now;
         int year = now.Month == 1 && now.Day == 1 ? now.Year : now.Year + 1;
         TimeSpan left = new DateTime(year, 1, 1) - now;
+        if (left > TimeSpan.Zero && left.TotalDays < 1 && WindowState != WindowState.Minimized)
+        {
+            _nextSecond.Interval = TimeSpan.FromMilliseconds(left.Milliseconds + 5);
+            _nextSecond.Start();
+        }
         // From the page "Testing" the decoration may also be on at another time of the year
         string text = left <= TimeSpan.Zero ? L.F("Willkommen in {0}", year)
             : left.TotalDays >= 2 ? L.F("{0} in {1} Tagen und {2} Std.", year, left.Days, left.Hours)

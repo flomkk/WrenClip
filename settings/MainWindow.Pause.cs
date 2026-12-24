@@ -12,7 +12,7 @@ namespace WrenClip.Settings;
 // dimmed; the screens are not read at all meanwhile. Recording and Replay run in the core and notice nothing of this.
 public partial class MainWindow
 {
-    // a short switch to another window and back should not flicker
+    // Only when the page opens: the window may just be on its way to the front. A click elsewhere pauses at once
     private readonly DispatcherTimer _pauseDelay = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool _sourcePaused, _pauseShown;
     private WindowEntry? _pausedWindow;  // open window whose preview is paused
@@ -26,7 +26,11 @@ public partial class MainWindow
             if (!OwnWindowActive()) PausePreview(true);
         };
         // The application's events instead of the window's: the debug log or a file dialog of WrenClip is not "tabbed out"
-        EventHandler left = (_, _) => _pauseDelay.Start(), back = (_, _) =>
+        EventHandler left = (_, _) =>
+        {
+            _pauseDelay.Stop();
+            PausePreview(true);
+        }, back = (_, _) =>
         {
             _pauseDelay.Stop();
             PausePreview(false);
@@ -88,7 +92,7 @@ public partial class MainWindow
         {
             var blur = picture.Effect as BlurEffect ?? new BlurEffect { Radius = 0 };
             picture.Effect = blur;
-            var glide = new DoubleAnimation(_sourcePaused ? PauseBlur : 0, Motion.Normal) { EasingFunction = Motion.Out };
+            var glide = new DoubleAnimation(_sourcePaused ? PauseBlur : 0, Motion.Fast) { EasingFunction = Motion.Out };
             glide.Completed += (_, _) =>
             {
                 if (!_sourcePaused) picture.Effect = null;  // the live preview should not pay for an effect
@@ -101,7 +105,7 @@ public partial class MainWindow
 
     private static void Fade(UIElement element, double to, bool animate)
     {
-        if (animate && Motion.Enabled) element.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Motion.Normal) { EasingFunction = Motion.Out });
+        if (animate && Motion.Enabled) element.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Motion.Fast) { EasingFunction = Motion.Out });
         else if (!animate && element.HasAnimatedProperties && Motion.Enabled) return;  // fade still running towards the same value
         else
         {
