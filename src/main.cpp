@@ -131,12 +131,13 @@ int RunCommand(const std::vector<std::wstring>& args) {
     rc = RunStorageSelfTest();
   } else if (cmd == L"--migrate") {  // the UI, in case it starts before the recorder
     std::vector<std::string> notes;
-    if (datastore::Prepare(datastore::UserPlaces(), notes) != datastore::Result::Ok) rc = kDatabaseNotReady;
+    // always end here with a result: -1 would go on and start the recorder
+    rc = datastore::Prepare(datastore::UserPlaces(), notes) == datastore::Result::Ok ? 0 : kDatabaseNotReady;
     for (const std::string& note : notes) PrintLine(note);
   } else if (cmd == L"--prepare-database" && args.size() >= 5) {  // <Roaming> <Local> <Videos>, for tests in their own folders
     std::vector<std::string> notes;
     const std::filesystem::path roaming = args[2];
-    if (datastore::Prepare({roaming / L"wrenclip.db", roaming, args[3], args[4]}, notes) != datastore::Result::Ok) rc = kDatabaseNotReady;
+    rc = datastore::Prepare({roaming / L"wrenclip.db", roaming, args[3], args[4]}, notes) == datastore::Result::Ok ? 0 : kDatabaseNotReady;
     for (const std::string& note : notes) PrintLine(note);
   } else if (cmd == L"--test-database") {
     rc = RunDatabaseSelfTest();
