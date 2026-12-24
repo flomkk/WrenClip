@@ -1,12 +1,10 @@
 {
   "de": [
-    "Der Finger-Zeiger erscheint nur noch dort, wo ein Klick wirklich etwas auslöst",
-    "„Jetzt prüfen“ macht nach jedem Klick eine kurze Pause, damit GitHub dich bei zu vielen Anfragen nicht aussperrt",
-    "Bei einem neuen Update steht jetzt dabei, wann es erschienen ist"
+    "Die Feiertags-Deko läuft ruhiger: Schnee, Lichterkette und Luftschlangen springen und flackern nicht mehr, auch nicht beim Scrollen und Vergrößern",
+    "Die Vorschau bei „Aufnahme“ pausiert sofort, sobald du in ein anderes Programm klickst"
   ],
   "en": [
-    "The finger pointer only appears where a click really does something",
-    "“Check now” takes a short break after each click, so that GitHub does not lock you out for asking too often",
-    "A new update now shows when it was released"
+    "The festive decoration runs more calmly: snow, lights and streamers no longer jump or flicker, not even while scrolling or resizing",
+    "The preview under “Recording” pauses at once when you click into another program"
   ]
 }
