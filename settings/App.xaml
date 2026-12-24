@@ -106,6 +106,17 @@
     <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
 
+    <!-- Ring around the chosen field (text field, open drop-down list, hotkey). Lies above the field with its own thickness, so the
+         text stays where it is; the thin line of the field goes away meanwhile, otherwise the corners look frayed -->
+    <Style x:Key="FieldRing" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
+      <Setter Property="Visibility" Value="Collapsed"/>
+    </Style>
+
     <!-- Visible focus for keyboard use (appears only when navigating with Tab/arrows) -->
     <Style x:Key="FocusRing">
       <Setter Property="Control.Template">
@@ -1060,18 +1071,22 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                    SnapsToDevicePixels="True">
-              <!-- WPF passes Padding to the ContentHost itself, an additional Margin would double it -->
-              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                      SnapsToDevicePixels="True">
+                <!-- WPF passes Padding to the ContentHost itself, an additional Margin would double it -->
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False"/>
+              </Border>
+              <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource StrokeStrongBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.5"/>
@@ -2120,17 +2135,21 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" SnapsToDevicePixels="True">
-              <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="0,0,12,0"
-                         HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="1" SnapsToDevicePixels="True">
+                <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="0,0,12,0"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+              </Border>
+              <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource StrokeStrongBrush}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2275,13 +2294,17 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="PasswordBox">
-            <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource InputBrush}"
-                    BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1">
-              <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center" Focusable="False"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource InputBrush}"
+                      BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1">
+                <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center" Focusable="False"/>
+              </Border>
+              <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2582,15 +2605,19 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="local:HotkeyBox">
-            <Border x:Name="Bd" CornerRadius="8" Padding="5,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
-              <StackPanel x:Name="Caps" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="8" Padding="5,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+                <StackPanel x:Name="Caps" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+              </Border>
+              <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent"/>
+                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsRecording" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
