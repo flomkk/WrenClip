@@ -1,0 +1,27 @@
+// WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+#include "encode/FFmpeg.h"
+
+#include <cstdio>
+
+#include "util/Log.h"
+
+namespace wrenclip {
+
+static void LogCallback(void* avcl, int level, const char* fmt, va_list vl) {
+  if (level > AV_LOG_WARNING) return;  // discard FFmpeg info/debug
+  char line[1024];
+  static int printPrefix = 1;
+  av_log_format_line2(avcl, level, fmt, vl, line, sizeof(line), &printPrefix);
+  std::string s(line);
+  while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+  if (s.empty()) return;
+  if (level <= AV_LOG_ERROR) log::Error("ffmpeg: {}", s);
+  else log::Warn("ffmpeg: {}", s);
+}
+
+void InstallFFmpegLogger() {
+  av_log_set_level(AV_LOG_WARNING);
+  av_log_set_callback(LogCallback);
+}
+
+} // namespace wrenclip

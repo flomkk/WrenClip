@@ -1,0 +1,289 @@
+<!-- WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md -->
+<UserControl x:Class="WrenClip.Settings.AudioPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:WrenClip.Settings"
+             Focusable="False">
+  <UserControl.Resources>
+
+    <!-- Small icon button of the row; Tag "on" = fine tuning open, Tag "muted" = muted (accent surface) -->
+    <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource BtnIcon}">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Name of the source: looks like text but is an input field -->
+    <Style x:Key="NameBox" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MaxLength" Value="48"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" CornerRadius="4" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="3,0">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource InnerBrush}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Small" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="FineTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- One source: name, waveform, volume, buttons; the fine tuning below -->
+    <DataTemplate x:Key="Source" DataType="{x:Type local:AudioSourceRow}">
+      <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Background="Transparent">
+        <StackPanel>
+          <Grid MinHeight="71" Margin="4,0,12,0" Background="Transparent">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="68"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,8" Width="{DynamicResource AudioNameWidth}">
+              <TextBox x:Name="Title" Style="{StaticResource NameBox}" Margin="-6,0,0,0" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                       ToolTip="{Binding Title, Mode=OneWay}" AutomationProperties.Name="{local:T 'Name der Spur'}"/>
+              <TextBlock x:Name="Sub" Style="{StaticResource Small}" Text="{Binding SubText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding SubText}"/>
+              <TextBlock x:Name="Problem" Style="{StaticResource Small}" Text="{Binding Problem}" FontWeight="SemiBold" Margin="0,3,0,0"
+                         Foreground="{StaticResource DangerHoverBrush}" AutomationProperties.LiveSetting="Assertive"/>
+            </StackPanel>
+            <Grid Grid.Column="2" Height="46" VerticalAlignment="Center">
+              <local:AudioLane Wave="{Binding Wave}" Blank="{Binding LaneBlank, Mode=OneWay}" Gate="{Binding GateDb}" ShowGate="{Binding IsFine}"/>
+              <TextBlock x:Name="LaneText" Style="{StaticResource Small}" Text="{Binding LaneText}" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0"/>
+            </Grid>
+            <DockPanel Grid.Column="4" VerticalAlignment="Center" Width="{DynamicResource AudioVolumeWidth}">
+              <Button x:Name="Mute" DockPanel.Dock="Left" Style="{StaticResource RowButton}" Content="&#xE767;" Tag="mute"
+                      ToolTip="{Binding MuteText}" AutomationProperties.Name="{Binding MuteText}"/>
+              <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Width="48" TextAlignment="Right" VerticalAlignment="Center" Text="{Binding GainText}"/>
+              <Slider x:Name="Volume" Style="{StaticResource Range}" Minimum="-30" Maximum="12" Value="{Binding GainDb}" Margin="6,0,0,0" VerticalAlignment="Center"
+                      SmallChange="1" LargeChange="3" IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="{Binding VolumeName}"/>
+            </DockPanel>
+            <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+              <Button x:Name="Fine" Style="{StaticResource RowButton}" Content="&#xF21D;" Tag="fine" ToolTip="{local:T 'Feineinstellung'}" AutomationProperties.Name="{Binding FineName}"/>
+              <Button x:Name="More" Style="{StaticResource RowButton}" Content="&#xE712;" Tag="more" Margin="4,0,0,0" ToolTip="{local:T 'Mehr'}" AutomationProperties.Name="{Binding MoreName}"/>
+            </StackPanel>
+          </Grid>
+          <Grid x:Name="Details" Margin="16,4,16,18" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="28"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="28"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="GateBox">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding GateText}"/>
+                <TextBlock Style="{StaticResource FineTitle}" Text="{local:T 'Rauschsperre'}"/>
+              </DockPanel>
+              <Slider Style="{StaticResource Range}" Minimum="-60" Maximum="-20" Value="{Binding GateDb}" SmallChange="1" LargeChange="5"
+                      IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="{local:T 'Rauschsperre'}"/>
+              <TextBlock Style="{StaticResource Small}" Text="{local:T 'Leiseres als die gestrichelte Linie wird still, etwa Lüfter oder Tastatur.'}"/>
+            </StackPanel>
+            <StackPanel x:Name="DuckBox">
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Duck}" Margin="8,0,0,0" VerticalAlignment="Top"
+                          AutomationProperties.Name="{local:T 'Leiser beim Sprechen'}"/>
+                <TextBlock Style="{StaticResource FineTitle}" VerticalAlignment="Center" Text="{local:T 'Leiser beim Sprechen'}"/>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" Text="{local:T 'Senkt diese Spur im Mix, solange du ins Mikrofon sprichst.'}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding OffsetText}"/>
+                <TextBlock Style="{StaticResource FineTitle}" Text="{local:T 'Versatz'}"/>
+              </DockPanel>
+              <Slider Style="{StaticResource Range}" Minimum="-300" Maximum="300" Value="{Binding OffsetMs}" SmallChange="10" LargeChange="50"
+                      IsSnapToTickEnabled="True" TickFrequency="10" AutomationProperties.Name="{local:T 'Versatz'}"/>
+              <TextBlock Style="{StaticResource Small}" Text="{local:T 'Hilft, wenn Ton und Bild nicht zusammenpassen.'}"/>
+            </StackPanel>
+            <StackPanel x:Name="MonoBox" Grid.Column="4">
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Mono}" Margin="8,0,0,0" VerticalAlignment="Top"
+                          AutomationProperties.Name="{local:T 'Auf beiden Ohren'}"/>
+                <TextBlock Style="{StaticResource FineTitle}" VerticalAlignment="Center" Text="{local:T 'Auf beiden Ohren'}"/>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" Text="{local:T 'Für Mikrofone, die sonst nur links zu hören sind.'}"/>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Problem}" Value="">
+          <Setter TargetName="Problem" Property="Visibility" Value="Collapsed"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding LaneText}" Value="">
+          <Setter TargetName="LaneText" Property="Visibility" Value="Collapsed"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Hot}" Value="True">
+          <Setter TargetName="Sub" Property="Foreground" Value="{StaticResource DangerHoverBrush}"/>
+          <Setter TargetName="Sub" Property="FontWeight" Value="SemiBold"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Muted}" Value="True">
+          <Setter TargetName="Mute" Property="Content" Value="&#xE74F;"/>
+          <Setter TargetName="Mute" Property="Background" Value="{DynamicResource AccentBrush}"/>
+          <Setter TargetName="Mute" Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+          <Setter TargetName="Volume" Property="Opacity" Value="0.4"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsFine}" Value="True">
+          <Setter TargetName="Details" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="Fine" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+          <Setter TargetName="Fine" Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsInput}" Value="True">
+          <Setter TargetName="DuckBox" Property="Visibility" Value="Collapsed"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsInput}" Value="False">
+          <Setter TargetName="GateBox" Property="Visibility" Value="Collapsed"/>
+          <Setter TargetName="MonoBox" Property="Visibility" Value="Collapsed"/>
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- One track: its number in the file on the left, its sources on the right -->
+    <DataTemplate x:Key="Track" DataType="{x:Type local:AudioTrackRow}">
+      <Border x:Name="TrackBox" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,0,0,1" AllowDrop="True" Background="Transparent">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Margin="6,0,0,0">
+            <TextBlock Text="{Binding Number}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <!-- The line above the first source is omitted -->
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Sources}" ItemTemplate="{StaticResource Source}" Focusable="False" Margin="0,-1,0,0"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Border Style="{StaticResource SettingCard}">
+    <StackPanel>
+      <!-- Mix: everything together as the first track -->
+      <Border x:Name="MixRow" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,0,0,1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="48"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Margin="6,0,0,0">
+            <TextBlock x:Name="MixNumber" Text="1" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <Grid Grid.Column="1" MinHeight="70" Margin="4,0,12,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="MixName" VerticalAlignment="Center" Width="{DynamicResource AudioNameWidth}">
+              <TextBlock Text="Mix" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+              <TextBlock Style="{StaticResource Small}" Text="{local:T 'Alles zusammen'}"/>
+            </StackPanel>
+            <Grid Grid.Column="2" Height="46" VerticalAlignment="Center">
+              <local:AudioLane x:Name="MixWaveLane"/>
+              <TextBlock x:Name="MixOffText" Style="{StaticResource Small}" Text="{local:T 'Aus'}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <DockPanel Grid.Column="4" VerticalAlignment="Center" Width="{DynamicResource AudioMixWidth}">
+              <CheckBox x:Name="MixSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="12,0,0,0" VerticalAlignment="Center"
+                        AutomationProperties.Name="{local:T 'Mix-Spur aufnehmen'}" Checked="OnMixSwitched" Unchecked="OnMixSwitched"/>
+              <TextBlock x:Name="MixSays" Style="{StaticResource Small}" TextAlignment="Right" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Grid>
+        </Grid>
+      </Border>
+
+      <ItemsControl x:Name="TrackList" ItemTemplate="{StaticResource Track}" Focusable="False"/>
+
+      <TextBlock x:Name="NoSource" Style="{StaticResource Small}" Margin="16,24" TextAlignment="Center"
+                 Text="{local:T 'Keine Audioquelle gewählt – Aufnahmen und Clips enthalten keinen Ton.'}"/>
+
+      <Border Style="{StaticResource SettingFoot}" BorderThickness="0">
+        <DockPanel>
+          <Button x:Name="AddButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE710;" Content="{local:T 'Hinzufügen'}" Margin="0,0,10,0" Click="OnAdd"/>
+          <Button x:Name="TestButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T '5 Sekunden testen'}" Click="OnTest"/>
+          <TextBlock x:Name="Summary" Style="{StaticResource SettingFootText}" Margin="12,0,4,0"/>
+        </DockPanel>
+      </Border>
+
+      <Popup x:Name="AddPopup" PlacementTarget="{Binding ElementName=AddButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+             PopupAnimation="Fade" Closed="OnAddClosed">
+        <Border x:Name="AddBox" Width="640" Margin="12,6,12,18" Padding="12" CornerRadius="12" Background="{StaticResource MenuBrush}"
+                BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" Effect="{StaticResource MenuShadow}"
+                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" PreviewKeyDown="OnAddKey"
+                TextElement.Foreground="{StaticResource TextBrush}">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Programme'}"/>
+                <StackPanel x:Name="Programs"/>
+                <TextBlock x:Name="NoPrograms" Style="{StaticResource Small}" Margin="10,6" Text="{local:T 'Gerade läuft kein Programm, das WrenClip einzeln aufnehmen kann. Sprachchat, Musik oder Browser starten.'}"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Style="{StaticResource Small}" Margin="10,4,10,4" Text="{local:T 'Geräte'}"/>
+                <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False">
+                  <StackPanel x:Name="DeviceChoices"/>
+                </ScrollViewer>
+              </StackPanel>
+            </Grid>
+            <Border BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="10,10,10,2">
+              <TextBlock Style="{StaticResource Small}" Text="{local:T 'Ein Programm bekommt eine eigene Spur, ohne dass du dort etwas umstellst.'}"/>
+            </Border>
+          </StackPanel>
+        </Border>
+      </Popup>
+    </StackPanel>
+  </Border>
+</UserControl>

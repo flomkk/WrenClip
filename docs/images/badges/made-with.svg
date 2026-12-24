@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="199" height="24" viewBox="0 0 199 24" role="img" aria-label="Made with: C++20 and .NET 9">
+<title>Made with: C++20 and .NET 9</title>
+<clipPath id="r"><rect width="199" height="24" rx="6"/></clipPath>
+<g clip-path="url(#r)"><rect width="77" height="24" fill="#292A2F"/><rect x="77" width="122" height="24" fill="#4A4D56"/></g>
+<g font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">
+<text x="9" y="16.2" fill="#F4F4F5" textLength="59">Made with</text>
+<text x="86" y="16.2" fill="#F4F4F5" textLength="104">C++20 and .NET 9</text>
+</g>
+</svg>

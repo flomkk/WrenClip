@@ -1,0 +1,24 @@
+name: Suggest an idea
+description: Something you would like WrenClip to do
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation in which you miss something.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could WrenClip help?
+      description: A picture or an example from another program is welcome.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the existing issues and didn't find this idea.
+          required: true

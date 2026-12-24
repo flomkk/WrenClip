@@ -1,0 +1,2 @@
+# Store every file byte for byte (Build WrenClip.cmd needs CRLF, the .ps1 files a BOM)
+* -text

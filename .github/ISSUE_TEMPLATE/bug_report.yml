@@ -1,0 +1,69 @@
+name: Report a bug
+description: Something doesn't work the way it should
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. **Security vulnerabilities don't belong here**, please report them as described in the file SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be reproduced?
+      placeholder: |
+        1. Turn on Replay
+        2. Start a full-screen game
+        3. Press Ctrl+Alt+F10
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WrenClip version
+      description: At the bottom left of the settings
+      placeholder: "0.6.15"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card and driver version
+      placeholder: "GeForce RTX 3070, 581.29"
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game or program that was recorded
+      description: Only if it matters
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Drag `wrenclip.log` and `wrenclip-debug.log` from `%LocalAppData%\WrenClip\logs` into this field. For problems with the installation, take the newest `setup_….log`.
+        Everyone can read what you attach here. Look through the files first and remove anything you don't want to share, such as folder names or window titles.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the existing issues and didn't find this problem.
+          required: true

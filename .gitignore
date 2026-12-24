@@ -1,0 +1,16 @@
+/build/
+/out/
+/vcpkg_installed/
+/.vs/
+/settings/bin/
+/settings/obj/
+/settings/build/
+*.user
+
+# Signing key for updates and finished packages: never commit
+update-key*
+Update-Schl*/
+*.pfx
+*.p8
+WrenClip-Setup.exe
+*.zip

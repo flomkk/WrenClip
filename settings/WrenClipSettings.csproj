@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- User interface of WrenClip. Runs as its own process only while the window is open,
+       so it uses neither RAM nor CPU in the background. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Same file name as the core, in the subfolder "settings": only then does Task Manager show both as one group -->
+    <AssemblyName>wrenclip</AssemblyName>
+    <RootNamespace>WrenClip.Settings</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The Fluent theme of WPF in .NET 9 is still marked as "experimental" -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <!-- ..\VERSION is the only source of the version (also for CMake and the installer); without it, 0.0.0 applies -->
+    <VersionFile>$(MSBuildProjectDirectory)\..\VERSION</VersionFile>
+    <Version>0.0.0</Version>
+    <Version Condition="Exists('$(VersionFile)')">$([System.IO.File]::ReadAllText('$(VersionFile)').Trim())</Version>
+    <Product>WrenClip</Product>
+    <!-- Name in Task Manager, shown there below the main process "WrenClip" (res/wrenclip.rc), which starts the UI -->
+    <AssemblyTitle>WrenClip Interface</AssemblyTitle>
+    <ApplicationIcon Condition="Exists('..\res\wrenclip.ico')">..\res\wrenclip.ico</ApplicationIcon>
+    <Description>Settings for WrenClip (lightweight screen recording)</Description>
+    <Company>WrenClip</Company>
+    <Copyright>© 2026 flomkk, based on LiteCap © 2026 fabianpriv4t. GNU GPL v3 with additional terms</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BuildDate</_Parameter1>
+      <_Parameter2>$([System.DateTime]::Now.ToString('yyyy-MM-dd'))</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Precompiled pixel shader of the color preview (source: ColorGrade.hlsl) -->
+    <Resource Include="ColorGrade.ps"/>
+    <!-- Icon font (source: tools/icons), the core embeds the same file (res/wrenclip.rc) -->
+    <Resource Include="WrenClipIcons.ttf"/>
+    <!-- Game pictures of the overlay preview (OverlayScene.cs), player names are removed -->
+    <Resource Include="OverlayScenes/*.jpg"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- English texts (see Lang.cs). WithCulture=false: otherwise MSBuild would take ".en." for a satellite assembly -->
+    <EmbeddedResource Include="Lang.en.json" LogicalName="Lang.en.json" WithCulture="false"/>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,111 @@
+// WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+using System.IO;
+using System.Text.Json.Nodes;
+using System.Windows;
+
+namespace WrenClip.Settings;
+
+/// <summary>A reported security vulnerability. The texts come from the vendor and are shown only as plain text.</summary>
+internal sealed record Vulnerability(string Id, string Severity, string Summary, string Affected, string Fixed, string Url);
+
+/// <summary>WrenClip, driver or sensor modules, as the recorder stores them in the database (docs\UPDATES.md).</summary>
+internal sealed class UpdatePart
+{
+    public string Fixed = "";  // WrenClip: newest version that closes a security vulnerability
+    public string Installed = "", Available = "", Url = "", Sha256 = "", Signature = "", Page = "", Published = "";
+    public long Size;
+    public bool HasSource;
+    public List<string> Notes = new();
+    public List<Vulnerability> Security = new();
+
+    public static UpdatePart From(JsonNode? node)
+    {
+        var part = new UpdatePart();
+        if (node is not JsonObject o) return part;
+        part.Installed = o.Get("installed", "");
+        part.Available = o.Get("available", "");
+        if (o["security"] is JsonValue) part.Fixed = o.Get("security", "");
+        part.Url = o.Get("url", "");
+        part.Sha256 = o.Get("sha256", "");
+        part.Signature = o.Get("signature", "");
+        part.Page = o.Get("page", "");
+        part.Published = o.Get("published", "");
+        part.Size = o.Get("size", 0L);
+        part.HasSource = o.Get("hasSource", false);
+        // WrenClip: {"de": [...], "en": [...]}, driver and modules: a text from the vendor
+        if (o["notes"] is JsonObject notes)
+            part.Notes = ((notes[Lang.Current] ?? notes["en"]) as JsonArray)?.OfType<JsonValue>().Select(v => v.ToString()).ToList() ?? new();
+        else if (o["notes"] is JsonValue text)
+            part.Notes = text.ToString().Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(line => line.TrimStart('#', ' ')).Where(line => line.Length > 0).ToList();  // Markdown headings without the hashes
+        if (o["security"] is JsonArray list)
+            part.Security = list.OfType<JsonObject>().Select(v => new Vulnerability(v.Get("id", ""), v.Get("severity", ""),
+                v.Get("summary", ""), v.Get("affected", ""), v.Get("fixed", ""), v.Get("url", ""))).ToList();
+        return part;
+    }
+}
+
+internal sealed class UpdateState
+{
+    public DateTime? Checked;
+    public string Error = "";
+    public bool Paused;
+    public UpdatePart App = new(), Driver = new(), Modules = new();
+
+    /// <summary>null = never checked. An unreadable state throws, then the previous state stays.</summary>
+    public static UpdateState? Read()
+    {
+        if (Db.Get("updates") is not { } text) return null;
+        var o = JsonNode.Parse(text) as JsonObject ?? throw new InvalidDataException();
+        long seconds = o.Get("checked", 0L);
+        return new UpdateState
+        {
+            Checked = seconds is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime : null,
+            Error = o.Get("error", ""),
+            Paused = o.Get("paused", false),
+            App = UpdatePart.From(o["app"]),
+            Driver = UpdatePart.From(o["driver"]),
+            Modules = UpdatePart.From(o["modules"]),
+        };
+    }
+
+    /// <summary>After an update the file may still name the old state: then the running version counts.</summary>
+    public string AppInstalled => IsNewer(App.Installed, AppInfo.Version) ? App.Installed : AppInfo.Version;
+
+    public bool AppUpdate => App.HasSource && App.Url.Length > 0 && IsNewer(App.Available, AppInstalled);
+    public bool DriverUpdate => Driver.Installed.Length > 0 && IsNewer(Driver.Available, Driver.Installed);
+    public bool ModulesUpdate => Modules.Installed.Length > 0 && IsNewer(Modules.Available, Modules.Installed);
+    public bool Vulnerable => Driver.Security.Count > 0 || Modules.Security.Count > 0;
+    /// <summary>The update closes a gap in the running version (like ClosesAppGap in the core).</summary>
+    public bool AppSecurity => AppUpdate && IsNewer(App.Fixed, AppInstalled) && !IsNewer(App.Fixed, App.Available);
+    /// <summary>For at least one of the gaps there is already a new version.</summary>
+    public bool Fixable => AppSecurity || Driver.Security.Count > 0 && DriverUpdate || Modules.Security.Count > 0 && ModulesUpdate;
+    public bool HasNews => AppUpdate || DriverUpdate || ModulesUpdate;
+
+    /// <summary>Version comparison number by number; anything that is not a version does not count as newer.</summary>
+    public static bool IsNewer(string candidate, string than) =>
+        Numbers(candidate) is { } a && Numbers(than) is { } b && a.CompareTo(b) > 0;
+
+    private static Version? Numbers(string text)
+    {
+        text = text.TrimStart('v', 'V');
+        if (!text.Contains('.')) text += ".0";
+        return Version.TryParse(text, out Version? v) ? new Version(v.Major, v.Minor, Math.Max(0, v.Build), Math.Max(0, v.Revision)) : null;
+    }
+}
+
+/// <summary>Dot on a page of the settings (style SettingsTabs): green, red for a security vulnerability (Alert).</summary>
+public static class TabDot
+{
+    public static readonly DependencyProperty ShowProperty =
+        DependencyProperty.RegisterAttached("Show", typeof(bool), typeof(TabDot), new PropertyMetadata(false));
+
+    public static bool GetShow(DependencyObject element) => (bool)element.GetValue(ShowProperty);
+    public static void SetShow(DependencyObject element, bool value) => element.SetValue(ShowProperty, value);
+
+    public static readonly DependencyProperty AlertProperty =
+        DependencyProperty.RegisterAttached("Alert", typeof(bool), typeof(TabDot), new PropertyMetadata(false));
+
+    public static bool GetAlert(DependencyObject element) => (bool)element.GetValue(AlertProperty);
+    public static void SetAlert(DependencyObject element, bool value) => element.SetValue(AlertProperty, value);
+}

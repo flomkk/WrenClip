@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="24" viewBox="0 0 124 24" role="img" aria-label="Issues: welcome">
+<title>Issues: welcome</title>
+<clipPath id="r"><rect width="124" height="24" rx="6"/></clipPath>
+<g clip-path="url(#r)"><rect width="55" height="24" fill="#292A2F"/><rect x="55" width="69" height="24" fill="#2F9E58"/></g>
+<g font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">
+<text x="9" y="16.2" fill="#F4F4F5" textLength="37">Issues</text>
+<text x="64" y="16.2" fill="#FFFFFF" textLength="51">welcome</text>
+</g>
+</svg>

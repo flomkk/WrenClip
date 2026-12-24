@@ -1,0 +1,1230 @@
+// WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace WrenClip.Settings;
+
+public sealed record WaveTrack(string Name, int[] Peaks);
+
+public enum EditTool { Select, Ripple, Roll, Slip, Slide, Razor, Rate, Hand, Zoom }
+
+/// <summary>
+/// Timeline of the editor view: ruler with markers and In/Out, video track with frames, audio tracks with waveform,
+/// volume line, mute and solo. It is drawn in sequence time (what is removed is missing), externally, source time applies.
+/// </summary>
+public sealed class EditTimeline : FrameworkElement
+{
+    private const double LabelWidth = 192, RulerHeight = 30, VideoHeight = 66, AudioHeight = 44, EdgeGrip = 7;
+    private const double MinDecibel = -24, MaxDecibel = 12;
+
+    private static readonly Brush LockedBrush = Freeze(new DrawingBrush(new GeometryDrawing(null, new Pen(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 1), Geometry.Parse("M0,8 L8,0"))) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 8, 8), ViewportUnits = BrushMappingMode.Absolute });
+    private static T Freeze<T>(T brush) where T : Freezable { brush.Freeze(); return brush; }
+
+    private readonly DrawingVisual _content = new(), _head = new();
+    private readonly List<ImageSource> _frames = [];
+    private EditProject? _project;
+    private EditTool _tool;
+    private double _seq, _zoom = 1, _offset;  // _seq: playback position in sequence time
+
+    private enum Drag { None, Scrub, Edge, Roll, Slip, Slide, Rate, Volume, Hand, Marquee, Title, Move }
+    private Drag _drag;
+    private EditSegment? _dragSegment;
+    private bool _dragStart, _changed;
+    private Point _grabbed;
+    private double _edgeSource, _edgeSequence, _lengthBefore, _speedBefore, _offsetBefore, _volumeBefore, _viewBefore, _grabbedSequence;
+    private double[] _snapPoints = [];
+    private List<EditSegment> _marqueeBase = [];
+    // moving with the mouse: selection in sequence order, distance of the mouse from the block start, mouse position in sequence time
+    private List<EditSegment> _moveItems = [];
+    private EditSegment? _moveCollapse;
+    private double _moveGrab, _moveSeq;
+    private bool _moveActive;
+    private bool _marqueeToggle;
+    private double _marqueeFrom, _marqueeTo;  // selection box in sequence time (only for drawing)
+    private Action _restore = () => { };  // restores the edit as it was when an edge was grabbed
+
+    public EditTimeline()
+    {
+        AddVisualChild(_content);
+        AddVisualChild(_head);
+        ClipToBounds = true;
+        SizeChanged += (_, _) => Redraw();
+        Accent.Watch(this);
+        _edgeTimer.Tick += (_, _) => EdgeTick(_edgeTimer.Interval.TotalSeconds);
+    }
+
+    /// <summary>Click or drag in the ruler: new position in source time.</summary>
+    public event Action<double>? Seek;
+    /// <summary>Click with the razor blade, source time.</summary>
+    public event Action<double>? Cut;
+    public event Action? SelectionChanged;
+    /// <summary>Before the first change by dragging (for "Undo") and after.</summary>
+    public event Action? EditStarting, Edited;
+    public event Action? ViewChanged;
+    /// <summary>The drag changed nothing: the "Undo" step created for it is removed again.</summary>
+    public event Action? EditUndone;
+    /// <summary>Drag canceled with Esc after something had already changed: the state before applies again.</summary>
+    public event Action? EditCancelled;
+    /// <summary>Short hint for the user (e.g. locked track, no leeway).</summary>
+    public event Action<string>? Notice;
+    private string? _jsonBefore;  // state before dragging, to detect drags that change nothing
+    private bool AnyLocked => _project?.Tracks.Any(t => t.Locked) == true;
+    /// <summary>Right click on a marker in the ruler (marker, position on the screen).</summary>
+    public event Action<EditMark>? MarkContext;
+    /// <summary>Button in the track header clicked: 0 mute, 1 solo, 2 lock, 3 collapse.</summary>
+    public event Action<int, int>? TrackToggled;
+
+    public IReadOnlyList<WaveTrack> Waves { get; private set; } = [];
+    public EditSegment? Selected { get; private set; }
+
+    // --- Agent 2: "Graphics" row with the time ranges of the titles (only if there are titles)
+    private const double TitleLane = 22, MaxTitleLanes = 3;
+    private Dictionary<EditTitle, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
+    private int _laneCount, _laneScroll;
+    private double TitleHeight => _project is { Titles.Count: > 0 } ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane + 2 : 0;
+
+    /// <summary>Distribute overlapping titles onto sub-rows: each into the first row where the previous one has already ended.</summary>
+    private void ComputeLanes()
+    {
+        var ends = new List<double>();
+        _lanes = [];
+        foreach (var t in _project?.Titles.OrderBy(t => t.Start) ?? Enumerable.Empty<EditTitle>())
+        {
+            int lane = ends.FindIndex(end => end <= t.Start + 1e-6);
+            if (lane < 0) { ends.Add(t.End); lane = ends.Count - 1; }
+            else ends[lane] = t.End;
+            _lanes[t] = lane;
+        }
+        _laneCount = Math.Max(1, ends.Count);
+        _laneScroll = Math.Clamp(_laneScroll, 0, Math.Max(0, _laneCount - (int)MaxTitleLanes));
+    }
+
+    private double LaneTop(EditTitle t) => RulerHeight + 1 + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
+    private double VideoTop => RulerHeight + TitleHeight;
+    private double _titleMeasured = -1;
+    private EditTitle? _dragTitle;
+    private int _titleMode;                       // 0 move, 1 start, 2 end
+    private double _titleStart0, _titleEnd0;
+    public EditTitle? SelectedTitle { get; set; }
+    /// <summary>A title bar was clicked last: Del applies to it, not to the selected segment.</summary>
+    public bool TitleHasFocus { get; private set; }
+    /// <summary>Bar clicked.</summary>
+    public event Action<EditTitle>? TitleClicked;
+    /// <summary>While dragging a bar: update preview and card.</summary>
+    public event Action? TitlesChanging;
+
+    private (EditTitle? Title, int Mode) TitleHitAt(Point p)
+    {
+        if (_project == null || p.X < LabelWidth || p.Y < RulerHeight || p.Y >= VideoTop) return (null, 0);
+        for (int i = _project.Titles.Count - 1; i >= 0; i--)
+        {
+            var t = _project.Titles[i];
+            double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End)), grip = Math.Min(EdgeGrip, (x1 - x0) / 3), top = LaneTop(t);
+            if (p.X < x0 - 2 || p.X > x1 + 2 || p.Y < top || p.Y >= top + TitleLane) continue;
+            return (t, p.X <= x0 + grip ? 1 : p.X >= x1 - grip ? 2 : 0);
+        }
+        return (null, 0);
+    }
+
+    private void DrawTitleBars(DrawingContext dc)
+    {
+        if (TitleHeight <= 0) return;
+        foreach (var t in _project!.Titles)
+        {
+            double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End));
+            if (x1 < LabelWidth - 10 || x0 > ActualWidth) continue;
+            bool selected = t == SelectedTitle;
+            double top = LaneTop(t);
+            if (top < RulerHeight || top + TitleLane > VideoTop) continue;  // sub-row is scrolled out of view
+            var box = new Rect(x0, top + 2, x1 - x0, TitleLane - 4);
+            dc.DrawRoundedRectangle(Res(selected ? "AccentSoftBrush" : "ControlBrush"), new Pen(Res(selected ? "AccentBrush" : "StrokeStrongBrush"), selected ? 1.5 : 1), box, 4, 4);
+            var label = Text(string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text.Replace('\n', ' '), 12, Res("TextBrush"));
+            label.MaxTextWidth = Math.Max(1, box.Width - 12);
+            label.MaxLineCount = 1;
+            label.Trimming = TextTrimming.CharacterEllipsis;
+            if (box.Width > 18) dc.DrawText(label, new Point(Math.Max(x0, LabelWidth) + 6, box.Y + (box.Height - label.Height) / 2));
+            if (selected && box.Width > 24)
+                foreach (double x in new[] { x0 + 1, x1 - 4 })
+                    dc.DrawRoundedRectangle(Res("AccentBrush"), null, new Rect(x, box.Y + 4, 3, box.Height - 8), 1.5, 1.5);
+        }
+    }
+    private List<EditSegment> _multi = [];  // multi-selection (then also contains Selected); empty = only Selected
+
+    /// <summary>All selected segments in sequence order.</summary>
+    public IReadOnlyList<EditSegment> SelectedAll => _multi.Count > 0 ? _multi : Selected is { } one ? [one] : [];
+    private bool IsSelected(EditSegment s) => s == Selected || _multi.Contains(s);
+
+    private void SetMulti(IEnumerable<EditSegment> set)
+    {
+        var list = _project == null ? [] : _project.Sequence.Where(s => set.Contains(s)).ToList();
+        _multi = list.Count > 1 ? list : [];
+        Selected = list.Count > 0 ? list[^1] : null;
+        TitleHasFocus = false;
+        SelectedMark = null;
+        Redraw();
+        SelectionChanged?.Invoke();
+    }
+    public EditMark? SelectedMark { get; private set; }
+
+    public EditTool Tool
+    {
+        get => _tool;
+        set
+        {
+            _tool = value;
+            Cursor = null;
+        }
+    }
+
+    public EditProject? Project
+    {
+        get => _project;
+        set
+        {
+            // after "Undo" it is a new object: restore the selection at the same position
+            int at = Selected is { } s && _project != null ? _project.Segments.IndexOf(s) : -1;
+            _project = value;
+            SelectedMark = null;
+            _multi = [];
+            Selected = value == null ? null : at >= 0 && at < value.Segments.Count && value.Segments[at] is { InSequence: true } same ? same : value.Live.FirstOrDefault();
+            SeqPosition = _seq;  // adjust to the new length and determine the segment under the head again
+            InvalidateMeasure();
+            Redraw();
+            SelectionChanged?.Invoke();
+        }
+    }
+
+    public double Zoom
+    {
+        get => _zoom;
+        set => ZoomAround(_seq, value);  // around the playback position, as in Premiere
+    }
+
+    /// <summary>Maximum zoom: about 600 pixels per second (at 60 fps one frame per 10 pixels), at least eightfold.</summary>
+    public double MaxZoom => Math.Max(8, ViewLength * 600 / TrackWidth);
+
+    public double Offset
+    {
+        get => _offset;
+        set
+        {
+            _offset = Math.Clamp(value, 0, Math.Max(0, ViewLength - VisibleSeconds));
+            Redraw();
+            ViewChanged?.Invoke();
+        }
+    }
+
+    /// <summary>The scale stays the same while cutting: the bar is as long as the original or the longer sequence.</summary>
+    /// <remarks>Fixed while dragging an edge, otherwise it drifts away from under the mouse.</remarks>
+    public double ViewLength => _project == null ? 0 : _drag is Drag.Edge or Drag.Roll or Drag.Slip or Drag.Slide or Drag.Rate ? _viewBefore : Math.Max(_project.Duration, _project.OutputLength);
+    public double VisibleSeconds => ViewLength / _zoom;
+    private double TrackWidth => Math.Max(50, ActualWidth - LabelWidth - 10);
+    private double Scale => ViewLength > 0 ? TrackWidth * _zoom / ViewLength : 1;
+
+    /// <summary>Playback position in sequence time.</summary>
+    public double SeqPosition
+    {
+        get => _seq;
+        set
+        {
+            _seq = _project == null ? 0 : Math.Clamp(value, 0, _project.OutputLength);
+            if (_project != null) _project.Head = _project.SegmentAtSequence(_seq) is { Deleted: false } live ? live : _project.SegmentAtSequence(_seq) ?? _project.Live.LastOrDefault();
+            DrawHead();
+        }
+    }
+
+    /// <summary>Playback position as source time of the segment under the head (for effects and keyframes of this segment).</summary>
+    public double Position => _project == null ? 0 : _project.ToSource(_seq);
+
+    /// <summary>Keeps the playback position in the visible range during playback.</summary>
+    public void Follow()
+    {
+        if (_project == null || _zoom <= 1.001 || _drag != Drag.None) return;
+        double at = _seq;
+        if (at < _offset || at > _offset + VisibleSeconds * 0.95) Offset = at - VisibleSeconds * 0.1;
+    }
+
+    public void SetWaves(IReadOnlyList<WaveTrack> waves)
+    {
+        Waves = waves;
+        InvalidateMeasure();
+        Redraw();
+    }
+
+    public void SetFilmstrip(BitmapSource? strip, int count)
+    {
+        _frames.Clear();
+        if (strip != null)
+            for (int i = 0, width = strip.PixelWidth / count; i < count; i++)
+            {
+                var frame = new CroppedBitmap(strip, new Int32Rect(i * width, 0, width, strip.PixelHeight));
+                frame.Freeze();
+                _frames.Add(frame);
+            }
+        Redraw();
+    }
+
+    public void Select(EditSegment? segment)
+    {
+        Selected = segment is { InSequence: true } ? segment : null;
+        TitleHasFocus = false;
+        _multi = [];
+        SelectedMark = null;
+        Redraw();
+        SelectionChanged?.Invoke();
+    }
+
+    public void SelectSegments(IEnumerable<EditSegment> segments) => SetMulti(segments);
+
+    public void SelectAllSegments() { if (_project != null) SetMulti(_project.Live); }
+
+    public void ZoomToSelection()
+    {
+        if (_project == null || Selected is not { } s) return;
+        _zoom = Math.Clamp(ViewLength / Math.Max(0.1, s.OutputLength * 1.1), 1, MaxZoom);
+        Offset = _project.StartOf(s) - s.OutputLength * 0.05;
+    }
+
+    private void ZoomAround(double sequence, double zoom)
+    {
+        double part = VisibleSeconds > 0 ? (sequence - _offset) / VisibleSeconds : 0.5;
+        if (part is < 0 or > 1) part = 0.5;
+        _zoom = Math.Clamp(zoom, 1, MaxZoom);
+        Offset = sequence - part * VisibleSeconds;
+    }
+
+    protected override int VisualChildrenCount => 2;
+    protected override Visual GetVisualChild(int index) => index == 0 ? _content : _head;
+    protected override Size MeasureOverride(Size available) =>
+        new(double.IsInfinity(available.Width) ? 600 : available.Width, VideoTop + VideoHeight + AudioTotal() + 2);
+
+    // ------------------------------------------------------------------ Drawing
+
+    private Brush Res(string key) => (Brush)FindResource(key);
+    private static Brush Solid(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+    private static readonly Brush LineBrush = Solid(26, 255, 255, 255), TickBrush = Solid(71, 255, 255, 255), DimWave = Solid(46, 255, 255, 255),
+        QuietWave = Solid(255, 0x8A, 0x8B, 0x91), FrameBrush = Solid(255, 0x38, 0x3A, 0x41), PlateBrush = Solid(180, 16, 16, 18), EdgeBrush = Solid(46, 255, 255, 255),
+        AudioBrush = Solid(255, 0x2F, 0x30, 0x36), GapBrush = Solid(18, 255, 255, 255), VolumeBrush = Solid(200, 255, 255, 255);
+
+    private FormattedText Text(string text, double size, Brush brush, bool bold = false) =>
+        new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface((FontFamily)FindResource("UiFont"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
+            size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+    private double X(double sequence) => LabelWidth + (sequence - _offset) * Scale;
+    private double SequenceAt(double x) => (x - LabelWidth) / Scale + _offset;
+    private double SourceAt(double x) => _project!.ToSource(Math.Max(0, SequenceAt(x)));
+    private static string Inv(FormattableString text) => FormattableString.Invariant(text);
+    private const double FoldedHeight = 22;
+    private EditTrack? TrackAt(int track) => _project != null && track < _project.Tracks.Count ? _project.Tracks[track] : null;
+    private bool Folded(int track) => TrackAt(track)?.Hidden == true;
+    private bool Locked(int track) => TrackAt(track)?.Locked == true;
+    private double RowHeight(int track) => Folded(track) ? FoldedHeight : AudioHeight;
+    private double AudioTop(int track) { double y = VideoTop + VideoHeight; for (int i = 0; i < track; i++) y += RowHeight(i); return y; }
+    private double AudioTotal() { double h = 0; for (int i = 0; i < Waves.Count; i++) h += RowHeight(i); return h; }
+    private double VolumeY(int track, double decibel) => AudioTop(track) + 6 + (MaxDecibel - decibel) / (MaxDecibel - MinDecibel) * (AudioHeight - 12);
+    /// <summary>Buttons in the track header from left to right: 0 mute, 1 solo, 2 lock, 3 collapse. Collapsed, only the last one remains.</summary>
+    private Rect TrackButton(int track, int kind) => Folded(track) && kind != 3
+        ? Rect.Empty
+        : new(LabelWidth - 6 - 20 * (4 - kind) - 3 * (3 - kind), AudioTop(track) + RowHeight(track) / 2 - 10, 20, 20);
+
+    private IEnumerable<(EditSegment Segment, double Start, double End)> Placed()
+    {
+        double at = 0;
+        foreach (var s in _project!.Sequence)
+        {
+            double length = s.OutputLength;
+            yield return (s, at, at + length);
+            at += length;
+        }
+    }
+
+    public void Redraw()
+    {
+        if (Math.Abs(TitleHeight - _titleMeasured) > 0.1)
+        {
+            _titleMeasured = TitleHeight;
+            InvalidateMeasure();  // the "Graphics" row was added or removed
+        }
+        if (_drag != Drag.Title) ComputeLanes();
+        _offset = Math.Clamp(_offset, 0, Math.Max(0, ViewLength - VisibleSeconds));  // the sequence may have become shorter
+        using (var dc = _content.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));  // so that empty spots accept mouse clicks
+            if (_project != null && ViewLength > 0 && ActualWidth > LabelWidth + 50)
+            {
+                DrawHeaders(dc);
+                dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, ActualWidth - LabelWidth + 1, ActualHeight)));
+                DrawRuler(dc);
+                DrawTitleBars(dc);
+                int number = 0;
+                foreach (var (segment, start, end) in Placed())
+                {
+                    if (!segment.Deleted) number++;
+                    double left = X(start), right = X(end);
+                    if (right < LabelWidth - 10 || left > ActualWidth) continue;
+                    if (segment.Deleted) DrawGap(dc, segment, left, right);
+                    else DrawSegment(dc, segment, number, start, left, right);
+                }
+                dc.Pop();
+                DrawMove(dc);
+                if (_drag == Drag.Marquee && _marqueeTo > _marqueeFrom)
+                    dc.DrawRectangle(Res("AccentSoftBrush"), new Pen(Res("AccentBrush"), 1), new Rect(X(_marqueeFrom), RulerHeight + 2, Math.Max(1, X(_marqueeTo) - X(_marqueeFrom)), ActualHeight - RulerHeight - 4));
+            }
+        }
+        DrawHead();
+    }
+
+    private void DrawHeaders(DrawingContext dc)
+    {
+        void Chip(string key, double y, double height)
+        {
+            var chip = Text(key, 12, Res("TextBrush"), bold: true);
+            var box = new Rect(0, y + height / 2 - 10, 28, 20);
+            dc.DrawRoundedRectangle(Res("ControlBrush"), null, box, 5, 5);
+            dc.DrawText(chip, new Point(box.X + (box.Width - chip.Width) / 2, y + (height - chip.Height) / 2));
+        }
+        void Name(string name, double y, double height, double width)
+        {
+            var label = Text(name, 12, Res("TextBrush"), bold: true);
+            label.MaxTextWidth = width;
+            label.MaxLineCount = 1;
+            label.Trimming = TextTrimming.CharacterEllipsis;
+            dc.DrawText(label, new Point(36, y + (height - label.Height) / 2));
+        }
+        dc.DrawRectangle(LineBrush, null, new Rect(0, RulerHeight - 1, ActualWidth, 1));
+        if (TitleHeight > 0)
+        {
+            Chip("T", RulerHeight, TitleLane + 2);
+            Name(L.T("Grafiken"), RulerHeight, TitleLane + 2, 100);
+            if (_laneCount > MaxTitleLanes)
+            {
+                var more = Text(L.F("{0} Zeilen", _laneCount), 12, Res("MutedBrush"));
+                dc.DrawText(more, new Point(36, RulerHeight + TitleLane + 4));
+            }
+            dc.DrawRectangle(LineBrush, null, new Rect(0, VideoTop - 1, ActualWidth, 1));
+        }
+        Chip("V1", VideoTop, VideoHeight);
+        Name("Video", VideoTop, VideoHeight, 100);
+        for (int i = 0; i < Waves.Count; i++)
+        {
+            dc.DrawRectangle(LineBrush, null, new Rect(0, AudioTop(i) - 1, ActualWidth, 1));
+            double rowHeight = RowHeight(i);
+            Chip($"A{i + 1}", AudioTop(i), rowHeight);
+            Name(Waves[i].Name, AudioTop(i), rowHeight, 58);
+            if (i >= _project!.Tracks.Count) continue;
+            var track = _project.Tracks[i];
+            for (int kind = 0; kind < 4; kind++)
+            {
+                var box = TrackButton(i, kind);
+                if (box.IsEmpty) continue;
+                bool on = kind switch { 0 => track.Mute, 1 => track.Solo, 2 => track.Locked, _ => track.Hidden };
+                // off: only the glyph; on: filled surface
+                if (on) dc.DrawRoundedRectangle(Res(kind switch { 0 => "DangerBrush", 2 => "TextBrush", _ => "AccentBrush" }), null, box, 5, 5);
+                var ink = on ? Res("OnAccentBrush") : Res("MutedBrush");
+                var pen = new Pen(ink, 1.9) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                if (kind < 2)
+                {
+                    var letter = Text(kind == 0 ? "M" : "S", 12, ink, bold: true);
+                    dc.DrawText(letter, new Point(box.X + (box.Width - letter.Width) / 2, box.Y + (box.Height - letter.Height) / 2));
+                }
+                else if (kind == 2)  // lock
+                {
+                    dc.DrawRoundedRectangle(ink, null, new Rect(box.X + 4.8, box.Y + 8.8, 10.4, 7.8), 1.8, 1.8);
+                    dc.DrawGeometry(null, pen, Geometry.Parse(Inv($"M{box.X + 7.5},{box.Y + 9.5} V{box.Y + 7} A2.5,2.5 0 0 1 {box.X + 12.5},{box.Y + 7} V{box.Y + 9.5}")));
+                }
+                else  // arrow: collapse or expand
+                    dc.DrawGeometry(null, pen, Geometry.Parse(track.Hidden ? Inv($"M{box.X + 6},{box.Y + 8} L{box.X + 10},{box.Y + 12} L{box.X + 14},{box.Y + 8}") : Inv($"M{box.X + 6},{box.Y + 12} L{box.X + 10},{box.Y + 8} L{box.X + 14},{box.Y + 12}")));
+            }
+        }
+        dc.DrawRectangle(LineBrush, null, new Rect(LabelWidth - 1, 0, 1, ActualHeight));
+    }
+
+    private void DrawRuler(DrawingContext dc)
+    {
+        var p = _project!;
+        if (p.HasRange)
+        {
+            double from = X(p.InPoint ?? 0), to = X(p.OutPoint ?? p.OutputLength);
+            if (to > from) dc.DrawRectangle(Res("AccentSelectedBrush"), null, new Rect(from, 0, to - from, RulerHeight - 1));
+            if (p.InPoint != null) dc.DrawRectangle(Res("AccentBrush"), null, new Rect(from, 0, 2, RulerHeight - 1));
+            if (p.OutPoint != null) dc.DrawRectangle(Res("AccentBrush"), null, new Rect(to - 2, 0, 2, RulerHeight - 1));
+        }
+        double[] steps = [0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800];
+        double step = steps.FirstOrDefault(s => s * Scale >= 70, 3600);
+        for (int i = (int)(_offset / step * 5); i * step / 5 <= _offset + VisibleSeconds + 0.001; i++)
+        {
+            double time = i * step / 5, x = X(time);
+            bool major = i % 5 == 0;
+            dc.DrawRectangle(TickBrush, null, new Rect(x, major ? 16 : 22, 1, RulerHeight - (major ? 17 : 23)));
+            if (!major) continue;
+            var span = TimeSpan.FromSeconds(time);
+            string text = $"{(int)span.TotalMinutes}:{span.Seconds:00}" + (step < 1 ? $"{Lang.Culture.NumberFormat.NumberDecimalSeparator}{span.Milliseconds / 100}" : "");
+            var label = Text(text, 12, Res("MutedBrush"));
+            if (x + 4 + label.Width <= ActualWidth) dc.DrawText(label, new Point(x + 4, 2));
+        }
+        foreach (var mark in p.Marks)
+        {
+            double x = X(mark.Time);
+            var flag = new StreamGeometry();
+            using (var g = flag.Open())
+            {
+                g.BeginFigure(new Point(x - 5, 14), true, true);
+                g.PolyLineTo([new Point(x + 5, 14), new Point(x + 5, 21), new Point(x, 27), new Point(x - 5, 21)], false, false);
+            }
+            bool selected = mark == SelectedMark;
+            var colour = (Brush)new BrushConverter().ConvertFromString(EditMark.Colors[Math.Clamp(mark.Color, 0, EditMark.Colors.Length - 1)])!;
+            dc.DrawGeometry(selected ? Res("TextBrush") : colour, selected ? new Pen(colour, 1.5) : null, flag);
+            if (!selected) continue;
+            var label = Text(mark.Name, 12, Res("TextBrush"), bold: true);
+            dc.DrawRoundedRectangle(PlateBrush, null, new Rect(x + 8, 12, label.Width + 10, 17), 4, 4);
+            dc.DrawText(label, new Point(x + 13, 12.5));
+        }
+    }
+
+    private void DrawGap(DrawingContext dc, EditSegment s, double left, double right)
+    {
+        var box = new Rect(left, VideoTop + 5, Math.Max(2, right - left - 1), VideoHeight - 10 + AudioTotal());
+        dc.DrawRectangle(GapBrush, IsSelected(s) ? new Pen(Res("AccentBrush"), 1.5) { DashStyle = DashStyles.Dash } : null, box);
+        var label = Text(L.T("Lücke"), 12, Res("MutedBrush"));
+        if (label.Width + 12 < box.Width) dc.DrawText(label, new Point(Math.Max(left, LabelWidth) + 8, VideoTop + 10));
+    }
+
+    private void DrawSegment(DrawingContext dc, EditSegment s, int number, double start, double left, double right)
+    {
+        double top = VideoTop + 5, height = VideoHeight - 10;
+        bool selected = IsSelected(s);
+        var box = new Rect(left, top, Math.Max(2, right - left - 1), height);
+        dc.PushClip(new RectangleGeometry(box, 4, 4));
+        dc.DrawRectangle(FrameBrush, null, box);
+        double frameWidth = _frames.Count > 0 ? height * _frames[0].Width / _frames[0].Height : 0;
+        if (frameWidth > 4)
+        {
+            for (double x = left + Math.Max(0, Math.Floor((LabelWidth - left) / frameWidth)) * frameWidth; x < Math.Min(right, ActualWidth); x += frameWidth)
+            {
+                double time = s.ToSource(SequenceAt(x + frameWidth / 2) - start);
+                int frame = Math.Clamp((int)(time / _project!.Duration * _frames.Count), 0, _frames.Count - 1);
+                dc.DrawImage(_frames[frame], new Rect(x, top, frameWidth, height));
+                dc.DrawRectangle(PlateBrush, null, new Rect(x + frameWidth - 1, top, 1, height));
+            }
+        }
+        // name bar as on clips in Premiere: number, length, speed and "fx" if effects are set
+        string name = $"{number:00}, {Short(s.OutputLength)}" + (Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects ? ", fx" : "");
+        var label = Text(name, 12, Brushes.White, bold: true);
+        double textLeft = Math.Max(left, LabelWidth) + 10;
+        if (textLeft + label.Width + 6 < right)
+        {
+            dc.DrawRoundedRectangle(PlateBrush, null, new Rect(textLeft - 5, top + 3, label.Width + 10, 18), 5, 5);
+            dc.DrawText(label, new Point(textLeft, top + 12 - label.Height / 2));
+        }
+        dc.Pop();
+        DrawFades(dc, s, left, right, top + 18, top + height);
+        Outline(dc, box, selected);
+        if (selected && box.Width > 24)
+            foreach (double x in new[] { left, right - 6 })
+                dc.DrawRoundedRectangle(Res("AccentBrush"), null, new Rect(x, top + height / 2 - 12, 5, 24), 2, 2);
+
+        for (int t = 0; t < Waves.Count; t++)
+        {
+            int[] peaks = Waves[t].Peaks;
+            if (Folded(t))
+            {
+                dc.DrawRoundedRectangle(AudioBrush, null, new Rect(left, AudioTop(t) + 6, box.Width, FoldedHeight - 12), 3, 3);
+                continue;
+            }
+            var row = new Rect(left, AudioTop(t) + 3, box.Width, AudioHeight - 7);
+            bool silent = t < _project!.Tracks.Count && _project.IsSilent(_project.Tracks[t]);
+            // selected: tinted in the accent, otherwise neutral (without border, as in the design)
+            dc.DrawRoundedRectangle(selected ? Res("AccentSoftBrush") : AudioBrush, null, row, 4, 4);
+            Brush wave = silent ? DimWave : selected ? Res("AccentBrush") : QuietWave;
+            double middle = row.Y + row.Height / 2, gain = Math.Pow(10, s.Volume / 20);
+            for (double x = Math.Max(left + 1, LabelWidth); peaks.Length > 0 && x < Math.Min(ActualWidth, right - 2); x += 3)
+            {
+                double from = s.ToSource(SequenceAt(x) - start), to = s.ToSource(SequenceAt(x + 3) - start);
+                int first = Math.Clamp((int)(from / _project.Duration * peaks.Length), 0, peaks.Length - 1), last = Math.Clamp((int)(to / _project.Duration * peaks.Length), first, peaks.Length - 1);
+                int peak = 0;
+                for (int i = first; i <= last; i++) peak = Math.Max(peak, peaks[i]);
+                double bar = Math.Clamp(peak / 100.0 * gain * s.FadeAt(from), 0, 1) * (row.Height - 6);
+                dc.DrawRectangle(wave, null, new Rect(x, middle - Math.Max(1, bar) / 2, 2, Math.Max(1, bar)));
+            }
+            double y = VolumeY(t, s.Volume);
+            dc.DrawRectangle(VolumeBrush, null, new Rect(left + 2, y - 0.5, Math.Max(0, box.Width - 4), 1));
+            DrawFades(dc, s, left, right, row.Top, row.Bottom);
+            if (Locked(t)) dc.DrawRoundedRectangle(LockedBrush, null, row, 4, 4);
+        }
+    }
+
+    private void Outline(DrawingContext dc, Rect box, bool selected)
+    {
+        var pen = new Pen(selected ? Res("AccentBrush") : EdgeBrush, selected ? 1.5 : 1);
+        box.Inflate(-pen.Thickness / 2, -pen.Thickness / 2);
+        if (box is { Width: > 2, Height: > 2 }) dc.DrawRoundedRectangle(null, pen, box, 4, 4);
+    }
+
+    private void DrawFades(DrawingContext dc, EditSegment s, double left, double right, double top, double bottom)
+    {
+        var pen = new Pen(VolumeBrush, 1);
+        double inWidth = s.Fitting(s.FadeIn) * Scale, outWidth = s.Fitting(s.FadeOut) * Scale;
+        if (inWidth > 2) dc.DrawLine(pen, new Point(left, bottom), new Point(left + inWidth, top));
+        if (outWidth > 2) dc.DrawLine(pen, new Point(right - outWidth, top), new Point(right, bottom));
+    }
+
+    private static string Short(double seconds) => seconds < 10 ? $"{seconds:0.0} s" : $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+    private void DrawHead()
+    {
+        using var dc = _head.RenderOpen();
+        if (_project == null || ViewLength <= 0 || ActualWidth <= LabelWidth) return;
+        double x = X(_seq);
+        if (x < LabelWidth - 1 || x > ActualWidth) return;
+        dc.DrawRectangle(Res("TextBrush"), null, new Rect(x - 0.75, 10, 1.5, Math.Max(0, ActualHeight - 10)));
+        var head = new StreamGeometry();
+        using (var g = head.Open())
+        {
+            g.BeginFigure(new Point(x - 7, 0), true, true);
+            g.PolyLineTo([new Point(x + 7, 0), new Point(x + 7, 8), new Point(x, 14), new Point(x - 7, 8)], false, false);
+        }
+        dc.DrawGeometry(Res("TextBrush"), null, head);
+    }
+
+    // ------------------------------------------------------------------ Mouse
+
+    private EditSegment? SegmentAt(double x)
+    {
+        double at = SequenceAt(x);
+        foreach (var (segment, start, end) in Placed())
+            if (at >= start && at < end) return segment;
+        return null;
+    }
+
+    private (EditSegment Segment, bool Start)? EdgeAt(Point p)
+    {
+        if (_project == null || p.X < LabelWidth - EdgeGrip || p.Y < VideoTop) return null;
+        (EditSegment, bool)? best = null;
+        double bestDistance = EdgeGrip + 0.1;
+        foreach (var (segment, from, to) in Placed())
+            foreach (bool start in new[] { true, false })
+            {
+                if (segment.Deleted) continue;
+                // with two adjacent segments the side of the mouse decides
+                double inside = start ? p.X - X(from) : X(to) - p.X;
+                double distance = inside >= 0 ? inside : -inside + 3;
+                if (distance >= bestDistance || inside > (X(to) - X(from)) / 3) continue;
+                best = (segment, start);
+                bestDistance = distance;
+            }
+        return best;
+    }
+
+    /// <summary>Audio track whose volume line is under the mouse; -1 = none.</summary>
+    private int VolumeLineAt(Point p)
+    {
+        if (p.X < LabelWidth || SegmentAt(p.X) is not { Deleted: false } segment) return -1;
+        for (int t = 0; t < Waves.Count; t++)
+            if (!Folded(t) && !Locked(t) && p.Y >= AudioTop(t) && p.Y < AudioTop(t) + AudioHeight && Math.Abs(p.Y - VolumeY(t, segment.Volume)) <= 4) return t;
+        return -1;
+    }
+
+    private double Snapped(double sequence)
+    {
+        if (_project is not { Snap: true } || _snapPoints.Length == 0) return sequence;
+        double nearest = _snapPoints.MinBy(t => Math.Abs(t - sequence));
+        return Math.Abs(nearest - sequence) * Scale <= 8 ? nearest : sequence;
+    }
+
+    private void CollectSnapPoints(bool withHead, double? except = null)
+    {
+        var points = Placed().SelectMany(s => new[] { s.Start, s.End }).Concat(_project!.Marks.Select(m => m.Time));
+        if (withHead) points = points.Append(_seq);
+        _snapPoints = points.Where(t => except is not { } e || Math.Abs(t - e) > 0.001).ToArray();
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        Point p = Pointer(e);
+        if (_project == null || ViewLength <= 0) return;
+        e.Handled = true;
+        _grabbed = p;
+        _changed = false;
+        TitleHasFocus = false;
+        if (p.X < LabelWidth - EdgeGrip)
+        {
+            for (int t = 0; t < Math.Min(Waves.Count, _project.Tracks.Count); t++)
+                for (int kind = 0; kind < 4; kind++)
+                    if (TrackButton(t, kind).Contains(p)) TrackToggled?.Invoke(t, kind);
+            return;
+        }
+        if (_tool == EditTool.Zoom)
+        {
+            ZoomAround(SequenceAt(p.X), _zoom * (Keyboard.Modifiers == ModifierKeys.Alt ? 0.6 : 1.6));
+            return;
+        }
+        if (_tool == EditTool.Hand)
+        {
+            _offsetBefore = _offset;
+            Begin(Drag.Hand);
+            return;
+        }
+        if (p.Y < RulerHeight)
+        {
+            var mark = _project.Marks.LastOrDefault(m => Math.Abs(X(m.Time) - p.X) <= 6 && p.Y >= 12);
+            SelectedMark = mark;
+            Redraw();
+            SelectionChanged?.Invoke();
+            CollectSnapPoints(withHead: false);
+            Begin(Drag.Scrub);
+            Seek?.Invoke(mark?.Time ?? Snapped(Math.Max(0, SequenceAt(p.X))));
+            return;
+        }
+        if (p.Y < VideoTop)  // "Graphics" row
+        {
+            var (title, mode) = TitleHitAt(p);
+            if (title == null) return;
+            SelectedTitle = title;
+            TitleHasFocus = true;
+            SelectedMark = null;
+            Redraw();
+            TitleClicked?.Invoke(title);
+            if (AnyLocked)
+            {
+                Notice?.Invoke(L.T("Die Spur ist gesperrt."));
+                return;
+            }
+            CollectSnapPoints(withHead: true);
+            _snapPoints = _snapPoints.Concat(_project.Titles.Where(t => t != title).SelectMany(t => new[] { t.Start, t.End })).ToArray();
+            (_dragTitle, _titleMode, _titleStart0, _titleEnd0) = (title, mode, title.Start, title.End);
+            _grabbedSequence = SequenceAt(p.X);
+            Begin(Drag.Title);
+            return;
+        }
+        // locked track: no editing tool may change anything
+        if (AnyLocked && (_tool is EditTool.Razor or EditTool.Slip or EditTool.Slide or EditTool.Roll or EditTool.Ripple or EditTool.Rate || EdgeAt(p) != null))
+        {
+            Notice?.Invoke(L.T("Die Spur ist gesperrt."));
+            if (SegmentAt(p.X) is { } lockedSegment) Select(lockedSegment);
+            return;
+        }
+        if (_tool == EditTool.Razor)
+        {
+            CollectSnapPoints(withHead: true);
+            if (SegmentAt(p.X) is { Deleted: false }) Cut?.Invoke(Snapped(SequenceAt(p.X)));
+            return;
+        }
+        if (_tool == EditTool.Slide && EdgeAt(p) == null && SegmentAt(p.X) is { Deleted: false } sliding && p.Y >= VideoTop)
+        {
+            if (!_project.SlideRange(sliding, out _, out _))
+            {
+                Select(sliding);
+                Notice?.Invoke(L.T("Slide braucht rechts und links ein Nachbarsegment oder eine Lücke."));
+                return;
+            }
+            _dragSegment = sliding;
+            _viewBefore = ViewLength;
+            _grabbedSequence = SequenceAt(p.X);
+            _edgeSequence = _project.StartOf(sliding);
+            _speedBefore = sliding.Speed;
+            _restore = _project.Snapshot();
+            CollectSnapPoints(withHead: true, except: _edgeSequence);
+            Select(sliding);
+            Begin(Drag.Slide);
+            return;
+        }
+        if (_tool == EditTool.Slip && EdgeAt(p) == null && SegmentAt(p.X) is { Deleted: false } slipping && p.Y >= VideoTop)
+        {
+            if (!_project.SlipRange(slipping, out _, out _))
+            {
+                Select(slipping);
+                Notice?.Invoke(L.T("Slip braucht Spielraum: Neben dem Ausschnitt muss entferntes Material liegen."));
+                return;
+            }
+            _dragSegment = slipping;
+            _viewBefore = ViewLength;
+            _grabbedSequence = SequenceAt(p.X);
+            _edgeSequence = 0;
+            _speedBefore = slipping.Speed;
+            _restore = _project.Snapshot();
+            _snapPoints = [];
+            Select(slipping);
+            Begin(Drag.Slip);
+            return;
+        }
+        if (EdgeAt(p) is { } edge)
+        {
+            (_dragSegment, _dragStart) = edge;
+            _edgeSource = _dragStart != _dragSegment.Backwards ? _dragSegment.Start : _dragSegment.End;  // backwards: the left edge is the end in the original
+            _lengthBefore = _dragSegment.OutputLength;
+            _speedBefore = _dragSegment.Speed;
+            _viewBefore = ViewLength;
+            _grabbedSequence = SequenceAt(p.X);
+            _edgeSequence = _project.StartOf(_dragSegment) + (_dragStart ? 0 : _lengthBefore);
+            _restore = _project.Snapshot();
+            CollectSnapPoints(withHead: true, except: _edgeSequence);
+            Select(_dragSegment);
+            // rolling edit: if there is another segment at the edge (not a gap), the shared cut point moves
+            int index = _project.Segments.IndexOf(_dragSegment), other = _dragStart ? index - 1 : index + 1;
+            bool rolling = _tool == EditTool.Roll && other >= 0 && other < _project.Segments.Count && !_project.Segments[other].Deleted;
+            if (rolling && !_project.RollRange(_dragStart ? _project.Segments[other] : _dragSegment, out _, out _))
+            {
+                Notice?.Invoke(L.T("Hier ist kein Spielraum: Die Nachbarn sind zu kurz oder reichen bis an das Ende der Quelle."));
+                return;
+            }
+            Begin(_tool == EditTool.Rate ? Drag.Rate : rolling ? Drag.Roll : Drag.Edge);
+            return;
+        }
+        bool volume = _tool == EditTool.Select && VolumeLineAt(p) >= 0;
+        var clicked = SegmentAt(p.X);
+        var keys = Mods;
+        _marqueeBase = [];
+        bool locked = AnyLocked;  // on a locked track there is no box or multi-selection
+        if (_tool == EditTool.Select && !volume && !locked && clicked != null && (keys.HasFlag(ModifierKeys.Control) || keys.HasFlag(ModifierKeys.Shift)))
+        {
+            // Ctrl/Shift: extend the selection or deselect single ones; dragging draws a selection box
+            var set = SelectedAll.ToList();
+            _marqueeBase = [.. set];
+            _marqueeToggle = !set.Remove(clicked);
+            if (_marqueeToggle) set.Add(clicked);
+            SetMulti(set);
+            _grabbedSequence = SequenceAt(p.X);
+            Begin(Drag.Marquee);
+            return;
+        }
+        if (_tool == EditTool.Select && !volume && !locked && clicked is { Deleted: false })
+        {
+            // Dragging moves the selection (insert; Ctrl on release = overwrite, Alt = duplicate). Without dragging the click applies to the selection.
+            bool inside = IsSelected(clicked) && SelectedAll.Count > 1;
+            if (!inside) Select(clicked);
+            _moveItems = SelectedAll.Where(x => !x.Deleted).ToList();
+            _moveCollapse = inside ? clicked : null;
+            _moveActive = false;
+            _grabbedSequence = _moveSeq = SequenceAt(p.X);
+            double before = 0;
+            foreach (var x in _moveItems)
+            {
+                if (ReferenceEquals(x, clicked)) break;
+                before += x.OutputLength;
+            }
+            _moveGrab = before + (_grabbedSequence - _project.StartOf(clicked));
+            CollectSnapPoints(withHead: true);
+            Begin(Drag.Move);
+            return;
+        }
+        if (volume && clicked != null && IsSelected(clicked) && SelectedAll.Count > 1)  // the line applies to the whole selection
+        {
+            _dragSegment = clicked;
+            _volumeBefore = clicked.Volume;
+            Begin(Drag.Volume);
+            return;
+        }
+        Select(clicked);  // as in Premiere: selects without moving the playback position
+        if (_tool == EditTool.Select && !volume && !locked && clicked != null)
+        {
+            _grabbedSequence = SequenceAt(p.X);
+            Begin(Drag.Marquee);  // dragging on a gap draws a selection box (Ctrl/Shift before: extends)
+            _marqueeToggle = true;
+            return;
+        }
+        if (!volume) return;
+        _dragSegment = Selected;
+        _volumeBefore = _dragSegment?.Volume ?? 0;
+        Begin(Drag.Volume);
+    }
+
+    /// <summary>Mouse position; tests can supply it, because an invisible window has no real mouse.</summary>
+    internal Point? PointerOverride { get; set; }
+    internal ModifierKeys? ModifierOverride { get; set; }
+    private ModifierKeys Mods => ModifierOverride ?? Keyboard.Modifiers;
+    private Point Pointer(MouseEventArgs e) => PointerOverride ?? e.GetPosition(this);
+
+    private void SeekEdge(EditSegment s, bool start)
+    {
+        if (_project == null) return;
+        double at = _project.StartOf(s);
+        Seek?.Invoke(start ? at : Math.Max(at, at + s.OutputLength - 0.02));
+    }
+
+    private void Begin(Drag drag)
+    {
+        _drag = drag;
+        _pointer = _grabbed;
+        _pointerOffset = _offset;
+        _pointerMods = Mods;
+        CaptureMouse();
+        if (_drag != Drag.None && EdgeScrolls) _edgeTimer.Start();
+    }
+
+    // ------------------------------------------------------------------ Auto-scroll at the edge
+
+    private const double EdgeZone = 24;
+    private readonly DispatcherTimer _edgeTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(16) };
+    private Point _pointer;               // last mouse position while dragging
+    private double _pointerOffset;        // visible range it was evaluated for
+    private ModifierKeys _pointerMods;
+
+    /// <summary>Slip moves the content, hand the visible range itself, volume goes vertically: nothing auto-scrolls there.</summary>
+    private bool EdgeScrolls => _drag is Drag.Scrub or Drag.Edge or Drag.Roll or Drag.Slide or Drag.Rate or Drag.Marquee or Drag.Title or Drag.Move;
+
+    /// <summary>
+    /// While dragging, the mouse only counts within the tracks: what is being dragged stops at the edge, and the view scrolls along.
+    /// </summary>
+    private Point Held(Point p) => EdgeScrolls
+        ? new(Math.Clamp(p.X, Math.Min(LabelWidth, _grabbed.X), Math.Max(LabelWidth + TrackWidth, _grabbed.X)), p.Y)
+        : p;
+
+    /// <summary>Scrolls the view while the mouse is at or beyond the edge during a drag; the further out, the faster.</summary>
+    internal void EdgeTick(double seconds)
+    {
+        if (_drag == Drag.None || !EdgeScrolls || _project == null)
+        {
+            _edgeTimer.Stop();
+            return;
+        }
+        double left = LabelWidth + EdgeZone - _pointer.X, right = _pointer.X - (LabelWidth + TrackWidth - EdgeZone);
+        // only in the direction dragged: whoever grabs at the edge and drags inward does not want to scroll
+        double depth = left > 0 && _pointer.X < _grabbed.X - 3 ? -left : right > 0 && _pointer.X > _grabbed.X + 3 ? right : 0;
+        if (depth != 0) Offset = _offset + Math.Sign(depth) * Math.Min(1800, 120 + Math.Abs(depth) * 12) * seconds / Scale;
+        // Even if only scrolled (mouse wheel) or Ctrl/Alt pressed, the display must match the mouse
+        if (Math.Abs(_offset - _pointerOffset) > 1e-9 || Mods != _pointerMods) DragTo(_pointer);
+    }
+
+    /// <summary>Esc while dragging: nothing is applied.</summary>
+    public void CancelDrag()
+    {
+        if (_drag == Drag.None) return;
+        bool edited = _changed;
+        _changed = false;
+        _jsonBefore = null;
+        EndDrag();
+        Redraw();
+        if (edited) EditCancelled?.Invoke();
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        Point p = Pointer(e);
+        if (_project == null) return;
+        if (_drag == Drag.None)
+        {
+            Cursor = CursorAt(p);
+            return;
+        }
+        DragTo(p);
+    }
+
+    private void DragTo(Point p)
+    {
+        if (_project == null) return;
+        _pointer = p;
+        _pointerOffset = _offset;
+        _pointerMods = Mods;
+        p = Held(p);
+        if (_drag == Drag.Scrub)
+        {
+            Seek?.Invoke(Snapped(Math.Max(0, SequenceAt(p.X))));
+            return;
+        }
+        if (_drag == Drag.Hand)
+        {
+            Offset = _offsetBefore - (p.X - _grabbed.X) / Scale;
+            return;
+        }
+        if (_drag == Drag.Marquee)
+        {
+            if ((p - _grabbed).Length < 4 && _marqueeFrom == _marqueeTo) return;
+            (_marqueeFrom, _marqueeTo) = (Math.Min(_grabbedSequence, SequenceAt(p.X)), Math.Max(_grabbedSequence, SequenceAt(p.X)));
+            var inside = Placed().Where(x => !x.Segment.Deleted && x.End > _marqueeFrom && x.Start < _marqueeTo).Select(x => x.Segment);
+            SetMulti(_marqueeBase.Concat(inside).Distinct());
+            return;
+        }
+        if (_drag == Drag.Move)
+        {
+            if (!_moveActive && (p - _grabbed).Length < 5) return;
+            _moveActive = true;
+            _moveSeq = SequenceAt(p.X);
+            Redraw();
+            return;
+        }
+        if (_drag == Drag.Title && _dragTitle is { } title)
+        {
+            if (!_changed)
+            {
+                if ((p - _grabbed).Length < 3) return;
+                _jsonBefore = _project.ToJson();
+                EditStarting?.Invoke();
+                _changed = true;
+            }
+            double moved = SequenceAt(p.X) - _grabbedSequence, total = _project.OutputLength, length = _titleEnd0 - _titleStart0;
+            if (_titleMode == 0)
+            {
+                double raw = _titleStart0 + moved, byStart = Snapped(raw), byEnd = Snapped(raw + length) - length;
+                double jumpStart = Math.Abs(byStart - raw), jumpEnd = Math.Abs(byEnd - raw);  // only an actual snap counts
+                double start = jumpStart < 1e-9 ? (jumpEnd < 1e-9 ? raw : byEnd) : jumpEnd < 1e-9 ? byStart : jumpStart <= jumpEnd ? byStart : byEnd;
+                title.Start = Math.Clamp(start, 0, Math.Max(0, total - length));
+                title.End = title.Start + length;
+            }
+            else if (_titleMode == 1) title.Start = Math.Clamp(Snapped(_titleStart0 + moved), 0, Math.Max(0, _titleEnd0 - 0.1));
+            else title.End = Math.Clamp(Snapped(_titleEnd0 + moved), _titleStart0 + 0.1, Math.Max(total, _titleStart0 + 0.1));
+            Redraw();
+            TitlesChanging?.Invoke();
+            return;
+        }
+        if (_dragSegment is not { } s) return;
+        if (!_changed)
+        {
+            if ((p - _grabbed).Length < 3) return;
+            _jsonBefore = _project.ToJson();
+            EditStarting?.Invoke();
+            _changed = true;
+        }
+        double delta = (_drag == Drag.Slip ? _edgeSequence + SequenceAt(p.X) - _grabbedSequence : Snapped(_edgeSequence + SequenceAt(p.X) - _grabbedSequence)) - _edgeSequence;
+        switch (_drag)
+        {
+            case Drag.Edge:
+                // Always compute from the state at grab time, otherwise the result depends on the path of the mouse
+                _restore();
+                _project.MoveEdge(s, _dragStart, _edgeSource + (s.Backwards ? -1 : 1) * delta * _speedBefore, _tool == EditTool.Ripple);
+                SeekEdge(s, _dragStart);
+                break;
+            case Drag.Roll:
+                _restore();
+                {
+                    int index = _project.Segments.IndexOf(s);
+                    var left = _dragStart ? _project.Segments[index - 1] : s;
+                    _project.Roll(left, delta);  // the cut point follows the mouse in the sequence
+                }
+                SeekEdge(s, _dragStart);
+                break;
+            case Drag.Slip:
+                _restore();
+                _project.Slip(s, (s.Backwards ? 1 : -1) * (SequenceAt(p.X) - _grabbedSequence) * _speedBefore);  // dragging right pushes the content right, the range moves toward the start of the original
+                Seek?.Invoke(_project.StartOf(s));
+                break;
+            case Drag.Slide:
+                _restore();
+                _project.Slide(s, delta);  // the segment moves, the neighbors give way
+                Seek?.Invoke(_project.StartOf(s));
+                break;
+            case Drag.Rate:
+                s.Ramp = false;
+                s.Speed = Math.Clamp(s.Length / Math.Max(0.02, _lengthBefore + (_dragStart ? -delta : delta)), EditSegment.MinSpeed, EditSegment.MaxSpeed);
+                break;
+            case Drag.Volume:
+                double level = Math.Round(Math.Clamp(_volumeBefore + _grabbed.Y - p.Y, MinDecibel, MaxDecibel));
+                s.Volume = level;
+                foreach (var other in SelectedAll.Where(x => !x.Deleted)) other.Volume = level;
+                break;
+        }
+        Redraw();
+        SelectionChanged?.Invoke();  // the effect settings follow along
+    }
+
+    private Cursor? CursorAt(Point p)
+    {
+        if (p.X < LabelWidth - EdgeGrip)
+        {
+            string? tip = null;
+            for (int t = 0; t < Math.Min(Waves.Count, _project?.Tracks.Count ?? 0) && tip == null; t++)
+                for (int kind = 0; kind < 4; kind++)
+                    if (TrackButton(t, kind).Contains(p))
+                    {
+                        var track = _project!.Tracks[t];
+                        tip = kind switch { 0 => L.T("Stumm"), 1 => L.T("Solo"), 2 => track.Locked ? L.T("Spur entsperren") : L.T("Spur sperren"), _ => track.Hidden ? L.T("Spur ausklappen") : L.T("Spur einklappen") };
+                    }
+            if (!Equals(ToolTip, tip)) ToolTip = tip;
+            return tip != null ? Cursors.Hand : null;
+        }
+        if (ToolTip != null) ToolTip = null;
+        if (_tool == EditTool.Hand) return Cursors.ScrollAll;
+        if (_tool == EditTool.Zoom || (_tool == EditTool.Razor && p.Y >= VideoTop)) return Cursors.Cross;
+        if (p.Y < RulerHeight) return Cursors.Hand;
+        if (p.Y < VideoTop) return TitleHitAt(p) is { Title: not null } hit ? (hit.Mode == 0 ? Cursors.SizeAll : Cursors.SizeWE) : null;
+        if (EdgeAt(p) != null) return Cursors.SizeWE;
+        if (_tool is EditTool.Slip or EditTool.Slide && SegmentAt(p.X) is { Deleted: false }) return Cursors.ScrollWE;
+        if (_tool == EditTool.Select && SegmentAt(p.X) is { Deleted: false } && VolumeLineAt(p) < 0) return Cursors.SizeAll;  // dragging moves the segment
+        return _tool == EditTool.Select && VolumeLineAt(p) >= 0 ? Cursors.SizeNS : null;
+    }
+
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        Point p = Pointer(e);
+        if (_project == null || p.Y >= RulerHeight || p.Y < 12) return;
+        var mark = _project.Marks.LastOrDefault(m => Math.Abs(X(m.Time) - p.X) <= 6);
+        if (mark == null) return;
+        e.Handled = true;
+        SelectedMark = mark;
+        Redraw();
+        MarkContext?.Invoke(mark);
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        if (_drag == Drag.Move) CommitMove();
+        EndDrag();
+    }
+
+    /// <summary>Drop: insert (default), with Ctrl overwrite, with Alt copies. One drag is one "Undo" step.</summary>
+    private void CommitMove()
+    {
+        if (_project == null) return;
+        if (!_moveActive)
+        {
+            if (_moveCollapse != null) Select(_moveCollapse);  // click without dragging in a multi-selection: only this segment
+            return;
+        }
+        var keys = Mods;
+        bool overwrite = keys.HasFlag(ModifierKeys.Control), duplicate = keys.HasFlag(ModifierKeys.Alt);
+        double at = overwrite ? Snapped(Math.Max(0, _moveSeq - _moveGrab)) : _moveSeq;
+        _jsonBefore = _project.ToJson();
+        EditStarting?.Invoke();
+        var placed = _project.Place(_moveItems, at, overwrite, duplicate);
+        _changed = true;  // EndDrag reports the change or takes back the step if nothing is different
+        if (placed == null) return;
+        _moveActive = false;
+        SetMulti(placed);
+        Seek?.Invoke(_project.StartOf(placed[0]));
+    }
+
+    private void DrawMove(DrawingContext dc)
+    {
+        if (_project == null || !_moveActive) return;
+        dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, Math.Max(0, ActualWidth - LabelWidth + 1), ActualHeight)));
+        var keys = Mods;
+        bool overwrite = keys.HasFlag(ModifierKeys.Control), duplicate = keys.HasFlag(ModifierKeys.Alt);
+        double length = _moveItems.Sum(x => x.OutputLength), top = VideoTop + 3, height = VideoHeight - 6 + AudioTotal();
+        var accent = Res("AccentBrush");
+        if (overwrite)
+        {
+            double start = Snapped(Math.Max(0, _moveSeq - _moveGrab));
+            dc.DrawRectangle(Res("AccentSoftBrush"), new Pen(accent, 1.5) { DashStyle = DashStyles.Dash }, new Rect(X(start), top, Math.Max(2, X(start + length) - X(start)), height));
+        }
+        else
+        {
+            double edge = 0, best = double.MaxValue, at = 0;
+            var edges = new List<double> { 0 };
+            foreach (var s in _project.Sequence) edges.Add(at += s.OutputLength);
+            foreach (double e in edges)
+                if (Math.Abs(e - _moveSeq) < best) (best, edge) = (Math.Abs(e - _moveSeq), e);
+            double x = X(edge);
+            dc.DrawRectangle(accent, null, new Rect(x - 1.5, top - 2, 3, height + 4));
+            var arrow = new StreamGeometry();
+            using (var g = arrow.Open())
+            {
+                g.BeginFigure(new Point(x - 6, top - 3), true, true);
+                g.PolyLineTo([new Point(x + 6, top - 3), new Point(x, top + 5)], false, false);
+            }
+            dc.DrawGeometry(accent, null, arrow);
+        }
+        // ghost image of the moved segments at the mouse
+        double left = Math.Max(0, _moveSeq - _moveGrab);  // there is nothing before the start of the sequence
+        foreach (var s in _moveItems)
+        {
+            double w = s.OutputLength * Scale, x = X(left);
+            var ghost = new Rect(x, VideoTop + 5, Math.Max(3, w - 1), VideoHeight - 10);
+            dc.DrawRoundedRectangle(Res("AccentSelectedBrush"), new Pen(accent, 1), ghost, 4, 4);
+            if (duplicate && w > 18)
+            {
+                var plus = Text("+", 15, Res("TextBrush"), bold: true);
+                dc.DrawText(plus, new Point(x + 6, ghost.Y + (ghost.Height - plus.Height) / 2));
+            }
+            left += s.OutputLength;
+        }
+        dc.Pop();
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e) => EndDrag();
+
+    private void EndDrag()
+    {
+        _edgeTimer.Stop();
+        bool edited = _changed;
+        _marqueeFrom = _marqueeTo = 0;
+        _moveActive = false;
+        _moveCollapse = null;
+        _dragTitle = null;
+        _drag = Drag.None;
+        _dragSegment = null;
+        _changed = false;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        if (!edited) return;
+        _project?.Normalize();
+        _project?.KeepInside();
+        Redraw();
+        if (_project != null && _jsonBefore != null && _project.ToJson() == _jsonBefore)
+        {
+            EditUndone?.Invoke();  // nothing changed: no "Undo" step
+            _jsonBefore = null;
+            return;
+        }
+        _jsonBefore = null;
+        Edited?.Invoke();
+    }
+
+    /// <summary>Alt or Ctrl + mouse wheel zooms at the mouse position, the wheel alone shifts the visible range.</summary>
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        if (ViewLength <= 0) return;
+        Point at = Pointer(e);
+        // Over the track headers, or when the whole sequence is visible, the mouse wheel scrolls the tracks vertically
+        if (Keyboard.Modifiers == ModifierKeys.None && _laneCount <= MaxTitleLanes && (at.X < LabelWidth || _zoom <= 1.001)) return;
+        e.Handled = true;
+        if (Keyboard.Modifiers == ModifierKeys.None && _laneCount > MaxTitleLanes && at.Y >= RulerHeight && at.Y < VideoTop)
+        {
+            _laneScroll = Math.Clamp(_laneScroll - Math.Sign(e.Delta), 0, _laneCount - (int)MaxTitleLanes);  // more than three sub-rows: the row scrolls
+            Redraw();
+            return;
+        }
+        if (Keyboard.Modifiers is ModifierKeys.Control or ModifierKeys.Alt) ZoomAround(SequenceAt(e.GetPosition(this).X), _zoom * (e.Delta > 0 ? 1.25 : 0.8));
+        else SmoothScroll.By(this, -e.Delta / 120.0 * VisibleSeconds * 0.1, () => Offset, v => Offset = v, () => ViewLength - VisibleSeconds, Math.Max(1, ActualWidth - LabelWidth) / VisibleSeconds);
+    }
+}
+
+/// <summary>Level meter to the right of the timeline, −48 … 0 dB.</summary>
+public sealed class AudioMeter : FrameworkElement
+{
+    private const double Floor = -48;
+    private double _level, _peak;
+
+    /// <summary>Current level, 0 … 1.</summary>
+    public double Level
+    {
+        set
+        {
+            if (value <= 0 && _level == 0 && _peak == 0) return;
+            _level = Math.Max(value, _level * 0.8);  // quickly up, softly down
+            _peak = Math.Max(_level, _peak * 0.985);
+            if (value <= 0 && _level < 0.004) _level = _peak = 0;
+            InvalidateVisual();
+        }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        const double top = 8, scaleWidth = 22;
+        double height = ActualHeight - top * 2, width = ActualWidth - scaleWidth - 6;
+        if (height < 30 || width < 6) return;
+        double Y(double decibel) => top + height * (decibel / Floor);
+        double Of(double level) => level <= 0.004 ? Floor : Math.Max(Floor, 20 * Math.Log10(level));
+        dc.DrawRoundedRectangle((Brush)FindResource("InnerBrush"), null, new Rect(4, top, width, height), 3, 3);
+        double y = Y(Of(_level));
+        if (y < top + height - 0.5)
+        {
+            dc.DrawRectangle((Brush)FindResource("LevelGoodBrush"), null, new Rect(4, y, width, top + height - y));
+            if (y < Y(-6)) dc.DrawRectangle((Brush)FindResource("DangerBrush"), null, new Rect(4, y, width, Y(-6) - y));
+        }
+        if (_peak > 0.004) dc.DrawRectangle(Brushes.White, null, new Rect(4, Y(Of(_peak)), width, 1.5));
+        for (int decibel = 0; decibel >= Floor; decibel -= height > 160 ? 6 : 12)
+        {
+            var text = new FormattedText($"{-decibel}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface((FontFamily)FindResource("UiFont"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+                12, (Brush)FindResource("MutedBrush"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            dc.DrawText(text, new Point(width + 8, Y(decibel) - text.Height / 2));
+        }
+    }
+}
