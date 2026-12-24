@@ -9,6 +9,7 @@ namespace WrenClip.Settings;
 /// <summary>A gallery entry that can be assigned to a day.</summary>
 internal interface IDayItem
 {
+    string FilePath { get; }
     DateTime Modified { get; }
     bool IsPicked { get; }
     /// <summary>"3 clips", "1 image" …, the entries all belong to the same day.</summary>

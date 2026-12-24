@@ -62,6 +62,7 @@ public sealed class Festive : INotifyPropertyChanged
         Season now = !_on ? Season.None : _test ?? ByDate(DateTime.Now);
         if (now == Season) return false;
         Season = now;
+        FestiveEdge.SeasonStarts();
         DebugLog.Write("VIEW", $"Festive decoration: {now}");
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
         return true;
@@ -116,7 +117,21 @@ public sealed class FestiveEdge : FrameworkElement
     private static int _count;
     private static readonly Dictionary<(Season, int, int, double, double, Color), Drawing> Known = [];
 
-    private readonly int _seed = _count++ % 5 + 1;
+    private readonly int _own = _count++ % 5 + 1;
+    private int _seed = 1;
+
+    /// <summary>
+    /// Which of the five shapes the snow has. On the card of a clip or screenshot it depends on the file: the cards are created anew when the
+    /// filter changes, and the same clip must not come back with different snow.
+    /// </summary>
+    private int Seed()
+    {
+        string? file = TemplatedParent == null ? null : (DataContext as IDayItem)?.FilePath;
+        return file == null ? _own : (int)(file.Aggregate(17u, (sum, c) => sum * 31 + c) % 5) + 1;
+    }
+
+    /// <summary>A season begins or ends, or the program has just started: only then the snow grows.</summary>
+    internal static void SeasonStarts() => _growUntil = Environment.TickCount64 + 2500;
 
     public FestiveEdge()
     {
@@ -129,11 +144,14 @@ public sealed class FestiveEdge : FrameworkElement
             if (Environment.TickCount64 < _growUntil) Grow(4.5);
         };
         Unloaded += (_, _) => All.Remove(this);
+        DataContextChanged += (_, _) =>
+        {
+            if (Seed() != _seed) InvalidateVisual();
+        };
     }
 
     private void OnSeason()
     {
-        _growUntil = Environment.TickCount64 + 2500;
         if (IsLoaded) Grow(4.5);
     }
 
@@ -160,12 +178,15 @@ public sealed class FestiveEdge : FrameworkElement
     {
         int width = (int)Math.Round(ActualWidth);
         if (Season == Season.None || width < 40) return;
+        _seed = Seed();
         var key = (Season, width, _seed, Radius, Depth, Accent.Instance.Base);
         if (!Known.TryGetValue(key, out var picture))
         {
             if (Known.Count > 40) Known.Clear();  // while resizing the window every width comes up once
             Known[key] = picture = Draw(width / Festive.Unit);
         }
+        // Whole numbers as the outline: the ready-made picture (CardCache) then moves in step with that of the card instead of a pixel off
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, -20, width, 60));
         dc.DrawDrawing(picture);
     }
 
