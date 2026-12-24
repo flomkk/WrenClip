@@ -527,7 +527,7 @@ internal sealed partial class AnnotationSurface
             2 or 6 => Cursors.SizeNESW,
             1 or 5 => Cursors.SizeNS,
             3 or 7 => Cursors.SizeWE,
-            >= 8 => Cursors.Hand,
+            >= 8 => Cursors.SizeAll,
             _ when _tool is AnnotationTool.Crop or AnnotationTool.CutOut => Cursors.Cross,
             _ when Topmost(p, a => _tool == AnnotationTool.Select || _selected.Contains(a.Id), _tool != AnnotationTool.Select) != null => Cursors.SizeAll,
             _ => _tool == AnnotationTool.Select ? Cursors.Arrow : _tool == AnnotationTool.Text ? Cursors.IBeam : Cursors.Cross,

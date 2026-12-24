@@ -2499,12 +2499,12 @@
           <Style TargetType="TabItem">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
             <Setter Property="Template">
               <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                  <Grid Margin="0,0,0,2">
+                  <!-- The finger belongs to the tab itself: on the TabItem it would also apply to everything on its page -->
+                  <Grid x:Name="Tab" Margin="0,0,0,2" Cursor="Hand">
                     <Border x:Name="Bg" CornerRadius="8" Background="Transparent"/>
                     <!-- Selection; "Bar" glides on page change (Motion.Glide) -->
                     <Border x:Name="Bar" CornerRadius="8" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
@@ -2536,6 +2536,7 @@
                       <Setter TargetName="Front" Property="TextElement.Foreground" Value="{StaticResource TextBrush}"/>
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True">
+                      <Setter TargetName="Tab" Property="Cursor" Value="Arrow"/>
                       <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                       <Setter TargetName="Front" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
                       <!-- Final color at once; Motion.Glide handles the short delay while gliding (skipped when animations are off) -->

@@ -188,17 +188,22 @@ public partial class MainWindow
         return false;
     }
 
-    private void ShowNotice(string text, bool failed)
+    /// <summary>Neutral hint, goes away by itself like the green one.</summary>
+    private void ShowHint(string text) => ShowNotice(text, failed: false, hint: true);
+
+    private void ShowNotice(string text, bool failed, bool hint = false)
     {
+        bool there = hint && NoticeHost.Visibility == Visibility.Visible && NoticeGlyph.Text == "\uE946";
         _noticeTimer.Stop();
         _noticeStays = failed;
         NoticeText.Text = text;
-        NoticeGlyph.Text = failed ? "\uE7BA" : "\uE73E";
-        NoticeBack.Background = (Brush)FindResource(failed ? "DangerBrush" : "LevelGoodBrush");
-        NoticeText.Foreground = NoticeGlyph.Foreground = failed ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x0C, 0x21, 0x15));
+        NoticeGlyph.Text = failed ? "\uE7BA" : hint ? "\uE946" : "\uE73E";
+        NoticeBack.Background = (Brush)FindResource(failed ? "DangerBrush" : hint ? "ControlBrush" : "LevelGoodBrush");
+        NoticeText.Foreground = NoticeGlyph.Foreground = failed ? Brushes.White : hint ? (Brush)FindResource("TextBrush") : new SolidColorBrush(Color.FromRgb(0x0C, 0x21, 0x15));
+        if (hint) NoticeGlyph.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         NoticeClose.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
         NoticeHost.Margin = new Thickness(0, 0, 0, NoticeBottom);
-        Motion.RiseIn(NoticeHost, NoticeTravel);
+        if (!there) Motion.RiseIn(NoticeHost, NoticeTravel);  // repeated clicks: the hint simply stays
         if (!failed) _noticeTimer.Start();
     }
 

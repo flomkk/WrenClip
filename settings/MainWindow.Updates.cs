@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -130,11 +131,12 @@ public partial class MainWindow
             ? L.F("Zuletzt geprüft {0}.", DayAndTime(time))
             : L.T("Noch nicht geprüft.");
         UpdHead.Text = _checking ? L.T("Wird geprüft …")
+            : _updates?.AskAgain is { } again && again > DateTime.Now ? L.F("GitHub bittet um eine Pause, {0} geht es weiter.", DayAndTime(again)) + "\n" + last
             : _checkFailed ? L.T("Prüfen nicht möglich, besteht eine Internetverbindung?") + "\n" + last
             : UpdatesPaused ? (UpdSecurity.IsChecked == true ? L.T("Updates sind pausiert, Sicherheitsupdates nicht.") : L.T("Updates sind pausiert.")) + " " + last
             : _updates?.Error.Length > 0 ? L.T("Die letzte Prüfung ist fehlgeschlagen.") + "\n" + last
             : last;
-        CheckUpdatesButton.IsEnabled = !_checking && !_installing && !UpdatesPaused;
+        ShowCheckButton();
     }
 
     private static string DayAndTime(DateTime time)
@@ -143,6 +145,13 @@ public partial class MainWindow
         return time.Date == DateTime.Today ? L.F("heute um {0}", clock)
             : time.Date == DateTime.Today.AddDays(-1) ? L.F("gestern um {0}", clock)
             : L.F("am {0} um {1}", Lang.Date(time), clock);
+    }
+
+    /// <summary>"Erschienen heute um 23:21. " in front of the installed version, empty if unknown. Older entries only hold the day.</summary>
+    private static string ReleasedText(UpdatePart part)
+    {
+        if (!DateTime.TryParse(part.Published, System.Globalization.CultureInfo.InvariantCulture, out DateTime time)) return "";
+        return (part.Published.Length > 10 ? L.F("Erschienen {0}.", DayAndTime(time)) : L.F("Erschienen am {0}.", Lang.Date(time))) + " ";
     }
 
     /// <summary>Icon on the left: check mark in accent color if everything is current, green for an update, otherwise faint.</summary>
@@ -171,8 +180,8 @@ public partial class MainWindow
         {
             UpdatePart app = state!.App;
             UpdAppRow.Title = gap ? "WrenClip " + app.Available : L.F("Version {0} ist verfügbar", app.Available);
-            UpdAppRow.Hint = app.Size > 0 ? L.F("Installiert ist {0}. Download {1}.", state.AppInstalled, Size(app.Size))
-                : L.F("Installiert ist {0}.", state.AppInstalled);
+            UpdAppRow.Hint = ReleasedText(app) + (app.Size > 0 ? L.F("Installiert ist {0}. Download {1}.", state.AppInstalled, Size(app.Size))
+                : L.F("Installiert ist {0}.", state.AppInstalled));
             foreach (string note in app.Notes.Take(5))
                 UpdAppExtra.Children.Add(Body("• " + note, new Thickness(2, 2, 0, 0)));
             if (IsWeb(app.Page))
@@ -212,9 +221,9 @@ public partial class MainWindow
 
         bool paused = state?.Paused == true && gaps.Count > 0;
         row.Hint = gaps.Count > 0
-            ? L.F("Installiert ist {0}.", installed) + (paused ? " " + (update ? L.T("Die CPU-Temperatur pausiert bis zum Update.")
+            ? (update ? ReleasedText(part!) : "") + L.F("Installiert ist {0}.", installed) + (paused ? " " + (update ? L.T("Die CPU-Temperatur pausiert bis zum Update.")
                 : L.T("Die CPU-Temperatur pausiert, bis es eine neue Version gibt.")) : update ? "" : " " + L.T("Noch gibt es keine neuere Version."))
-            : update ? L.F("Installiert ist {0}.", installed) + " " + purpose
+            : update ? ReleasedText(part!) + L.F("Installiert ist {0}.", installed) + " " + purpose
             : current ? L.F("{0}, aktuell", purpose)
             : state != null && installed.Length == 0 ? L.F("{0}, nicht eingerichtet", purpose)
             : purpose;
@@ -283,8 +292,6 @@ public partial class MainWindow
         lines.Children.Add(Body(text, new Thickness(0)));
         var links = new List<(string, string)>();
         if (IsWeb(part.Page)) links.Add((L.F("Was ist neu in {0}", part.Available), part.Page));
-        if (DateTime.TryParse(part.Published, System.Globalization.CultureInfo.InvariantCulture, out DateTime date))
-            lines.Children.Add(Body(L.F("Veröffentlicht am {0}", Lang.Date(date)), new Thickness(0, 4, 0, 0)));
         if (links.Count > 0) lines.Children.Add(Links(links.ToArray()));
         return lines;
     }
@@ -380,7 +387,50 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ check
 
-    private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await CheckUpdatesAsync();
+    // Every click really asks, but after each one the button rests, longer and longer. After ten quiet minutes it starts over.
+    // The recorder also makes sure that GitHub is never asked too often (PartsDue and WaitUntil in src/app/Updates.cpp).
+    private static readonly int[] CheckPauses = [5, 5, 10, 20, 40, 60];
+    private readonly List<DateTime> _checkClicks = [];
+    private readonly DispatcherTimer _checkRest = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private DateTime _checkAgain;
+
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+    {
+        if (_checking || UpdatesPaused) return;
+        if (CheckRest > 0)
+        {
+            ShowHint(L.F("Immer mit der Ruhe, WrenClip hat gerade erst nachgesehen. In {0} s geht es wieder.", CheckRest));
+            return;
+        }
+        await CheckUpdatesAsync();
+        DateTime now = DateTime.UtcNow;
+        _checkClicks.RemoveAll(t => now - t > TimeSpan.FromMinutes(10) || t > now);
+        _checkClicks.Add(now);
+        _checkAgain = now.AddSeconds(CheckPauses[Math.Min(_checkClicks.Count, CheckPauses.Length) - 1]);
+        _checkRest.Tick -= OnCheckRest;
+        _checkRest.Tick += OnCheckRest;
+        _checkRest.Start();
+        ShowCheckButton();
+    }
+
+    private void OnCheckRest(object? sender, EventArgs e)
+    {
+        if (DateTime.UtcNow >= _checkAgain) _checkRest.Stop();
+        ShowCheckButton();
+    }
+
+    private void ShowCheckButton()
+    {
+        int left = _checking || UpdatesPaused ? 0 : CheckRest;
+        CheckUpdatesButton.Content = left > 0 ? L.F("Wieder in {0} s", left) : L.T("Jetzt prüfen");
+        CheckUpdatesButton.IsEnabled = !_checking && !_installing && !UpdatesPaused;
+        // Resting it only looks disabled: whoever keeps clicking gets an explanation
+        CheckUpdatesButton.Opacity = left > 0 ? 0.55 : 1;
+        CheckUpdatesButton.Cursor = left > 0 ? Cursors.Arrow : Cursors.Hand;
+    }
+
+    /// <summary>Seconds until the next check by hand, 0 = right away (also if the clock was set back).</summary>
+    private int CheckRest => (_checkAgain - DateTime.UtcNow).TotalSeconds is > 0 and <= 60 and var left ? (int)Math.Ceiling(left) : 0;
 
     private async Task CheckUpdatesAsync()
     {

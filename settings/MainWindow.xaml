@@ -1770,7 +1770,7 @@
                       <RadioButton x:Name="PresetSmall" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Klein'}" Tag="0" Click="OnPreset"/>
                       <RadioButton x:Name="PresetGood" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Gut'}" Tag="1" Click="OnPreset"/>
                       <RadioButton x:Name="PresetBest" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Beste'}" Tag="2" Click="OnPreset"/>
-                      <RadioButton x:Name="PresetCustom" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Eigene'}" ToolTip="{local:T 'Alles selbst einstellen'}" Click="OnOwnPreset"/>
+                      <RadioButton x:Name="PresetCustom" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Eigene'}" ToolTip="{local:T 'Alles selbst einstellen'}" Cursor="Hand" Click="OnOwnPreset"/>
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
@@ -2483,7 +2483,7 @@
                 <Border Style="{StaticResource SettingFoot}" local:SettingRow.Keywords="{local:T 'Version Build Windows Kopieren Update Jetzt prüfen'}">
                   <DockPanel>
                     <Button x:Name="CheckUpdatesButton" DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE72C;"
-                            Content="{local:T 'Jetzt prüfen'}" Click="OnCheckUpdates" Margin="0,0,8,0"/>
+                            Content="{local:T 'Jetzt prüfen'}" Click="OnCheckUpdates" MinWidth="150" Margin="0,0,8,0"/>
                     <Button DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE8C8;" Content="{local:T 'Versionen kopieren'}" Click="OnCopyVersion"/>
                     <TextBlock x:Name="UpdBuildText" Style="{StaticResource SettingFootText}" Margin="16,0,0,0"/>
                   </DockPanel>

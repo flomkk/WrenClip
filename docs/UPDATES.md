@@ -9,6 +9,9 @@ crash lines also state the version.
 1. The **core** checks (2 minutes after startup, then every 24 h; everything with `updates.check` and without `updates.paused`, otherwise only security updates with `updates.security`) and writes the result to the
    database (`key_values`, key `updates`). `wrenclip.exe --check-updates [security]` checks immediately, writes the same value and
    exits with 0 (checked) or 1 (no connection). An error does not delete earlier results, it only sets `error`.
+   So that nobody is locked out by pressing “Check now” often: WrenClip itself is asked for with every click (one small file), but the button
+   then rests for 5 to 60 s, and whoever keeps clicking gets a hint. Driver and modules need up to six requests and are asked for again after 10 minutes at the earliest (3 after an
+   error, at once after an installation). If a server replies “too many requests”, it is left alone until the time it names, at most an hour.
 2. The core reports news once per version as a notification, never during a full-screen game or a recording (then later).
    A click opens `settings\wrenclip.exe --page updates`.
 3. The **UI** reads it, shows the “Updates” page, downloads, verifies and starts the installation.
@@ -24,9 +27,11 @@ daily, independently of `paused`, `check` and `notify`; normal new versions do n
   "app":     { "installed": "0.1.0", "available": "0.2.0", "url": "https://…/WrenClip-Update.exe", "size": 1, "sha256": "hex",
                "signature": "base64", "notes": { "de": ["…"], "en": ["…"] }, "page": "https://…", "hasSource": true },
   "driver":  { "installed": "2.2.0", "available": "2.2.1", "url": "https://github.com/…/PawnIO_setup.exe", "size": 1, "sha256": "hex",
-               "notes": "Vendor's text", "published": "2026-03-15", "page": "https://github.com/…/releases/tag/2.2.1",
+               "notes": "Vendor's text", "published": "2026-03-15T18:20:00Z", "page": "https://github.com/…/releases/tag/2.2.1",
                "security": [ { "id": "CVE-…", "severity": "high", "summary": "…", "affected": "<= 2.2.0", "fixed": "2.2.1", "url": "https://…" } ] },
   "modules": { "installed": "0.2.12", "available": "0.2.12", "url": "https://github.com/…/release_0_2_12.zip", "...": "like driver" },
+  "parts": { "asked": 1798000000, "driver": "2.2.0", "modules": "0.2.12", "complete": true },
+  "wait": { "api.github.com": 1798000900 },
   "paused": false,
   "notified": { "app": "0.2.0", "driver": "2.2.1", "modules": "" }
 }
@@ -45,7 +50,7 @@ value `ModulesVersion` (if it is missing while the `WrenClipSensor` service is s
 ## Source for WrenClip itself
 Address of the update description: `latest.json` of the newest release on GitHub (constant `kAppFeed` in `src/app/Updates.cpp`;
 empty would mean no source, `hasSource: false`). For testing, the environment variable
-`WRENCLIP_UPDATE_FEED` (URL or file path) replaces it. Contents: `{ "version", "security", "url", "size", "sha256", "signature", "notes", "page" }`,
+`WRENCLIP_UPDATE_FEED` (URL or file path) replaces it. Contents: `{ "version", "security", "url", "size", "sha256", "signature", "notes", "page", "published" }` (UTC time, added by `tools/Publish-Release.ps1`),
 `url` may be a local path if the description is local.
 **Security update:** `security` names the newest version that closes a vulnerability (in WrenClip or something built in such as FFmpeg). Anyone who has an
 older one gets the update as a security update, even if a normal version has appeared since. To do this, write the

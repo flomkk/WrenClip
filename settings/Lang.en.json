@@ -775,7 +775,10 @@
   "Betroffen: {0}": "Affected: {0}",
   "Meldung des Herstellers": "Vendor advisory",
   "Was ist neu in {0}": "What’s new in {0}",
-  "Veröffentlicht am {0}": "Released {0}",
+  "Erschienen {0}.": "Released {0}.",
+  "Erschienen am {0}.": "Released on {0}.",
+  "GitHub bittet um eine Pause, {0} geht es weiter.": "GitHub asks for a break, it continues {0}.",
+  "Immer mit der Ruhe, WrenClip hat gerade erst nachgesehen. In {0} s geht es wieder.": "Easy there, WrenClip has only just checked. You can try again in {0} s.",
   "Der Link lässt sich nicht öffnen: {0}": "The link cannot be opened: {0}",
   "{0:0} KB": "{0:0} KB",
   "{0:0} MB": "{0:0} MB",
@@ -1556,5 +1559,6 @@
   "Aufzeichnen": "Record",
   "Läuft noch {0} Sekunden. Benutze WrenClip dabei so, dass das Problem auftritt.": "{0} seconds left. Meanwhile, use WrenClip in the way that causes the problem.",
   "Datei wird geschrieben …": "Writing the file …",
-  "Leistung aufgezeichnet": "Performance recorded"
+  "Leistung aufgezeichnet": "Performance recorded",
+  "Wieder in {0} s": "Again in {0} s"
 }

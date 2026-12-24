@@ -33,7 +33,9 @@ foreach ($file in git -C $root ls-files) {
 $out = Join-Path $BuildRoot "release\$tag"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory $out | Out-Null
-Copy-Item $setup, $feedFile $out
+Copy-Item $setup $out
+$feed | Add-Member published ([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")) -Force  # shown on the updates page
+[IO.File]::WriteAllText((Join-Path $out 'latest.json'), ($feed | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 Copy-Item $setup (Join-Path $out 'WrenClip-Update.exe')  # for the updater, so that updates do not count as downloads (tools\badges.mjs)
 Copy-Item $zip (Join-Path $out "WrenClip-$version-win-x64.zip")
 git -C $root archive --format=zip "--prefix=WrenClip-$version/" -o (Join-Path $out "WrenClip-$version-Source.zip") HEAD

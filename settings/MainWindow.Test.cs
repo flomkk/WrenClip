@@ -74,7 +74,7 @@ public partial class MainWindow
         var parts = AppInfo.Version.Split('.');
         string next = $"{parts[0]}.{int.Parse(parts[1]) + 1}.0";
         var state = new UpdateState { Checked = DateTime.Now };
-        state.App = new UpdatePart { Installed = AppInfo.Version, Available = kind == "gap" ? AppInfo.Version : next, HasSource = true, Url = "test", Size = 66_250_752 };
+        state.App = new UpdatePart { Installed = AppInfo.Version, Available = kind == "gap" ? AppInfo.Version : next, HasSource = true, Url = "test", Size = 66_250_752, Published = DateTime.UtcNow.AddHours(-2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") };
         if (kind == "security") state.App.Fixed = next;
         if (kind != "gap") state.App.Notes = [L.T("Das ist nur ein Test. Hier stehen sonst die Neuigkeiten der Version.")];
         state.Driver = new UpdatePart { Installed = "2.2.0", Available = "2.2.0" };

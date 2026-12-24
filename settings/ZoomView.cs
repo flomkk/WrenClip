@@ -158,7 +158,7 @@ public sealed class ZoomView : FrameworkElement
             _center = new Point(Limit(_center.X, _width, view.Width / _zoom), Limit(_center.Y, _height, view.Height / _zoom));
         }
         RenderOptions.SetBitmapScalingMode(this, _zoom >= 2 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
-        Cursor = CanPan ? Cursors.Hand : null;
+        Cursor = CanPan ? Cursors.ScrollAll : null;
         InvalidateVisual();
         Changed?.Invoke();
 

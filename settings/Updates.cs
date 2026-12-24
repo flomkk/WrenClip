@@ -48,6 +48,7 @@ internal sealed class UpdatePart
 internal sealed class UpdateState
 {
     public DateTime? Checked;
+    public DateTime? AskAgain;  // GitHub wants no requests until then ("wait")
     public string Error = "";
     public bool Paused;
     public UpdatePart App = new(), Driver = new(), Modules = new();
@@ -58,8 +59,10 @@ internal sealed class UpdateState
         if (Db.Get("updates") is not { } text) return null;
         var o = JsonNode.Parse(text) as JsonObject ?? throw new InvalidDataException();
         long seconds = o.Get("checked", 0L);
+        long wait = (o["wait"] as JsonObject)?.Get("github.com", 0L) ?? 0;
         return new UpdateState
         {
+            AskAgain = wait is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(wait).LocalDateTime : null,
             Checked = seconds is > 0 and < 253402300800 ? DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime : null,
             Error = o.Get("error", ""),
             Paused = o.Get("paused", false),

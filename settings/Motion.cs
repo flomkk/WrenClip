@@ -1,6 +1,7 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -279,6 +280,16 @@ public static class Motion
         if (_extrasWired) return;
         _extrasWired = true;
         SmoothScroll.Wire();
+        // The finger only where a click does something: not on what is already chosen. A pointer set on the element itself stays.
+        var chosen = new QueryCursorEventHandler((s, e) =>
+        {
+            if (s is not (RadioButton { IsChecked: true } or ListBoxItem { IsSelected: true } and not ComboBoxItem)) return;
+            if (((DependencyObject)s).ReadLocalValue(FrameworkElement.CursorProperty) != DependencyProperty.UnsetValue) return;
+            e.Cursor = Cursors.Arrow;
+            e.Handled = true;
+        });
+        EventManager.RegisterClassHandler(typeof(RadioButton), Mouse.QueryCursorEvent, chosen);
+        EventManager.RegisterClassHandler(typeof(ListBoxItem), Mouse.QueryCursorEvent, chosen);
         EventManager.RegisterClassHandler(typeof(ToolTip), System.Windows.Controls.ToolTip.OpenedEvent, new RoutedEventHandler((s, _) =>
         {
             if (!Enabled || s is not ToolTip tip) return;

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -29,7 +30,7 @@ public partial class MainWindow
             swatch.Checked += (_, _) => ShowAccent(color);  // Checked instead of Click: also applies to screen readers and accessibility tools
             AccentChoices.Children.Add(swatch);
         }
-        _ownAccent = new RadioButton { Style = (Style)FindResource("AccentSwatch"), GroupName = "accent", ToolTip = L.T("Eigene Farbe"), Content = "\uE790", Background = Rainbow(), Margin = new Thickness(6, 0, -5, 0) };
+        _ownAccent = new RadioButton { Style = (Style)FindResource("AccentSwatch"), GroupName = "accent", ToolTip = L.T("Eigene Farbe"), Content = "\uE790", Cursor = Cursors.Hand /* also when chosen: opens the color field */, Background = Rainbow(), Margin = new Thickness(6, 0, -5, 0) };
         _ownAccent.Click += (_, _) => PickAccent();
         AccentChoices.Children.Add(_ownAccent);
 

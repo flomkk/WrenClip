@@ -340,7 +340,8 @@ it starts over from that moment, so the next clip contains nothing from the prev
 ## Updates and privacy
 
 WrenClip checks for news 2 minutes after startup and then daily (`updates.check`), and reports it once per
-version as a clickable notification (`updates.notify`), never during a full-screen game or a recording. If the
+version as a clickable notification (`updates.notify`), never during a full-screen game or a recording. “Check now” really
+checks every time, but rests for 5 to 60 seconds after each click, so that GitHub does not lock you out. If the
 sensor service for the CPU temperature is set up, WrenClip asks **GitHub** for new versions and
 security advisories of PawnIO and the **NVD** (nvd.nist.gov) for known vulnerabilities. Only what every
 web request contains is transmitted (above all the IP address), with the identifier `update-check`; no data about the PC or

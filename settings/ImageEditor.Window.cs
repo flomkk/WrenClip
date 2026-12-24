@@ -464,7 +464,7 @@ internal partial class ImageEditorWindow : Window, IDialogHost
         if (e.Key == Key.Space && !_surface.IsEditingText && e.OriginalSource is not TextBox)
         {
             _space = true;
-            _viewer.Cursor = Cursors.Hand;
+            _viewer.Cursor = Cursors.ScrollAll;
             _viewer.ForceCursor = true;
             e.Handled = true;
             return;

@@ -33,6 +33,7 @@ namespace fs = std::filesystem;
 constexpr char kAppFeed[] = "https://github.com/flomkk/WrenClip/releases/latest/download/latest.json";
 constexpr auto kFirstCheck = std::chrono::minutes(2);
 constexpr auto kInterval = std::chrono::hours(24);
+constexpr int64_t kPartsPause = 10 * 60, kPartsRetry = 3 * 60;  // s, see PartsDue
 constexpr size_t kMaxBody = 4 * 1024 * 1024;
 constexpr size_t kMaxNotes = 8000, kMaxSummary = 600, kMaxUrl = 500;
 constexpr size_t kMaxRedirect = 4000;  // GitHub redirects downloads to signed addresses of about 1000 characters
@@ -116,10 +117,46 @@ std::string MockName(const std::string& url) {
   return "nvd.json";
 }
 
+// "Too many requests": the server is left alone until then (Unix time)
+class RateLimited : public std::runtime_error {
+ public:
+  RateLimited(std::string server, int status, int64_t end)
+      : std::runtime_error(TrFormat("Server meldet Fehler {}", status)), host(std::move(server)), until(end) {}
+  std::string host;
+  int64_t until;
+};
+
+std::string HostOf(const std::string& url) {
+  const size_t start = url.find("://");
+  if (start == std::string::npos) return {};
+  return ToLower(url.substr(start + 3, url.find_first_of("/?#", start + 3) - start - 3));
+}
+
+// Until when a server wants no further requests, 0 = no limit. retryAfter in seconds, reset as Unix time, both from the reply, 0 = missing.
+// Between one minute and one hour: a wrong value must not switch the update check off for long.
+int64_t WaitUntil(int status, int64_t retryAfter, bool usedUp, int64_t reset, int64_t now) {
+  if (status != 429 && !(status == 403 && (retryAfter > 0 || usedUp))) return 0;
+  const int64_t wanted = retryAfter > 0 ? now + std::min<int64_t>(retryAfter, 86400) : reset > now ? reset : now + 15 * 60;
+  return std::clamp<int64_t>(wanted, now + 60, now + 3600);
+}
+
+void ThrowIfLimited(const std::string& url, const HttpResponse& response) {
+  const auto number = [&](const wchar_t* name) { return static_cast<int64_t>(_wtoi64(response.Header(name).c_str())); };
+  const int64_t until = WaitUntil(response.status, number(L"retry-after"), response.Header(L"x-ratelimit-remaining") == L"0",
+                                  number(L"x-ratelimit-reset"), static_cast<int64_t>(std::time(nullptr)));
+  if (until) throw RateLimited(HostOf(url), response.status, until);
+}
+
+bool Waiting(const json& state, const std::string& host, int64_t now) {
+  const int64_t until = static_cast<int64_t>(Num(At(state, "wait"), host.c_str()));
+  return until > now && until <= now + 3600;  // further away: the clock was changed
+}
+
 std::string Download(Http& http, std::string url) {
   if (const std::string mock = Env(L"WRENCLIP_UPDATE_MOCK"); !mock.empty() &&
       (url.starts_with("https://api.github.com/") || url.starts_with("https://services.nvd.nist.gov/"))) {
     const std::string body = ReadFileLimited(fs::path(Utf8ToWide(mock)) / MockName(url));
+    if (body.starts_with("HTTP 429")) throw RateLimited(HostOf(url), 429, static_cast<int64_t>(std::time(nullptr)) + 600);
     if (body.starts_with("HTTP ")) throw std::runtime_error(TrFormat("Server meldet Fehler {}", std::atoi(body.c_str() + 5)));
     return body;
   }
@@ -131,7 +168,7 @@ std::string Download(Http& http, std::string url) {
       url = WideToUtf8(response.Header(L"location"));
       continue;
     }
-    // 403 (GitHub: too many requests) is simply an error too
+    ThrowIfLimited(url, response);
     throw std::runtime_error(TrFormat("Server meldet Fehler {}", response.status));
   }
   throw std::runtime_error(Tr("Unerwartete Antwort vom Server"));
@@ -148,6 +185,15 @@ json Parse(const std::string& body) {
 struct Installed {
   std::string driver, modules;  // empty = not set up
 };
+
+// Driver and modules need up to six requests, and GitHub's API allows 60 per hour. "Check now" therefore asks for them again only after
+// a while (kPartsPause, after an error kPartsRetry), or if something else has been installed. WrenClip itself is asked for every time.
+bool PartsDue(const json& state, const Installed& installed, int64_t now) {
+  const json& last = At(state, "parts");
+  const int64_t age = now - static_cast<int64_t>(Num(last, "asked"));
+  return !last.is_object() || Str(last, "driver") != installed.driver || Str(last, "modules") != installed.modules || age < 0 ||
+         age >= (At(last, "complete") == json(true) ? kPartsPause : kPartsRetry);
+}
 
 Installed ReadInstalled() {
   Installed out;
@@ -293,7 +339,7 @@ json Release(const json& j, bool isDriver) {
   const std::string available = version::Clean(Str(j, "tag_name"));
   if (available.empty()) throw std::runtime_error(Tr("Unerwartete Antwort vom Server"));
   json out{{"available", available}, {"url", ""}, {"size", 0}, {"sha256", ""},
-           {"notes", Str(j, "body", kMaxNotes)}, {"published", Str(j, "published_at", 10)}, {"page", VendorUrl(Str(j, "html_url", kMaxUrl))}};
+           {"notes", Str(j, "body", kMaxNotes)}, {"published", Str(j, "published_at", 20)}, {"page", VendorUrl(Str(j, "html_url", kMaxUrl))}};
   for (const json& asset : Items(At(j, "assets"))) {
     const std::string name = ToLower(Str(asset, "name"));
     if (isDriver ? name != "pawnio_setup.exe" : !(name.starts_with("release_") && name.ends_with(".zip"))) continue;
@@ -351,7 +397,7 @@ json AppFeed(Http& http, const std::string& source) {
   // "security": the newest version that closes a gap. Whoever has an older one gets the update as a security update, even
   // if a normal version has appeared again since then
   return {{"available", available}, {"security", version::Clean(Str(j, "security"))}, {"url", url}, {"size", Num(j, "size")}, {"sha256", HexDigest(Str(j, "sha256"))},
-          {"signature", Str(j, "signature")}, {"notes", notes}, {"page", page}};
+          {"signature", Str(j, "signature")}, {"notes", notes}, {"published", Str(j, "published", 20)}, {"page", page}};
 }
 
 // --- State (key_values "updates") ---------------------------------------------------------------------------------
@@ -447,8 +493,18 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     std::string error;
     int asked = 0, answered = 0;
     std::optional<Http> http;
-    const auto source = [&](const char* name, auto&& fetch) {
+    const json before = ReadState();
+    const auto now = static_cast<int64_t>(std::time(nullptr));
+    json wait = json::object();
+    for (const char* host : {"github.com", "api.github.com", "services.nvd.nist.gov"})
+      if (Waiting(before, host, now)) wait[host] = At(before, "wait")[host];
+    const auto source = [&](const char* name, const char* host, auto&& fetch) {
       if (stop && *stop) return false;
+      if (wait.contains(host)) {
+        log::Info("Updates: {}: not asked, {} wants a pause", name, host);
+        ++asked;  // nothing learned: must not count as a successful check
+        return false;
+      }
       ++asked;
       try {
         if (!http) {
@@ -458,6 +514,11 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
         fetch();
         ++answered;
         return true;
+      } catch (const RateLimited& e) {
+        log::Warn("Updates: {}: too many requests, {} is left alone for {} s", name, e.host, e.until - now);
+        wait[e.host] = e.until;
+        if (error.empty()) error = Cut(e.what(), 300);
+        return false;
       } catch (const std::exception& e) {
         log::Warn("Updates: {}: {}", name, e.what());
         if (error.empty()) error = Cut(e.what(), 300);
@@ -468,37 +529,39 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     std::string feed = Env(L"WRENCLIP_UPDATE_FEED");
     if (feed.empty()) feed = kAppFeed;
     std::optional<json> app;
-    if (!feed.empty()) source("WrenClip", [&] { app = AppFeed(*http, feed); });
+    if (!feed.empty()) source("WrenClip", "github.com", [&] { app = AppFeed(*http, feed); });
 
-    // without an installed sensor service driver and modules are not queried at all
+    // without an installed sensor service driver and modules are not queried at all, and not on every click (PartsDue)
+    const bool parts = (!installed.driver.empty() || !installed.modules.empty()) && (stop || PartsDue(before, installed, now));
     std::optional<json> driver, modules;
     json driverSecurity = json::array(), modulesSecurity = json::array();
     bool driverComplete = true, modulesComplete = true;
     const auto advisories = [&](const char* repo, const std::string& have, json& out) {
-      return source(repo, [&] {
+      return source(repo, "api.github.com", [&] {
         Advisories(Parse(Download(*http, std::string("https://api.github.com/repos/namazso/") + repo + "/security-advisories?per_page=100")), have, out);
       });
     };
-    if (!installed.driver.empty()) {
-      source("PawnIO release", [&] {
+    if (parts && !installed.driver.empty()) {
+      source("PawnIO release", "api.github.com", [&] {
         driver = Release(Parse(Download(*http, "https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest")), true);
       });
       driverComplete &= advisories("PawnIO", installed.driver, driverSecurity);
       driverComplete &= advisories("PawnIO.Setup", installed.driver, driverSecurity);
     }
-    if (!installed.modules.empty()) {
-      source("PawnIO.Modules release", [&] {
+    if (parts && !installed.modules.empty()) {
+      source("PawnIO.Modules release", "api.github.com", [&] {
         modules = Release(Parse(Download(*http, "https://api.github.com/repos/namazso/PawnIO.Modules/releases/latest")), false);
       });
       modulesComplete &= advisories("PawnIO.Modules", installed.modules, modulesSecurity);
     }
-    if (!installed.driver.empty() || !installed.modules.empty()) {
-      const bool ok = source("NVD", [&] {
+    if (parts) {
+      const bool ok = source("NVD", "services.nvd.nist.gov", [&] {
         Nvd(Parse(Download(*http, "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=PawnIO")), installed, driverSecurity, modulesSecurity);
       });
       driverComplete &= ok;
       modulesComplete &= ok;
     }
+    if (!parts) driverComplete = modulesComplete = false;  // keep what is known
     if (stop && *stop) return false;
 
     Config config;
@@ -512,7 +575,10 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     const bool reached = answered > 0 || asked == 0;
     if (reached) state["checked"] = static_cast<int64_t>(std::time(nullptr));
     else if (!state.contains("checked")) state["checked"] = 0;
+    if (error.empty() && !parts && At(At(state, "parts"), "complete") == json(false)) error = Str(state, "error");  // not asked again yet
     state["error"] = error;
+    state["wait"] = wait;
+    if (parts) state["parts"] = {{"asked", now}, {"driver", installed.driver}, {"modules", installed.modules}, {"complete", driver.has_value() == !installed.driver.empty() && modules.has_value() == !installed.modules.empty() && driverComplete && modulesComplete}};
 
     TakeApp(state, app, !feed.empty(), securityOnly);
     TakePart(state, "driver", installed.driver, driver, driverSecurity, driverComplete, securityOnly);
@@ -792,6 +858,24 @@ int RunUpdatesSelfTest() {
     return s;
   };
   const json normal = make(app("99.1.0", ""), false, false), secure = make(app("99.1.0", "99.1.0"), true, false);
+  const int64_t now = 1'800'000'000;
+  test("limit: a normal reply is none", WaitUntil(200, 0, true, now + 900, now) == 0 && WaitUntil(404, 0, false, 0, now) == 0);
+  test("limit: refused for another reason", WaitUntil(403, 0, false, now + 900, now) == 0);
+  test("limit: until the time GitHub names", WaitUntil(403, 0, true, now + 900, now) == now + 900);
+  test("limit: Retry-After comes first", WaitUntil(429, 120, true, now + 900, now) == now + 120);
+  test("limit: without a time 15 minutes", WaitUntil(429, 0, false, 0, now) == now + 900);
+  test("limit: never longer than an hour, never shorter than a minute", WaitUntil(429, 999'999, false, 0, now) == now + 3600 && WaitUntil(429, 1, false, 0, now) == now + 60);
+  const auto asked = [&](int64_t ago, bool complete) {
+    return json{{"parts", {{"asked", static_cast<uint64_t>(now - ago)}, {"driver", have.driver}, {"modules", have.modules}, {"complete", complete}}}};
+  };
+  test("driver: asked for the first time", PartsDue(json::object(), have, now));
+  test("driver: not on every click", !PartsDue(asked(5, true), have, now) && !PartsDue(asked(599, true), have, now) && PartsDue(asked(600, true), have, now));
+  test("driver: sooner after an error", !PartsDue(asked(179, false), have, now) && PartsDue(asked(180, false), have, now));
+  test("driver: at once after an installation", PartsDue(asked(5, true), Installed{"2.3.0", have.modules}, now));
+  test("driver: clock set back", PartsDue(asked(-500, true), have, now));
+  const auto waits = [&](const char* host, int64_t until) { return json{{"wait", {{host, static_cast<uint64_t>(until)}}}}; };
+  test("limit: only the server that asked for it", Waiting(waits("api.github.com", now + 60), "api.github.com", now) && !Waiting(waits("api.github.com", now + 60), "github.com", now));
+  test("limit: over, or the clock was changed", !Waiting(waits("github.com", now), "github.com", now) && !Waiting(waits("github.com", now + 9999), "github.com", now));
   test("normal updates: reported", kinds(normal, on) == "uu");
   test("normal updates: silent while paused", kinds(normal, paused).empty());
   test("normal updates: silent without notifications", kinds(normal, quiet).empty());
