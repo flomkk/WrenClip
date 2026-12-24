@@ -39,6 +39,7 @@ public partial class MainWindow : Window, IDialogHost
         WireEditor();
         WirePlayer();
         Motion.WireSegments();
+        KeyFocus.Changed += OnKeyFocusChanged;
         WireMotion();
         WireTags();
         WireAccent();
@@ -1625,9 +1626,22 @@ public partial class MainWindow : Window, IDialogHost
         return true;
     }
 
-    /// <summary>Notes on the tile whether it has keyboard focus. After a mouse click on a quick button it does not count, otherwise the buttons would stay.</summary>
-    private void OnCardFocusChanged(object sender, KeyboardFocusChangedEventArgs e) =>
-        ((FrameworkElement)sender).Tag = e.RoutedEvent == Keyboard.GotKeyboardFocusEvent && KeyboardInUse ? "Tastatur" : null;
+    private FrameworkElement? _focusCard;
+
+    /// <summary>Notes on the tile whether it has keyboard focus. After a mouse click, for example on the circle for selecting, it does not count, otherwise the frame would stay.</summary>
+    private void OnCardFocusChanged(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        var card = (FrameworkElement)sender;
+        bool got = e.RoutedEvent == Keyboard.GotKeyboardFocusEvent;
+        if (got) _focusCard = card;
+        else if (_focusCard == card) _focusCard = null;
+        card.Tag = got && KeyFocus.Shown ? "Tastatur" : null;
+    }
+
+    private void OnKeyFocusChanged()
+    {
+        if (_focusCard != null) _focusCard.Tag = KeyFocus.Shown ? "Tastatur" : null;
+    }
 
     private static bool IsInContextMenu(DependencyObject? element)
     {

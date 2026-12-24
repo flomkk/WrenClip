@@ -216,7 +216,7 @@
                 </Viewbox>
 
                 <Border x:Name="HeroCard" CornerRadius="12" Background="{StaticResource PanelBrush}" Cursor="Hand" PreviewMouseLeftButtonUp="OnCardClick"
-                        KeyDown="OnCardKeyDown" FocusVisualStyle="{x:Null}">
+                        KeyDown="OnCardKeyDown" FocusVisualStyle="{x:Null}" GotKeyboardFocus="OnCardFocusChanged" LostKeyboardFocus="OnCardFocusChanged">
                   <Border.Style>
                     <Style TargetType="Border">
                       <Setter Property="Focusable" Value="True"/>
@@ -315,7 +315,7 @@
                             <DataTrigger Binding="{Binding IsPicked}" Value="True">
                               <Setter Property="Opacity" Value="1"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=HeroCard}" Value="True">
+                            <DataTrigger Binding="{Binding Tag, ElementName=HeroCard}" Value="Tastatur">
                               <Setter Property="Opacity" Value="1"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsMouseOver, ElementName=HeroCard}" Value="True">

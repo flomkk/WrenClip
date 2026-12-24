@@ -58,6 +58,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        KeyFocus.Wire();
         // Region selection is its own process beside the window (own mutex, no MainWindow)
         if (ShotHost.Handles(e.Args)) { ShotHost.Run(this, e.Args); return; }
         WaitForPredecessor(e.Args);

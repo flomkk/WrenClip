@@ -111,8 +111,17 @@
       <Setter Property="Control.Template">
         <Setter.Value>
           <ControlTemplate>
-            <Rectangle Margin="-3" RadiusX="10" RadiusY="10" Stroke="{StaticResource TextBrush}" StrokeThickness="2"
-                       SnapsToDevicePixels="True" IsHitTestVisible="False"/>
+            <local:FocusFrame Margin="-3" CornerRadius="10" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Tabs in the title bar: around the visible surface, the tab itself is as high as the bar -->
+    <Style x:Key="FocusRingTab">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <local:FocusFrame Margin="-2,7" CornerRadius="10" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -1712,7 +1721,7 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingTab}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
