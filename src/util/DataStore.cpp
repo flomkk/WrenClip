@@ -77,6 +77,26 @@ CREATE TABLE deleted_contents(
 CREATE INDEX deleted_contents_deleted_at ON deleted_contents(deleted_at);
 )";
 
+// Step 3. contents.game_id: NULL = never looked, empty = no game. source: list, steam, launcher, detected or user.
+// icon is a PNG in Base64. game_programs: "folder/game.exe" and the game chosen by the user, empty = not a game.
+constexpr char kSchema3[] = R"(
+ALTER TABLE contents ADD COLUMN game_id TEXT;
+ALTER TABLE contents ADD COLUMN game_program TEXT;
+ALTER TABLE contents ADD COLUMN game_fixed INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX content_game ON contents(game_id);
+CREATE TABLE games(
+  game_id     TEXT NOT NULL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  program     TEXT,
+  icon        TEXT,
+  first_seen  INTEGER NOT NULL
+);
+CREATE TABLE game_programs(
+  program TEXT NOT NULL PRIMARY KEY,
+  game_id TEXT NOT NULL
+);
+)";
+
 int64_t UnixMs(int64_t fileTime) { return (fileTime - 116444736000000000) / 10000; }
 
 bool Exists(const fs::path& p) noexcept {
@@ -492,6 +512,7 @@ void Upgrade(db::Database& db, const Places& places, std::vector<std::string>& n
       old = Import(db, places, notes).Run();
     }
     if (version < 2) db.Exec("ALTER TABLE contents ADD COLUMN edited_at INTEGER");  // last overwritten in the editor, Unix ms
+    if (version < 3) db.Exec(kSchema3);
     db.Exec(std::format("PRAGMA user_version = {}", kVersion).c_str());
     t.Commit();
   }

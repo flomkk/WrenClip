@@ -13,6 +13,7 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 
+#include "app/Games.h"
 #include "upload/Http.h"
 #include "util/Database.h"
 #include "util/Lang.h"
@@ -34,6 +35,8 @@ constexpr char kAppFeed[] = "https://github.com/flomkk/WrenClip/releases/latest/
 // The newest version for everybody who takes beta updates: the same file of the newest pre-release, in the branch "beta"
 // (tools/Publish-Release.ps1). GitHub leaves pre-releases out of "latest", so nobody else ever sees them.
 constexpr char kBetaFeed[] = "https://raw.githubusercontent.com/flomkk/WrenClip/beta/latest.json";
+// own game list, always the newest one
+constexpr char kGamesFeed[] = "https://raw.githubusercontent.com/flomkk/WrenClip/main/games/games.txt";
 constexpr auto kFirstCheck = std::chrono::minutes(2);
 constexpr auto kInterval = std::chrono::hours(24);
 constexpr int64_t kPartsPause = 10 * 60, kPartsRetry = 3 * 60;  // s, see PartsDue
@@ -503,6 +506,24 @@ void TakePart(json& state, const char* key, const std::string& have, const std::
 
 // --- Check --------------------------------------------------------------------------------------
 
+// The game list (docs/GAMES.md) comes on its own, without a program update. If it does not arrive, that is no error for the window.
+void FetchGameList(Http& http) {
+  try {
+    std::string feed = Env(L"WRENCLIP_GAMES_FEED");
+    if (feed.empty() && !Env(L"WRENCLIP_UPDATE_FEED").empty()) return;  // tests do not go online
+    if (feed.empty()) feed = kGamesFeed;
+    const std::string text = IsHttps(feed) ? Download(http, feed) : ReadFileLimited(Utf8ToWide(feed));
+    const auto list = GameList::Parse(text);
+    if (!list) throw std::runtime_error("not a game list");
+    const int have = GameList::Load(&db::Shared()).Version();
+    if (list->Version() <= have) return;
+    db::Shared().Set("gameList", json{{"version", list->Version()}, {"text", text}}.dump());
+    log::Info("Game list {} loaded: {} games (before: {})", list->Version(), list->Size(), have);
+  } catch (const std::exception& e) {
+    log::Info("Game list not loaded: {}", e.what());
+  }
+}
+
 // Queries all sources and saves the state. Never throws. false = no source reachable.
 // securityOnly: only security updates and gaps go into the state
 bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
@@ -558,6 +579,8 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
     std::optional<json> ready, beta;
     if (!feed.empty()) source("WrenClip", "github.com", [&] { ready = AppFeed(*http, feed); });
     if (takesBeta) source("WrenClip beta", "raw.githubusercontent.com", [&] { beta = AppFeed(*http, betaFeed); });
+
+    if (http && !securityOnly && !wait.contains("raw.githubusercontent.com") && !(stop && *stop)) FetchGameList(*http);
 
     // without an installed sensor service driver and modules are not queried at all, and not on every click (PartsDue)
     const bool parts = (!installed.driver.empty() || !installed.modules.empty()) && (stop || PartsDue(before, installed, now));

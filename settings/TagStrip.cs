@@ -106,6 +106,16 @@ internal sealed class TagLine : StackPanel
         set => SetValue(TagsProperty, value);
     }
 
+    public static readonly DependencyProperty OnlyDotsProperty = DependencyProperty.Register(nameof(OnlyDots), typeof(bool), typeof(TagLine),
+        new PropertyMetadata(false, (d, _) => ((TagLine)d).Rebuild()));
+
+    /// <summary>Without the name of the first tag: next to the name of a game there is no room for it.</summary>
+    public bool OnlyDots
+    {
+        get => (bool)GetValue(OnlyDotsProperty);
+        set => SetValue(OnlyDotsProperty, value);
+    }
+
     public TagLine()
     {
         Orientation = Orientation.Horizontal;
@@ -120,10 +130,12 @@ internal sealed class TagLine : StackPanel
         if (Tags is not { Count: > 0 } tags) return;
         for (int i = Math.Min(tags.Count, Dots) - 1; i >= 0; i--)
             Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = tags[i].Fill, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, i > 0 ? 3 : 7, 0) });
+        AutomationProperties.SetName(this, string.Join(", ", tags.Select(t => t.Name)));
+        Margin = new Thickness(0, 0, OnlyDots ? 0 : 11, 0);
+        if (OnlyDots) return;
         var name = new TextBlock { Text = tags[0].Name, FontSize = 13, MaxWidth = 92, TextTrimming = TextTrimming.CharacterEllipsis };
         name.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         Children.Add(name);
-        AutomationProperties.SetName(this, string.Join(", ", tags.Select(t => t.Name)));
     }
 }
 

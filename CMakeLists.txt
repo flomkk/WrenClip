@@ -28,6 +28,7 @@ add_executable(wrenclip WIN32
   src/app/Hotkeys.cpp
   src/output/ScreenFreeze.cpp
   src/app/ForegroundTracker.cpp
+  src/app/Games.cpp
   src/app/TrayMenuPainter.cpp
   src/app/IconFont.cpp
   src/app/Overlay.cpp
@@ -75,6 +76,7 @@ add_executable(wrenclip WIN32
   src/tools/SelfTest.cpp
   src/tools/StorageTest.cpp
   src/tools/DatabaseTest.cpp
+  src/tools/GamesTest.cpp
   src/tools/HdrTest.cpp
   src/util/Lang.cpp
   src/util/Log.cpp
@@ -88,7 +90,7 @@ add_executable(wrenclip WIN32
 )
 
 # Without this the old icon font would stay in the exe after a change
-set_source_files_properties(res/wrenclip.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/settings/WrenClipIcons.ttf")
+set_source_files_properties(res/wrenclip.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/settings/WrenClipIcons.ttf;${CMAKE_CURRENT_SOURCE_DIR}/games/games.txt")
 
 # Refresh the build date on every build; the file only changes (and triggers a compile) when the day changes
 file(WRITE "${CMAKE_BINARY_DIR}/builddate.cmake" [=[

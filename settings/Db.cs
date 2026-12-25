@@ -22,7 +22,7 @@ internal sealed class DbException(string message, int code) : IOException(messag
 /// </summary>
 internal static class Db
 {
-    private const int Schema = 2;  // at least this schema, see kVersion in src/util/DataStore.h
+    private const int Schema = 3;  // at least this schema, see kVersion in src/util/DataStore.h
     private const int Row = 100, Done = 101, ReadWrite = 2, FullMutex = 0x10000;
     private static readonly IntPtr Transient = new(-1);
     private static readonly object Gate = new();

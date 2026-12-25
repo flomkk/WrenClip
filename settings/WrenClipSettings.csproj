@@ -47,6 +47,7 @@
 
   <ItemGroup>
     <!-- English texts (see Lang.cs). WithCulture=false: otherwise MSBuild would take ".en." for a satellite assembly -->
+    <EmbeddedResource Include="../games/games.txt" LogicalName="games.txt" WithCulture="false"/>
     <EmbeddedResource Include="Lang.en.json" LogicalName="Lang.en.json" WithCulture="false"/>
   </ItemGroup>
 

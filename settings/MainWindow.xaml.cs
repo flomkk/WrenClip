@@ -42,6 +42,7 @@ public partial class MainWindow : Window, IDialogHost
         KeyFocus.Changed += OnKeyFocusChanged;
         WireMotion();
         WireTags();
+        WireGames();
         WireAccent();
         WireChanges();
         WireStorage();
@@ -1128,7 +1129,7 @@ public partial class MainWindow : Window, IDialogHost
             {
                 string kind = Kind == "CLIP" ? "Clip" : Kind == "AUFNAHME" ? L.T("Aufnahme") : "";
                 return (_customName != null ? _customName + "\n" : "") + Name + "\n" + string.Join(", ", new[] { SizeText, Format, kind }.Where(x => x.Length > 0))
-                    + (_tags.Count > 0 ? "\nTags: " + string.Join(", ", _tags.Select(t => t.Name)) : "");
+                    + (_game != null ? "\n" + _game.Name : "") + (_tags.Count > 0 ? "\nTags: " + string.Join(", ", _tags.Select(t => t.Name)) : "");
             }
         }
 
@@ -1144,6 +1145,22 @@ public partial class MainWindow : Window, IDialogHost
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tip)));
             }
         }
+
+        /// <summary>Game from the own list, null = none.</summary>
+        public GameInfo? Game
+        {
+            get => _game;
+            set
+            {
+                if (_game == value) return;
+                _game = value;
+                foreach (var name in new[] { nameof(Game), nameof(HasGame), nameof(GameMenuText), nameof(Tip) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            }
+        }
+
+        private GameInfo? _game;
+        public bool HasGame => _game != null;
+        public string GameMenuText => _game == null ? L.T("Spiel zuordnen …") : L.T("Spiel ändern …");
 
         public TimeSpan? Duration
         {
@@ -1390,6 +1407,7 @@ public partial class MainWindow : Window, IDialogHost
         }
         LoadTags();
         LoadNames();
+        LoadGames();
         ApplyGalleryFilter(slide);
         if (fade) Motion.Enter(RecordingList, 0, 160);
         // All videos (not only the filtered ones), newest first: that way the images are there after a search too
@@ -1491,8 +1509,10 @@ public partial class MainWindow : Window, IDialogHost
         if (favoritesOnly) items = items.Where(r => r.IsFavorite);
         if (_tagFilter.Count > 0) items = items.Where(r => TagStore.Matches(r.Tags, _tagFilter));
         if (query.Length > 0) items = items.Where(r => r.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || r.DisplayTitle.Contains(query, StringComparison.CurrentCultureIgnoreCase)
-                                                       || r.Tags.Any(t => t.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
+                                                       || r.Game?.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true || r.Tags.Any(t => t.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
         var scope = items.ToList();
+        UpdateGameBox(scope);
+        if (_gameFilter != null) scope = scope.Where(InGameFilter).ToList();
         items = KindClip.IsChecked == true ? scope.Where(r => r.Kind == "CLIP") : KindRec.IsChecked == true ? scope.Where(r => r.Kind == "AUFNAHME") : scope;
         items = SortBox.SelectedIndex switch
         {
@@ -1511,6 +1531,7 @@ public partial class MainWindow : Window, IDialogHost
             : query.Length > 0 ? L.F("Keine Treffer für „{0}“.", query)
             : _tagFilter.Count > 1 ? L.T("Kein Video hat alle gewählten Tags.\nWähle oben ein Tag ab, um mehr zu sehen.")
             : _tagFilter.Count == 1 ? L.F("Hier gibt es kein Video mit dem Tag „{0}“.", _tags.ById(_tagFilter.First())?.Name)
+            : _gameFilter is { Length: > 0 } game ? L.F("Hier gibt es kein Video zu „{0}“.", Games.ByKey(game)?.Name)
             : favoritesOnly ? L.T("Noch keine Favoriten.\nFahr über einen Clip und klick oben rechts auf den Stern.")
             : L.T("Keine Treffer für diese Auswahl.");
 

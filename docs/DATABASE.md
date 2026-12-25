@@ -6,12 +6,14 @@ filmstrips, waveforms, logs and the Replay buffer remain files, and YouTube cred
 Windows Credential Manager. The only exception is `debug.json` next to it: the switch for the “Debug” and “Testing” pages,
 meant to be changed by hand.
 
-## Tables (`PRAGMA user_version` = 2)
+## Tables (`PRAGMA user_version` = 3)
 
 | Table | Contents |
 |---|---|
-| `key_values` | one value per row, always JSON. `settings.<section>.<name>` are the settings. Also `player`, `annotation` (image editor), `lastRegion`, `updates`, `uploads` (YouTube queue), `uploadHistory`, `postprocess`, `uploaders` (encrypted with DPAPI), `databaseId` |
-| `contents` | one entry per clip: fixed key, path, file ID, size, modification time, own name, favorite. `saved` is set if the clip counts toward the storage limit, `edited_at` if it comes from the editor (newly exported or overwritten) |
+| `key_values` | one value per row, always JSON. `settings.<section>.<name>` are the settings. Also `player`, `annotation` (image editor), `lastRegion`, `updates`, `uploads` (YouTube queue), `uploadHistory`, `postprocess`, `uploaders` (encrypted with DPAPI), `gameList` (the newest game list from GitHub), `databaseId` |
+| `contents` | one entry per clip: fixed key, path, file ID, size, modification time, own name, favorite. `saved` is set if the clip counts toward the storage limit, `edited_at` if it comes from the editor (newly exported or overwritten). `game_id` is the game: missing = never looked, empty = no game. `game_program` is the program it was recognized by, `game_fixed` = 1 if you chose the game yourself |
+| `games` | games that occur in the clips: name, last known program file, icon (PNG as Base64). See [GAMES.md](GAMES.md) |
+| `game_programs` | what you decided for a program (`folder/game.exe`): its game, empty = not a game |
 | `tags`, `content_tags` | your own tags and their assignment |
 | `edits` | edit drafts, keyed by size and modification time of the video file. Only for crashes: leaving the editor without exporting discards the draft. `Exported` in the draft: this state has already been exported, and the clip opens unedited again |
 | `deleted_contents` | details of clips in the Recycle Bin, for 365 days. If the file comes back, it gets its name, tags and favorite again |

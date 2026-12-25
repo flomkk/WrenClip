@@ -82,7 +82,23 @@ void CALLBACK ForegroundTracker::OnForegroundChanged(HWINEVENTHOOK, DWORD, HWND 
 
 void ForegroundTracker::Remember(HWND hwnd) {
   std::wstring program = ProgramOf(hwnd);
-  if (!program.empty()) last_ = std::move(program);
+  if (program.empty()) return;
+  if (hwnd != lastWindow_ && CoversMonitor(lastWindow_)) lastFullscreen_ = lastWindow_;  // a game often fills the monitor only after it came to the front
+  if (CoversMonitor(hwnd)) lastFullscreen_ = hwnd;
+  lastWindow_ = hwnd;
+  last_ = std::move(program);
+}
+
+std::vector<std::wstring> ForegroundTracker::Seen(HMONITOR monitor) {
+  Remember(GetForegroundWindow());
+  std::vector<std::wstring> out;
+  const auto add = [&](HWND hwnd) {
+    if (!IsWindow(hwnd) || (monitor && MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) != monitor)) return;
+    if (std::wstring path = ExePathOfWindow(hwnd); !path.empty()) out.push_back(std::move(path));
+  };
+  add(lastWindow_);
+  if (lastFullscreen_ != lastWindow_ && CoversMonitor(lastFullscreen_)) add(lastFullscreen_);
+  return out;
 }
 
 std::wstring ForegroundTracker::Current() {

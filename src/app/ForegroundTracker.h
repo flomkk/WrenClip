@@ -6,6 +6,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace wrenclip {
 
@@ -34,6 +35,10 @@ class ForegroundTracker {
   // Program name without ".exe" (e.g. "Cyberpunk2077"); empty if none is known yet.
   std::wstring Current();
 
+  // For the game detection, most likely first: the window in front, then the last one that filled a monitor and still does
+  // (Discord on the second monitor does not take the game away). monitor: only programs on it, nullptr = all.
+  std::vector<std::wstring> Seen(HMONITOR monitor);
+
  private:
   static void CALLBACK OnForegroundChanged(HWINEVENTHOOK hook, DWORD event, HWND hwnd,
                                            LONG idObject, LONG idChild, DWORD thread, DWORD time);
@@ -41,6 +46,8 @@ class ForegroundTracker {
 
   HWINEVENTHOOK hook_ = nullptr;
   std::wstring last_;
+  HWND lastWindow_ = nullptr;
+  HWND lastFullscreen_ = nullptr;
   std::function<void()> listener_;
 };
 

@@ -1,0 +1,279 @@
+# WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+#
+# The game list of WrenClip, maintained by hand. How to add a game: docs/GAMES.md
+#
+#   key | name | program files, separated by commas | Steam numbers (optional)
+#
+# "folder/game.exe" only counts if the folder is somewhere in the path (for file names that several games use).
+# Key "-" = never a game. Increase the version with every change, otherwise nobody receives it.
+version 1
+
+# --- Shooters
+gta5 | Grand Theft Auto V | GTA5.exe, GTA5_Enhanced.exe, PlayGTAV.exe | 271590, 3240220
+fivem | FiveM | FiveM.exe, FiveM_GTAProcess.exe, FiveM_GameProcess.exe |
+ragemp | RAGE Multiplayer | ragemp_v.exe, ragemp_game_ui.exe |
+altv | alt:V | altv.exe |
+call-of-duty | Call of Duty | cod.exe, cod22-cod.exe, cod23-cod.exe, cod24-cod.exe, cod25-cod.exe | 1938090
+cod-modern-warfare-2019 | Call of Duty: Modern Warfare (2019) | ModernWarfare.exe |
+cod-cold-war | Call of Duty: Black Ops Cold War | BlackOpsColdWar.exe | 1985810
+cod-vanguard | Call of Duty: Vanguard | Call of Duty Vanguard/Vanguard.exe | 1985820
+cod-black-ops-4 | Call of Duty: Black Ops 4 | BlackOps4.exe |
+cod-black-ops-3 | Call of Duty: Black Ops III | BlackOps3.exe | 311210
+cod-black-ops-2 | Call of Duty: Black Ops II | t6mp.exe, t6zm.exe, t6sp.exe | 202970
+cod-black-ops | Call of Duty: Black Ops | BlackOps.exe, BlackOpsMP.exe | 42700
+cod-mw2-2009 | Call of Duty: Modern Warfare 2 (2009) | iw4mp.exe, iw4sp.exe | 10180
+cod-mw3-2011 | Call of Duty: Modern Warfare 3 (2011) | iw5mp.exe, iw5sp.exe | 42680
+cod4 | Call of Duty 4: Modern Warfare | iw3mp.exe, iw3sp.exe | 7940
+cs2 | Counter-Strike 2 | cs2.exe | 730
+csgo | Counter-Strike: Global Offensive | csgo.exe |
+valorant | VALORANT | VALORANT-Win64-Shipping.exe |
+apex-legends | Apex Legends | r5apex.exe, r5apex_dx12.exe | 1172470
+fortnite | Fortnite | FortniteClient-Win64-Shipping.exe, FortniteClient-Win64-Shipping_EAC_EOS.exe |
+overwatch-2 | Overwatch 2 | Overwatch.exe | 2357570
+rainbow-six-siege | Rainbow Six Siege | RainbowSix.exe, RainbowSix_Vulkan.exe, RainbowSix_DX11.exe | 359550
+pubg | PUBG: Battlegrounds | TslGame.exe | 578080
+escape-from-tarkov | Escape from Tarkov | EscapeFromTarkov.exe |
+battlefield-6 | Battlefield 6 | bf6.exe | 2807960
+battlefield-2042 | Battlefield 2042 | BF2042.exe | 1517290
+battlefield-5 | Battlefield V | bfv.exe | 1238810
+battlefield-1 | Battlefield 1 | bf1.exe | 1238840
+battlefield-4 | Battlefield 4 | bf4.exe | 1238860
+battlefield-3 | Battlefield 3 | bf3.exe | 1238820
+the-finals | THE FINALS | THE FINALS/Discovery.exe | 2073850
+arc-raiders | ARC Raiders | PioneerGame.exe | 1808500
+marvel-rivals | Marvel Rivals | Marvel-Win64-Shipping.exe | 2767030
+splitgate-2 | Splitgate 2 | | 2918300
+delta-force | Delta Force | DeltaForceClient-Win64-Shipping.exe | 2507950
+halo-infinite | Halo Infinite | HaloInfinite.exe | 1240440
+halo-mcc | Halo: The Master Chief Collection | MCC-Win64-Shipping.exe | 976730
+destiny-2 | Destiny 2 | destiny2.exe | 1085660
+warframe | Warframe | Warframe.x64.exe | 230410
+team-fortress-2 | Team Fortress 2 | tf_win64.exe, Team Fortress 2/hl2.exe | 440
+left-4-dead-2 | Left 4 Dead 2 | left4dead2.exe | 550
+garrys-mod | Garry's Mod | gmod.exe, GarrysMod/hl2.exe | 4000
+half-life-2 | Half-Life 2 | Half-Life 2/hl2.exe | 220
+portal-2 | Portal 2 | portal2.exe | 620
+hell-let-loose | Hell Let Loose | HLL-Win64-Shipping.exe | 686810
+squad | Squad | SquadGame.exe | 393380
+insurgency-sandstorm | Insurgency: Sandstorm | InsurgencyClient-Win64-Shipping.exe | 581320
+ready-or-not | Ready or Not | ReadyOrNot-Win64-Shipping.exe, ReadyOrNotSteam-Win64-Shipping.exe | 1144200
+hunt-showdown | Hunt: Showdown 1896 | HuntGame.exe | 594650
+helldivers-2 | HELLDIVERS 2 | helldivers2.exe | 553850
+payday-2 | PAYDAY 2 | payday2_win32_release.exe | 218620
+payday-3 | PAYDAY 3 | PAYDAY3Client-Win64-Shipping.exe | 1272080
+paladins | Paladins | Paladins.exe | 444090
+splitgate | Splitgate | PortalWars-Win64-Shipping.exe | 677620
+doom-2016 | DOOM (2016) | DOOMx64.exe, DOOMx64vk.exe | 379720
+doom-eternal | DOOM Eternal | DOOMEternalx64vk.exe | 782330
+doom-dark-ages | DOOM: The Dark Ages | DOOMTheDarkAges.exe | 3017860
+titanfall-2 | Titanfall 2 | Titanfall2.exe | 1237970
+borderlands-2 | Borderlands 2 | Borderlands2.exe | 49520
+borderlands-3 | Borderlands 3 | Borderlands3.exe | 397540
+borderlands-4 | Borderlands 4 | Borderlands4.exe | 1285190
+far-cry-5 | Far Cry 5 | FarCry5.exe | 552520
+far-cry-6 | Far Cry 6 | FarCry6.exe | 2369390
+arma-3 | Arma 3 | arma3.exe, arma3_x64.exe | 107410
+arma-reforger | Arma Reforger | ArmaReforgerSteam.exe | 1874880
+dayz | DayZ | DayZ_x64.exe | 221100
+xdefiant | XDefiant | XDefiant.exe |
+krunker | Krunker | Krunker.exe, Official Krunker.io Client.exe | 1408720
+war-thunder | War Thunder | aces.exe | 236390
+world-of-tanks | World of Tanks | WorldOfTanks.exe | 1407200
+world-of-warships | World of Warships | WorldOfWarships64.exe | 552990
+
+# --- Survival, sandbox, co-op
+minecraft | Minecraft | Minecraft.Windows.exe, .minecraft/javaw.exe, Microsoft.4297127D64EC6_8wekyb3d8bbwe/javaw.exe, .lunarclient/javaw.exe, PrismLauncher/javaw.exe, curseforge/javaw.exe, ModrinthApp/javaw.exe |
+roblox | Roblox | RobloxPlayerBeta.exe, Windows10Universal.exe |
+rust | Rust | RustClient.exe | 252490
+ark-survival-evolved | ARK: Survival Evolved | ARK/ShooterGame.exe | 346110
+ark-survival-ascended | ARK: Survival Ascended | ArkAscended.exe | 2399830
+palworld | Palworld | Palworld-Win64-Shipping.exe | 1623730
+valheim | Valheim | valheim.exe | 892970
+terraria | Terraria | Terraria.exe | 105600
+subnautica | Subnautica | Subnautica.exe | 264710
+subnautica-below-zero | Subnautica: Below Zero | SubnauticaZero.exe | 848450
+satisfactory | Satisfactory | FactoryGameSteam-Win64-Shipping.exe, FactoryGameEGS-Win64-Shipping.exe | 526870
+factorio | Factorio | factorio.exe | 427520
+no-mans-sky | No Man's Sky | NMS.exe | 275850
+the-forest | The Forest | TheForest.exe | 242760
+sons-of-the-forest | Sons Of The Forest | SonsOfTheForest.exe | 1326470
+raft | Raft | Raft.exe | 648800
+stardew-valley | Stardew Valley | Stardew Valley.exe, StardewModdingAPI.exe | 413150
+7-days-to-die | 7 Days to Die | 7DaysToDie.exe, 7DaysToDie_EAC.exe | 251570
+project-zomboid | Project Zomboid | ProjectZomboid64.exe | 108600
+grounded | Grounded | Maine-Win64-Shipping.exe | 962130
+enshrouded | Enshrouded | enshrouded.exe | 1203620
+once-human | Once Human | ONCE_HUMAN.exe | 2139460
+sea-of-thieves | Sea of Thieves | SoTGame.exe | 1172620
+lethal-company | Lethal Company | Lethal Company.exe | 1966720
+repo | R.E.P.O. | REPO.exe | 3241660
+peak | PEAK | PEAK.exe | 3527290
+content-warning | Content Warning | Content Warning.exe | 2881650
+phasmophobia | Phasmophobia | Phasmophobia.exe | 739630
+dead-by-daylight | Dead by Daylight | DeadByDaylight-Win64-Shipping.exe, DeadByDaylight-EGS-Shipping.exe | 381210
+among-us | Among Us | Among Us.exe | 945360
+fall-guys | Fall Guys | FallGuys_client_game.exe | 1097150
+deep-rock-galactic | Deep Rock Galactic | FSD-Win64-Shipping.exe | 548430
+schedule-1 | Schedule I | Schedule I.exe | 3164500
+gang-beasts | Gang Beasts | Gang Beasts.exe | 285900
+human-fall-flat | Human Fall Flat | Human Fall Flat/Human.exe | 477160
+it-takes-two | It Takes Two | ItTakesTwo.exe | 1426210
+split-fiction | Split Fiction | SplitFiction.exe | 2001120
+
+# --- MOBA, strategy, MMO
+league-of-legends | League of Legends | League of Legends.exe |
+dota-2 | Dota 2 | dota2.exe | 570
+deadlock | Deadlock | deadlock.exe, project8.exe | 1422450
+smite-2 | SMITE 2 | Hemingway-Win64-Shipping.exe | 2437170
+smite | SMITE | Smite.exe | 386360
+heroes-of-the-storm | Heroes of the Storm | HeroesOfTheStorm_x64.exe |
+starcraft-2 | StarCraft II | SC2_x64.exe |
+hearthstone | Hearthstone | Hearthstone.exe |
+diablo-4 | Diablo IV | Diablo IV.exe | 2344520
+diablo-3 | Diablo III | Diablo III64.exe |
+diablo-2-resurrected | Diablo II: Resurrected | D2R.exe |
+world-of-warcraft | World of Warcraft | Wow.exe, WowClassic.exe |
+path-of-exile | Path of Exile | PathOfExileSteam.exe, PathOfExile_x64Steam.exe | 238960
+path-of-exile-2 | Path of Exile 2 | Path of Exile 2/PathOfExile.exe | 2694490
+lost-ark | Lost Ark | LOSTARK.exe | 1599340
+new-world | New World | NewWorld.exe | 1063730
+final-fantasy-14 | FINAL FANTASY XIV | ffxiv_dx11.exe | 39210
+guild-wars-2 | Guild Wars 2 | Gw2-64.exe | 1284210
+elder-scrolls-online | The Elder Scrolls Online | eso64.exe | 306130
+black-desert | Black Desert | BlackDesert64.exe | 582660
+runescape-osrs | Old School RuneScape | osclient.exe | 1343370
+albion-online | Albion Online | Albion-Online.exe | 761890
+throne-and-liberty | THRONE AND LIBERTY | | 2429640
+age-of-empires-2 | Age of Empires II: Definitive Edition | AoE2DE_s.exe | 813780
+age-of-empires-4 | Age of Empires IV | RelicCardinal.exe | 1466860
+civilization-6 | Sid Meier's Civilization VI | CivilizationVI.exe, CivilizationVI_DX12.exe | 289070
+civilization-7 | Sid Meier's Civilization VII | | 1295660
+hearts-of-iron-4 | Hearts of Iron IV | hoi4.exe | 394360
+europa-universalis-4 | Europa Universalis IV | eu4.exe | 236850
+crusader-kings-3 | Crusader Kings III | ck3.exe | 1158310
+stellaris | Stellaris | stellaris.exe | 281990
+total-war-warhammer-3 | Total War: WARHAMMER III | Warhammer3.exe | 1142710
+cities-skylines | Cities: Skylines | Cities.exe | 255710
+cities-skylines-2 | Cities: Skylines II | Cities2.exe | 949230
+anno-1800 | Anno 1800 | Anno1800.exe | 916440
+rimworld | RimWorld | RimWorldWin64.exe | 294100
+the-sims-4 | The Sims 4 | TS4_x64.exe, TS4_DX9_x64.exe | 1222670
+eve-online | EVE Online | exefile.exe | 8500
+
+# --- Sports and racing
+rocket-league | Rocket League | RocketLeague.exe | 252950
+ea-fc-24 | EA SPORTS FC 24 | FC24.exe | 2195250
+ea-fc-25 | EA SPORTS FC 25 | FC25.exe | 2669320
+ea-fc-26 | EA SPORTS FC 26 | FC26.exe | 3405690
+fifa-23 | FIFA 23 | FIFA23.exe | 1811260
+fifa-22 | FIFA 22 | FIFA22.exe | 1506830
+nba-2k24 | NBA 2K24 | NBA2K24.exe | 2338770
+nba-2k25 | NBA 2K25 | NBA2K25.exe | 2878980
+f1-23 | F1 23 | F1_23.exe | 2108330
+f1-24 | F1 24 | F1_24.exe | 2488620
+f1-25 | F1 25 | F1_25.exe | 3059520
+forza-horizon-4 | Forza Horizon 4 | ForzaHorizon4.exe | 1293830
+forza-horizon-5 | Forza Horizon 5 | ForzaHorizon5.exe | 1551360
+assetto-corsa | Assetto Corsa | acs.exe | 244210
+assetto-corsa-competizione | Assetto Corsa Competizione | AC2-Win64-Shipping.exe | 805550
+beamng-drive | BeamNG.drive | BeamNG.drive.x64.exe | 284160
+iracing | iRacing | iRacingSim64DX11.exe | 266410
+trackmania | Trackmania | Trackmania.exe | 2225070
+the-crew-motorfest | The Crew Motorfest | TheCrewMotorfest.exe | 2698940
+need-for-speed-heat | Need for Speed Heat | NeedForSpeedHeat.exe | 1222680
+need-for-speed-unbound | Need for Speed Unbound | NeedForSpeedUnbound.exe | 1846380
+euro-truck-simulator-2 | Euro Truck Simulator 2 | eurotrucks2.exe | 227300
+american-truck-simulator | American Truck Simulator | amtrucks.exe | 270880
+farming-simulator-22 | Farming Simulator 22 | FarmingSimulator2022Game.exe | 1248130
+farming-simulator-25 | Farming Simulator 25 | FarmingSimulator2025Game.exe | 2300320
+skate | skate. | Skate.exe | 3354750
+street-fighter-6 | Street Fighter 6 | StreetFighter6.exe | 1364780
+tekken-8 | TEKKEN 8 | Polaris-Win64-Shipping.exe | 1778820
+mortal-kombat-11 | Mortal Kombat 11 | MK11.exe | 976310
+brawlhalla | Brawlhalla | Brawlhalla.exe | 291550
+
+# --- Story and role-playing
+red-dead-redemption-2 | Red Dead Redemption 2 | RDR2.exe | 1174180
+red-dead-redemption | Red Dead Redemption | | 2668510
+redm | RedM | RedM.exe, RedM_GTAProcess.exe, RedM_GameProcess.exe |
+gta4 | Grand Theft Auto IV | GTAIV.exe | 12210
+gta-san-andreas | Grand Theft Auto: San Andreas | gta_sa.exe, gta-sa.exe | 12120
+cyberpunk-2077 | Cyberpunk 2077 | Cyberpunk2077.exe | 1091500
+the-witcher-3 | The Witcher 3: Wild Hunt | witcher3.exe | 292030
+elden-ring | ELDEN RING | eldenring.exe | 1245620
+elden-ring-nightreign | ELDEN RING NIGHTREIGN | nightreign.exe | 2622380
+dark-souls-3 | DARK SOULS III | DarkSoulsIII.exe | 374320
+dark-souls-remastered | DARK SOULS: REMASTERED | DarkSoulsRemastered.exe | 570940
+sekiro | Sekiro: Shadows Die Twice | sekiro.exe | 814380
+baldurs-gate-3 | Baldur's Gate 3 | bg3.exe, bg3_dx11.exe | 1086940
+starfield | Starfield | Starfield.exe | 1716740
+skyrim-special-edition | The Elder Scrolls V: Skyrim Special Edition | SkyrimSE.exe | 489830
+oblivion-remastered | The Elder Scrolls IV: Oblivion Remastered | OblivionRemastered-Win64-Shipping.exe | 2623190
+fallout-4 | Fallout 4 | Fallout4.exe | 377160
+fallout-76 | Fallout 76 | Fallout76.exe | 1151340
+fallout-new-vegas | Fallout: New Vegas | FalloutNV.exe | 22380
+hogwarts-legacy | Hogwarts Legacy | HogwartsLegacy.exe | 990080
+black-myth-wukong | Black Myth: Wukong | b1-Win64-Shipping.exe | 2358720
+monster-hunter-world | Monster Hunter: World | MonsterHunterWorld.exe | 582010
+monster-hunter-rise | Monster Hunter Rise | MonsterHunterRise.exe | 1446780
+monster-hunter-wilds | Monster Hunter Wilds | MonsterHunterWilds.exe | 2246340
+clair-obscur | Clair Obscur: Expedition 33 | SandFall-Win64-Shipping.exe | 1903340
+kingdom-come-2 | Kingdom Come: Deliverance II | | 1771300
+god-of-war | God of War | GoW.exe | 1593500
+god-of-war-ragnarok | God of War Ragnarök | GoWR.exe | 2322010
+marvels-spider-man | Marvel's Spider-Man Remastered | Spider-Man.exe | 1817070
+marvels-spider-man-2 | Marvel's Spider-Man 2 | Spider-Man2.exe | 2651280
+the-last-of-us-1 | The Last of Us Part I | tlou-i.exe | 1888930
+the-last-of-us-2 | The Last of Us Part II Remastered | tlou-ii.exe | 2531310
+horizon-zero-dawn | Horizon Zero Dawn | HorizonZeroDawn.exe | 1151640
+ghost-of-tsushima | Ghost of Tsushima | GhostOfTsushima.exe | 2215430
+death-stranding | DEATH STRANDING | | 1850570
+resident-evil-2 | Resident Evil 2 | re2.exe | 883710
+resident-evil-4 | Resident Evil 4 | re4.exe | 2050650
+resident-evil-village | Resident Evil Village | re8.exe | 1196590
+assassins-creed-valhalla | Assassin's Creed Valhalla | ACValhalla.exe | 2208920
+assassins-creed-odyssey | Assassin's Creed Odyssey | ACOdyssey.exe | 812140
+assassins-creed-shadows | Assassin's Creed Shadows | ACShadows.exe | 3159330
+watch-dogs-2 | Watch_Dogs 2 | WatchDogs2.exe | 447040
+genshin-impact | Genshin Impact | GenshinImpact.exe, YuanShen.exe |
+honkai-star-rail | Honkai: Star Rail | StarRail.exe |
+zenless-zone-zero | Zenless Zone Zero | ZenlessZoneZero.exe |
+wuthering-waves | Wuthering Waves | Wuthering Waves Game/Client-Win64-Shipping.exe | 3513350
+hollow-knight | Hollow Knight | hollow_knight.exe | 367520
+hollow-knight-silksong | Hollow Knight: Silksong | Hollow Knight Silksong.exe | 1030300
+hades | Hades | Hades.exe | 1145360
+hades-2 | Hades II | Hades2.exe | 1145350
+cuphead | Cuphead | Cuphead.exe | 268910
+undertale | Undertale | UNDERTALE.exe | 391540
+geometry-dash | Geometry Dash | GeometryDash.exe | 322170
+osu | osu! | osu!.exe |
+vampire-survivors | Vampire Survivors | VampireSurvivors.exe | 1794680
+balatro | Balatro | Balatro.exe | 2379780
+binding-of-isaac | The Binding of Isaac: Rebirth | isaac-ng.exe | 250900
+slay-the-spire | Slay the Spire | SlayTheSpire.exe | 646570
+
+# --- Virtual reality and simulation
+vrchat | VRChat | VRChat.exe | 438100
+beat-saber | Beat Saber | Beat Saber.exe | 620980
+flight-simulator-2020 | Microsoft Flight Simulator | FlightSimulator.exe | 1250410
+flight-simulator-2024 | Microsoft Flight Simulator 2024 | FlightSimulator2024.exe | 2537590
+dcs-world | DCS World | DCS.exe | 223750
+kerbal-space-program | Kerbal Space Program | KSP_x64.exe | 220200
+powerwash-simulator | PowerWash Simulator | PowerWashSimulator.exe | 1290000
+
+# --- Never a game: launchers, browsers, players, tools
+- | Steam | steam.exe, steamwebhelper.exe, GameOverlayUI.exe |
+- | Steamworks Common Redistributables | | 228980
+- | SteamVR | vrserver.exe, vrmonitor.exe, vrcompositor.exe | 250820
+- | Wallpaper Engine | wallpaper32.exe, wallpaper64.exe | 431960
+- | Soundpad | Soundpad.exe | 629520
+- | Lossless Scaling | LosslessScaling.exe | 993090
+- | Game launchers | EpicGamesLauncher.exe, EpicWebHelper.exe, Battle.net.exe, GalaxyClient.exe, EADesktop.exe, EALauncher.exe, Origin.exe, UbisoftConnect.exe, upc.exe, RiotClientServices.exe, RiotClientUx.exe, Riot Client.exe, LeagueClientUx.exe, LeagueClient.exe, RockstarService.exe, LauncherPatcher.exe, SocialClubHelper.exe, XboxPcApp.exe, XboxPcAppFT.exe, MinecraftLauncher.exe, Minecraft.exe, itch.exe, Playnite.DesktopApp.exe, Playnite.FullscreenApp.exe, bootstrapper.exe, BsgLauncher.exe, Overwolf.exe, CurseForge.exe |
+- | Browsers | chrome.exe, firefox.exe, msedge.exe, opera.exe, opera_gx.exe, brave.exe, vivaldi.exe, zen.exe, arc.exe, chromium.exe, librewolf.exe, waterfox.exe, thorium.exe, iexplore.exe, msedgewebview2.exe |
+- | Players | vlc.exe, mpc-hc64.exe, mpc-hc.exe, mpc-be64.exe, mpv.exe, PotPlayerMini64.exe, wmplayer.exe, Microsoft.Media.Player.exe, Video.UI.exe, Netflix.exe, PrimeVideo.exe, DisneyPlus.exe, Spotify.exe, kodi.exe, Plex.exe, Plex HTPC.exe, Stremio.exe, Photos.exe, PhotosApp.exe, TIDAL.exe |
+- | Chat | Discord.exe, DiscordCanary.exe, DiscordPTB.exe, Vesktop.exe, ts3client_win64.exe, TeamSpeak.exe, Teams.exe, ms-teams.exe, Zoom.exe, Skype.exe, slack.exe, WhatsApp.exe, Telegram.exe, Signal.exe, Guilded.exe |
+- | Recorders | obs64.exe, obs32.exe, Streamlabs OBS.exe, Streamlabs Desktop.exe, Medal.exe, MedalEncoder.exe, Outplayed.exe, ShareX.exe, bdcam.exe, Action.exe, XSplit.Core.exe, Voicemod.exe, NVIDIA App.exe, NVIDIA Overlay.exe, NVIDIA Share.exe, NVIDIA GeForce Experience.exe, RadeonSoftware.exe, GameBar.exe, GameBarFTServer.exe |
+- | Remote control | mstsc.exe, vmconnect.exe, TeamViewer.exe, AnyDesk.exe, parsecd.exe, Moonlight.exe, RustDesk.exe, vmware.exe, vmplayer.exe, VirtualBoxVM.exe |
+- | Creative and office | Photoshop.exe, Adobe Premiere Pro.exe, AfterFX.exe, Lightroom.exe, Illustrator.exe, Resolve.exe, blender.exe, UnrealEditor.exe, Unity.exe, godot.exe, devenv.exe, rider64.exe, idea64.exe, pycharm64.exe, Code.exe, Cursor.exe, WINWORD.exe, EXCEL.exe, POWERPNT.exe, OUTLOOK.exe, ONENOTE.exe, Acrobat.exe, AcroRd32.exe, notepad.exe, notepad++.exe, Notion.exe, claude.exe, ChatGPT.exe, Figma.exe |
+- | Windows | explorer.exe, SearchHost.exe, SearchUI.exe, StartMenuExperienceHost.exe, ShellExperienceHost.exe, LockApp.exe, LogonUI.exe, TextInputHost.exe, ApplicationFrameHost.exe, SystemSettings.exe, Taskmgr.exe, mmc.exe, cmd.exe, powershell.exe, pwsh.exe, conhost.exe, WindowsTerminal.exe, dwm.exe, rundll32.exe, SnippingTool.exe, ScreenClippingHost.exe, WinStore.App.exe, regedit.exe, msiexec.exe |
+- | Controllers and tuning | DS4Windows.exe, reWASD.exe, JoyToKey.exe, MSIAfterburner.exe, RTSS.exe, HWiNFO64.exe, iCUE.exe, lghub.exe, Razer Synapse 3.exe, RazerAppEngine.exe, SteelSeriesGG.exe, SignalRgb.exe |

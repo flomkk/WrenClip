@@ -1838,7 +1838,11 @@ public partial class MainWindow
             done = true;
             if (!gif) InheritTags(source, target);  // the new clip gets the tags of the original
             if (!gif && !project.Output.AudioOnly && suggested) InheritName(row, target);
-            if (!gif && !project.Output.AudioOnly) Library.MarkEdited(target);
+            if (!gif && !project.Output.AudioOnly)
+            {
+                Library.InheritGame(source, target);
+                Library.MarkEdited(target);
+            }
             DraftExported(draftKey, state, startedAt);
             if (result["warnings"] is JsonArray warnings)
                 foreach (var warning in (result["warningsLog"] as JsonArray ?? warnings)) DebugLog.Write("WARN", "Export: " + warning);  // e.g. segment shortened because it lay past the end of the file

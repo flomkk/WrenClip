@@ -176,6 +176,7 @@ public partial class MainWindow
         {
             item.Visibility = !many || item.Uid.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (item is MenuItem { Uid: "pick" } pick) pick.Header = _picked.Contains(row) ? L.T("Abwählen") : L.T("Auswählen");
+            if (item is MenuItem { Uid: "game" } game) game.Header = many || row.Game == null ? L.T("Spiel zuordnen …") : L.T("Spiel ändern …");
             if (item is MenuItem { Uid: "delete" } delete) delete.Header = many ? L.F("{0} löschen", PickedCount(rows)) : L.T("Löschen (Papierkorb)");
         }
     }

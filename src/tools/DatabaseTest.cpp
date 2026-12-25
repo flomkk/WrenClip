@@ -301,12 +301,14 @@ int RunDatabaseSelfTest() {
 
   run("version 1 (0.6.0) is upgraded", [&](const Places& p) {
     withBackup(p);
+    db::Database(p.database).Exec("DROP TABLE games; DROP TABLE game_programs; DROP INDEX content_game; ALTER TABLE contents DROP COLUMN game_id; ALTER TABLE contents DROP COLUMN game_program; ALTER TABLE contents DROP COLUMN game_fixed");
     db::Database(p.database).Exec("ALTER TABLE contents DROP COLUMN edited_at");
     db::Database(p.database).Exec("PRAGMA user_version = 1");
     SetTitle(p, "Aktuell");
     Ready(p);
     Check(Count(p, "PRAGMA user_version") == datastore::kVersion, "version");
     Check(Count(p, "SELECT count(*) FROM contents WHERE edited_at IS NULL") == Count(p, "SELECT count(*) FROM contents"), "new column empty");
+    Check(Count(p, "SELECT count(*) FROM contents WHERE game_id IS NULL") == Count(p, "SELECT count(*) FROM contents") && Count(p, "SELECT count(*) FROM games") == 0, "games prepared");
     Check(Titled(p, "Aktuell") == 1, "names stay");
   });
 

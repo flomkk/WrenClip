@@ -34,8 +34,11 @@ internal sealed class ClipLibrary
         public string? Title;
         public bool Favorite;
         public long? Edited;  // last exported from the editor, Unix milliseconds
+        public string? Game;  // key in the table games, null = never looked, "" = no game
+        public string? Program;  // program file it was recognized by, "" = unknown
+        public bool GameFixed;   // chosen by the user, never recognized again
         public HashSet<string> Tags = [];
-        public bool HasNotes => Title != null || Favorite || Edited != null || Tags.Count > 0;
+        public bool HasNotes => Title != null || Favorite || Edited != null || GameFixed || Tags.Count > 0;
     }
 
     private const long TwoSeconds = 20_000_000;  // on FAT drives the time is no more precise
@@ -131,6 +134,52 @@ internal sealed class ClipLibrary
     /// <summary>The clip comes from the editor: scissors badge in the gallery.</summary>
     public void MarkEdited(string path) => Change(path, c => c.Edited = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Store);
 
+    /// <summary>A clip exported from another one shows the same game.</summary>
+    public void InheritGame(string from, string to)
+    {
+        if (Get(from) is { Game: not null } source) Change(to, c => TakeGame(c, source), Store);
+    }
+
+    private static void TakeGame(Clip clip, Clip from) => (clip.Game, clip.Program, clip.GameFixed) = (from.Game, from.Program, from.GameFixed);
+
+    /// <summary>
+    /// The user's choice; game null = no game. program: applies from now on to everything recorded with this program file,
+    /// also to the clips already there, except for those the user has chosen a game for.
+    /// </summary>
+    public void SetGame(IReadOnlyList<string> paths, GameInfo? game, string? program)
+    {
+        lock (_gate)
+        {
+            var chosen = paths.Select(p => Ensure(p)).OfType<Clip>().ToList();
+            string rule = program == null ? "" : RuleKey(program);
+            var others = program == null ? [] : _clips.Values.Where(c => !c.GameFixed && c.Program is { Length: > 0 } own && RuleKey(own) == rule).Except(chosen).ToList();
+            foreach (var clip in chosen) clip.GameFixed = true;
+            foreach (var clip in chosen.Concat(others)) clip.Game = game?.Key ?? "";
+            Save(() =>
+            {
+                if (game != null) Db.Exec("INSERT OR IGNORE INTO games(game_id, name, first_seen) VALUES(?, ?, ?)", game.Key, game.Name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                if (program != null) Db.Exec("INSERT OR REPLACE INTO game_programs(program, game_id) VALUES(?, ?)", rule, game?.Key ?? "");
+                foreach (var clip in chosen.Concat(others)) Db.Exec("UPDATE contents SET game_id = ?, game_fixed = ? WHERE local_content_id = ?", clip.Game, clip.GameFixed, clip.Id);
+            });
+        }
+    }
+
+    /// <summary>"folder/game.exe", exactly as RuleKey in src/app/Games.cpp.</summary>
+    private static string RuleKey(string program) =>
+        (Path.GetFileName(Path.GetDirectoryName(program) ?? "") + "/" + Path.GetFileName(program)).ToLowerInvariant();
+
+    /// <summary>Reads again if the recorder has changed something. true: it was read again.</summary>
+    public bool Refresh()
+    {
+        lock (_gate)
+        {
+            long before = _version;
+            try { ReloadIfChanged(); }
+            catch (DbException ex) { DebugLog.Write("WARN", "Clip data not readable: " + ex.Message); }
+            return _version != before;
+        }
+    }
+
     /// <summary>The file was deleted. If it is in the Recycle Bin, everything stays remembered for restoring.</summary>
     public void Deleted(string path, long size, long modified, bool recoverable)
     {
@@ -149,13 +198,16 @@ internal sealed class ClipLibrary
 
     private static void Remember(Clip clip)
     {
-        if (!clip.HasNotes && clip.Saved == null) return;
+        if (!clip.HasNotes && clip.Saved == null && clip.Game == null) return;
         var data = new JsonObject { ["created"] = clip.Created };
         if (clip.Title != null) data["title"] = clip.Title;
         if (clip.Favorite) data["favorite"] = true;
         if (clip.Tags.Count > 0) data["tags"] = new JsonArray(clip.Tags.Select(t => (JsonNode)t!).ToArray());
         if (clip.Saved is { } saved) data["saved"] = saved;
         if (clip.Edited is { } edited) data["edited"] = edited;
+        if (clip.Game != null) data["game"] = clip.Game;
+        if (clip.Program is { Length: > 0 }) data["program"] = clip.Program;
+        if (clip.GameFixed) data["gameFixed"] = true;
         Db.Exec("INSERT OR REPLACE INTO deleted_contents(local_content_id, deleted_at, file_name, size, modified, data) VALUES(?, ?, ?, ?, ?, ?)",
                 clip.Id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Path.GetFileName(clip.Path), clip.Size, clip.Modified, data.ToJsonString(Db.Relaxed));
     }
@@ -283,6 +335,9 @@ internal sealed class ClipLibrary
                 Title = ClipNames.Clean(data.Get("title", "")) is { Length: > 0 } title ? title : null,
                 Favorite = data.Get("favorite", false),
                 Edited = data.Get<long?>("edited", null),
+                Game = data.Get<string?>("game", null),
+                Program = data.Get<string?>("program", null),
+                GameFixed = data.Get("gameFixed", false),
                 Tags = (data["tags"] as JsonArray ?? []).Select(t => t?.ToString() ?? "").ToHashSet(),
             };
         }, Path.GetFileName(file.Path), file.Size, file.Modified - TwoSeconds, file.Modified + TwoSeconds);
@@ -305,13 +360,14 @@ internal sealed class ClipLibrary
 
     /// <summary>A copy takes over the details but does not count toward the storage limit.</summary>
     private Clip? Copied(ClipFile file) =>
-        Twins(file).FirstOrDefault() is { HasNotes: true } from ? Fill(New(file), from) : null;
+        Twins(file).FirstOrDefault() is { } from && (from.HasNotes || from.Game != null) ? Fill(New(file), from) : null;
 
     private static Clip Fill(Clip clip, Clip from)
     {
         clip.Title = from.Title;
         clip.Favorite = from.Favorite;
         clip.Edited = from.Edited;
+        TakeGame(clip, from);
         clip.Tags = [.. from.Tags];
         return clip;
     }
@@ -329,9 +385,12 @@ internal sealed class ClipLibrary
     /// <summary>Writes the whole entry including tags.</summary>
     private static void Store(Clip c)
     {
+        // The recorder may have recognized the game since the last read: do not overwrite that
+        if (!c.GameFixed)
+            Db.Query("SELECT game_id, game_program, game_fixed FROM contents WHERE local_content_id = ? AND game_id IS NOT NULL", r => (c.Game, c.Program, c.GameFixed) = (r.Text(0), r.Text(1), r.Int(2) != 0), c.Id);
         Db.Exec("DELETE FROM contents WHERE local_content_id = ?", c.Id);
-        Db.Exec("INSERT INTO contents(local_content_id, created_at, path, file_name, file_id, size, modified, saved, title, is_favorite, edited_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                c.Id, c.Created, c.Path, Path.GetFileName(c.Path), c.FileId, c.Size, c.Modified, c.Saved, c.Title, c.Favorite, c.Edited);
+        Db.Exec("INSERT INTO contents(local_content_id, created_at, path, file_name, file_id, size, modified, saved, title, is_favorite, edited_at, game_id, game_program, game_fixed) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                c.Id, c.Created, c.Path, Path.GetFileName(c.Path), c.FileId, c.Size, c.Modified, c.Saved, c.Title, c.Favorite, c.Edited, c.Game, c.Program, c.GameFixed);
         foreach (string tag in c.Tags) Db.Exec("INSERT OR IGNORE INTO content_tags(local_content_id, tag_id) VALUES(?, ?)", c.Id, tag);
     }
 
@@ -347,7 +406,7 @@ internal sealed class ClipLibrary
     {
         long version = Db.Version();
         var byKey = new Dictionary<string, Clip>();
-        Db.Query("SELECT local_content_id, path, file_id, size, modified, created_at, saved, title, is_favorite, edited_at FROM contents", r => byKey[r.Text(0)] = new Clip
+        Db.Query("SELECT local_content_id, path, file_id, size, modified, created_at, saved, title, is_favorite, edited_at, game_id, game_program, game_fixed FROM contents", r => byKey[r.Text(0)] = new Clip
         {
             Id = r.Text(0),
             Path = r.Text(1),
@@ -359,6 +418,9 @@ internal sealed class ClipLibrary
             Title = ClipNames.Clean(r.Text(7)) is { Length: > 0 } title ? title : null,
             Favorite = r.Int(8) != 0,
             Edited = r.Null(9) ? null : r.Int(9),
+            Game = r.Null(10) ? null : r.Text(10),
+            Program = r.Null(11) ? null : r.Text(11),
+            GameFixed = r.Int(12) != 0,
         });
         Db.Query("SELECT local_content_id, tag_id FROM content_tags", r =>
         {

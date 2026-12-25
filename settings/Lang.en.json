@@ -1570,5 +1570,19 @@
   "Läuft noch {0} Sekunden. Benutze WrenClip dabei so, dass das Problem auftritt.": "{0} seconds left. Meanwhile, use WrenClip in the way that causes the problem.",
   "Datei wird geschrieben …": "Writing the file …",
   "Leistung aufgezeichnet": "Performance recorded",
-  "Wieder in {0} s": "Again in {0} s"
+  "Wieder in {0} s": "Again in {0} s",
+  "Spiel suchen": "Search games",
+  "Spiele": "Games",
+  "Für dieses Programm immer so machen": "Always do this for this program",
+  "Kein Spiel": "No game",
+  "Alle Spiele": "All games",
+  "Nach Spiel filtern": "Filter by game",
+  "Spiel zuordnen …": "Assign game …",
+  "Spiel ändern …": "Change game …",
+  "Spiel zuordnen": "Assign game",
+  "Zu welchem Spiel gehört „{0}“?": "Which game does “{0}” belong to?",
+  "Zu welchem Spiel gehören diese {0} Videos?": "Which game do these {0} videos belong to?",
+  "Aufgenommen mit {0}.": "Recorded with {0}.",
+  "Das Spiel konnte nicht gespeichert werden: {0}": "The game could not be saved: {0}",
+  "Hier gibt es kein Video zu „{0}“.": "There is no video of “{0}” here."
 }

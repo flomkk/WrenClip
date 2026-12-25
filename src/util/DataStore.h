@@ -15,13 +15,14 @@
 //                     The value is always JSON.
 //   contents          one entry per clip: fixed key, file including file ID, custom name, favorite
 //   tags, content_tags
+//   games, game_programs   recognized games, and what the user decided for a program (docs\GAMES.md)
 //   edits             edit drafts by size and modification time of the file
 //   deleted_contents  what belongs to a clip in the Recycle Bin, in case it comes back
 //
 // Layout in docs\DATABASE.md. PRAGMA user_version states the version; extensions come as a further step in Upgrade().
 namespace wrenclip::datastore {
 
-inline constexpr int kVersion = 2;
+inline constexpr int kVersion = 3;
 
 struct Places {
   std::filesystem::path database;   // …\wrenclip.db

@@ -9,6 +9,7 @@
 
 #include "app/Theme.h"
 #include "app/App.h"
+#include "app/Games.h"
 #include "app/Updates.h"
 #include "config/Config.h"
 #include "encode/FFmpeg.h"
@@ -139,6 +140,10 @@ int RunCommand(const std::vector<std::wstring>& args) {
     const std::filesystem::path roaming = args[2];
     rc = datastore::Prepare({roaming / L"wrenclip.db", roaming, args[3], args[4]}, notes) == datastore::Result::Ok ? 0 : kDatabaseNotReady;
     for (const std::string& note : notes) PrintLine(note);
+  } else if (cmd == L"--test-games") {
+    rc = RunGamesSelfTest();
+  } else if (cmd == L"--identify" && args.size() >= 3) {
+    rc = RunIdentify(args[2]);
   } else if (cmd == L"--test-database") {
     rc = RunDatabaseSelfTest();
   } else if (cmd == L"--storage-preview" && args.size() >= 4) {

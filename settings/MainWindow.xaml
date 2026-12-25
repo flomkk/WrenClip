@@ -449,6 +449,19 @@
                                  Checked="OnGalleryFilterChanged"/>
                   </StackPanel>
                 </Border>
+                <!-- Filter by game (MainWindow.Games.cs), visible as soon as a clip has one -->
+                <ComboBox x:Name="GameBox" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,14,0" MaxWidth="280" MaxDropDownHeight="420" FontSize="14" Visibility="Collapsed"
+                          SelectionChanged="OnGameFilter" AutomationProperties.Name="{local:T 'Nach Spiel filtern'}">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel>
+                        <local:GameLogo DockPanel.Dock="Left" Size="20" Gap="8" Source="{Binding Game.Logo, FallbackValue={x:Null}}" Letters="{Binding Game.Name, FallbackValue={x:Null}}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="13" FontWeight="Normal" Opacity="0.75" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
                 <!-- Visible as soon as there are tags -->
                 <DockPanel x:Name="TagBar" Visibility="Collapsed" LastChildFill="False">
                   <DockPanel.Resources>
@@ -493,6 +506,7 @@
                           <Separator/>
                           <MenuItem Header="{local:T 'Favorit ein/aus'}" Tag="&#xE734;" Click="OnCardFavorite"/>
                           <MenuItem Header="{local:T 'Tags …'}" Tag="&#xE8EC;" Click="OnCardTags"/>
+                          <MenuItem Uid="game" Header="{Binding GameMenuText}" Tag="&#xE7FC;" Click="OnCardGame"/>
                           <MenuItem Header="{local:T 'Datei umbenennen …'}" Tag="&#xE8B7;" Click="OnCardRename"/>
                           <Separator/>
                           <MenuItem Header="{local:T 'Im Explorer zeigen'}" Tag="&#xE838;" Click="OnCardExplorer"/>
@@ -559,7 +573,7 @@
                                   <ColumnDefinition Width="*"/>
                                   <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Grid.Column="1" Text="{Binding FavoriteGlyph}" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"
                                            Margin="8,1,0,0" Foreground="{DynamicResource AccentBrush}"/>
                               </Grid>
@@ -572,8 +586,20 @@
                               <!-- Overwritten clips. Stays visible during the preview too, otherwise the mouse would never reach the scissors badge -->
                               <TextBlock Style="{StaticResource EditedMark}"/>
                               <DockPanel x:Name="FootText" Grid.Column="1" VerticalAlignment="Center">
-                                <local:TagLine Tags="{Binding Tags}"/>
-                                <TextBlock Text="{Binding FootText}" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
+                                <!-- When space gets tight, the name of the game is shortened, not time and size -->
+                                <Grid HorizontalAlignment="Left">
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                  </Grid.ColumnDefinitions>
+                                  <DockPanel x:Name="GameLine" Margin="0,0,11,0">
+                                    <local:GameLogo DockPanel.Dock="Left" Size="16" Gap="6" Source="{Binding Game.Logo, FallbackValue={x:Null}}"/>
+                                    <TextBlock Text="{Binding Game.Name, FallbackValue={x:Null}}" FontSize="13" Foreground="{StaticResource TextBrush}" Opacity="0.88" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                  </DockPanel>
+                                  <local:TagLine Grid.Column="1" Tags="{Binding Tags}" OnlyDots="{Binding HasGame}"/>
+                                  <TextBlock Grid.Column="2" Text="{Binding FootText}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                </Grid>
                               </DockPanel>
                               <!-- During the preview the seek bar is here -->
                               <Decorator x:Name="FootHost" Grid.Column="1"/>
@@ -587,6 +613,9 @@
                       </Grid>
                     </Border>
                     <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding HasGame}" Value="False">
+                        <Setter TargetName="GameLine" Property="Visibility" Value="Collapsed"/>
+                      </DataTrigger>
                       <!-- Selecting: the circle appears under the mouse and on every tile once something is selected. "Recording" makes room for it -->
                       <Trigger SourceName="Frame" Property="IsMouseOver" Value="True">
                         <Setter TargetName="PickDot" Property="Visibility" Value="Visible"/>
@@ -714,6 +743,7 @@
                 <Button.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="{Binding NameMenuText}" Tag="&#xE8AC;" Click="OnPlayerName"/>
+                    <MenuItem Header="{Binding GameMenuText}" Tag="&#xE7FC;" Click="OnPlayerGame"/>
                     <MenuItem Header="{local:T 'Datei umbenennen …'}" Tag="&#xE8B7;" Click="OnPlayerRename"/>
                     <MenuItem Header="{local:T 'Im Explorer zeigen'}" Tag="&#xE838;" Click="OnShowInExplorer"/>
                     <MenuItem Header="{local:T 'Mit Standard-Player öffnen'}" Tag="&#xE8A7;" Click="OnOpenExternal"/>

@@ -16,6 +16,7 @@
 
 #include "audio/WasapiSource.h"
 #include "app/ForegroundTracker.h"
+#include "app/Games.h"
 #include "app/Hotkeys.h"
 #include "app/Overlay.h"
 #include "app/Toast.h"
@@ -158,6 +159,7 @@ class App {
   void UpdateShutdownBlock();    // Windows should wait for running writes on shutdown
   void PostNotice(const YouTubeUploader::Notice& n);  // from any thread
   // values for file name/YouTube title ({source}, {programm}, {type}) of the currently active session
+  std::vector<std::wstring> SeenPrograms();  // what could be the game right now
   NameContext MakeNameContext(const std::wstring& type);
 
   // actions (hotkeys / tray menu)
@@ -229,6 +231,8 @@ class App {
   YouTubeUploader uploader_;
   StorageKeeper storage_{paths::DatabaseFile()};        // before post_: its thread uses it
   PostProcessor post_;
+  Games games_{paths::DatabaseFile()};
+  std::vector<std::wstring> recordingSeen_;  // at the start of the running recording
   std::thread screenshotThread_;
   bool screenshotBusy_ = false;  // UI thread only: further key presses do not pile up
   std::thread regionThread_;

@@ -92,7 +92,7 @@ std::vector<MonitorInfo> EnumerateMonitors() {
   return list;
 }
 
-std::wstring ExeNameOfWindow(HWND hwnd) {
+static std::wstring NtPathOfWindow(HWND hwnd) {
   DWORD pid = 0;
   GetWindowThreadProcessId(hwnd, &pid);
   if (pid == 0) return {};
@@ -111,7 +111,38 @@ std::wstring ExeNameOfWindow(HWND hwnd) {
   wchar_t buf[1024] = {};
   ProcessIdInformation info{reinterpret_cast<void*>(static_cast<ULONG_PTR>(pid)), 0, sizeof(buf), buf};
   if (query(kSystemProcessIdInformation, &info, sizeof(info), nullptr) < 0) return {};
-  return std::filesystem::path(std::wstring(buf, info.length / sizeof(wchar_t))).filename().wstring();
+  return std::wstring(buf, info.length / sizeof(wchar_t));
+}
+
+std::wstring ExeNameOfWindow(HWND hwnd) {
+  return std::filesystem::path(NtPathOfWindow(hwnd)).filename().wstring();
+}
+
+std::wstring ExePathOfWindow(HWND hwnd) {
+  const std::wstring path = NtPathOfWindow(hwnd);  // \Device\HarddiskVolume3\Games\game.exe
+  if (path.empty()) return {};
+  wchar_t drives[512];
+  const DWORD length = GetLogicalDriveStringsW(static_cast<DWORD>(std::size(drives)), drives);
+  if (length == 0 || length >= std::size(drives)) return {};
+  for (const wchar_t* drive = drives; *drive; drive += wcslen(drive) + 1) {
+    const wchar_t name[] = {drive[0], L':', 0};
+    wchar_t device[512];
+    if (!QueryDosDeviceW(name, device, static_cast<DWORD>(std::size(device)))) continue;
+    const std::wstring start = std::wstring(device) + L"\\";
+    if (_wcsnicmp(path.c_str(), start.c_str(), start.size()) == 0) return std::wstring(name) + path.substr(start.size() - 1);
+  }
+  return {};
+}
+
+bool CoversMonitor(HWND hwnd) {
+  if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+  if ((GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) return false;
+  DWORD cloaked = 0;
+  DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked));
+  MONITORINFO mi = {sizeof(mi)};
+  RECT rect = {};
+  return cloaked == 0 && GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi) && GetWindowRect(hwnd, &rect) &&
+         rect.left <= mi.rcMonitor.left && rect.top <= mi.rcMonitor.top && rect.right >= mi.rcMonitor.right && rect.bottom >= mi.rcMonitor.bottom;
 }
 
 std::wstring ProgramNameFromExe(const std::wstring& exe) {

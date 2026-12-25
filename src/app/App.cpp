@@ -268,6 +268,8 @@ bool App::Init() {
   storage_.Start([this] { return post_.BusyFiles(); },
                  [this](int count) { PostNotice({Tr(L"Speicherplatz begrenzt"), DescribeDeleted(count), false}); });
 
+  games_.Start();
+
   ApplyConfig();
   // on devices with Modern Standby WM_POWERBROADCAST only arrives after registering; duplicate messages do no harm
   powerNotify_ = RegisterSuspendResumeNotification(hwnd_, DEVICE_NOTIFY_WINDOW_HANDLE);
@@ -1176,6 +1178,7 @@ void App::StartRecording() {
     recorder_.Start(*session_, file);
     recordingName_ = name;
     recordingFile_ = file;
+    recordingSeen_ = SeenPrograms();
   } catch (const std::exception& e) {
     log::Error("Recording start: {}", e.what());
     Notify(Tr(L"Aufnahme nicht möglich"), Utf8ToWide(e.what()), true);
@@ -1212,6 +1215,12 @@ void App::StopRecording(const std::wstring& reason) {
     Notify(Tr(L"Aufnahme gespeichert"), text, !reason.empty(), ToastKind::Saved, {}, picture != nullptr);
     toast_.SetPicture(picture);
     const bool av1 = session_ && session_->Video().Choice().transcodeToAv1;
+    // started on the desktop and only then into the game: what is in front at the end counts too
+    std::vector<std::wstring> seen = std::move(recordingSeen_);
+    for (std::wstring& later : SeenPrograms())
+      if (std::find(seen.begin(), seen.end(), later) == seen.end()) seen.push_back(std::move(later));
+    recordingSeen_.clear();
+    games_.Submit(file, std::move(seen));
     post_.Submit(file, recordingName_, av1);
   } catch (const std::exception& e) {
     log::Error("Recording end: {}", e.what());
@@ -1264,6 +1273,7 @@ void App::Shutdown() {
     session_->Stop();
     session_.reset();
   }
+  games_.Stop();
   storage_.Stop();
   post_.Stop();      // aborts a running AV1 conversion (the original is kept), the rest on the next start
   uploader_.Stop();  // upload is resumed on the next start
@@ -1483,6 +1493,11 @@ void App::PostNotice(const YouTubeUploader::Notice& n) {
   PostMessageW(hwnd_, WM_NOTICE, 0, 0);
 }
 
+std::vector<std::wstring> App::SeenPrograms() {
+  if (session_ && session_->Target().window) return {ExePathOfWindow(session_->Target().window)};  // window capture: only this one counts
+  return foreground_.Seen(session_ ? session_->Target().monitor : nullptr);
+}
+
 NameContext App::MakeNameContext(const std::wstring& type) {
   NameContext name;
   name.type = type;
@@ -1566,7 +1581,7 @@ void App::SaveReplay() {
   // after the key press the clip still runs for up to one keyframe interval, plus the file's container overhead
   const uint64_t expected = clipBytes + clipBytes / 50 + (32ull << 20);
   // write in the background: hotkey/tray stay usable, the game notices nothing
-  clipThread_ = std::thread([this, expected, result = std::move(pending)]() mutable {
+  clipThread_ = std::thread([this, expected, seen = SeenPrograms(), result = std::move(pending)]() mutable {
     SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
     try {
       result.deleted = storage_.MakeRoom(expected).deleted;
@@ -1574,6 +1589,7 @@ void App::SaveReplay() {
       const auto after = storage_.ClipSaved(result.file);
       result.deleted += after.deleted;
       result.withinLimit = after.withinLimit;
+      games_.Submit(result.file, std::move(seen));
     } catch (const std::exception& e) {
       result.error = e.what();
       log::Error("Clip: {}", e.what());

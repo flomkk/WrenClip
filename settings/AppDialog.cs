@@ -15,6 +15,15 @@ internal interface IDialogHost
     Grid DialogHost { get; }
 }
 
+/// <summary>Own content of a dialog in which something is chosen (AppDialog.Pick).</summary>
+internal interface IDialogPanel
+{
+    FrameworkElement First { get; }  // gets the keyboard
+    bool IsReady { get; }            // otherwise the dialog cannot be confirmed yet
+    event Action? ReadyChanged;
+    event Action? Accepted;          // e.g. double click
+}
+
 internal enum DialogKind { None, Info, Question, Warning, Error }
 
 /// <summary>Answer to the question with three buttons.</summary>
@@ -53,6 +62,10 @@ internal static class AppDialog
     /// <summary>Yes/no prompt with its own wording and additional content (e.g. details about a security vulnerability).</summary>
     public static bool Ask(Window? owner, string title, string message, string confirmText, string? cancelText, UIElement? extra, string? detail = null, DialogKind kind = DialogKind.Question) =>
         Show(owner, title, message, detail, kind, confirmText, false, cancelText, null, out _, extra: extra);
+
+    /// <summary>Choosing something, see IDialogPanel.</summary>
+    public static bool Pick(Window? owner, string title, string message, string okText, IDialogPanel panel) =>
+        Show(owner, title, message, null, DialogKind.None, okText, false, L.T("Abbrechen"), null, out _, panel: panel);
 
     /// <summary>Three buttons: Cancel (also Esc), a discarding one (red only on hover) and the primary button.</summary>
     public static DialogChoice Choose(Window? owner, string title, string message, string primaryText, string otherText)
@@ -119,7 +132,7 @@ internal static class AppDialog
 
     private static Parts BuildCard(string title, string message, string? detail, DialogKind kind,
                                    string primaryText, bool dangerPrimary, string? cancelText, string? inputInitial,
-                                   string? placeholder, int maxLength, UIElement? extra = null, string? otherText = null)
+                                   string? placeholder, int maxLength, UIElement? extra = null, string? otherText = null, IDialogPanel? panel = null)
     {
         var texts = new StackPanel();
         texts.Children.Add(new TextBlock
@@ -154,6 +167,7 @@ internal static class AppDialog
             });
         var root = new StackPanel();
         root.Children.Add(texts);
+        if (panel != null) root.Children.Add((UIElement)panel);
 
         TextBox? input = null;
         if (inputInitial != null)
@@ -193,6 +207,12 @@ internal static class AppDialog
             Height = 36,
             Margin = new Thickness(8, 0, 0, 0),
         };
+        if (panel != null)
+        {
+            primary.IsEnabled = panel.IsReady;
+            panel.ReadyChanged += () => primary.IsEnabled = panel.IsReady;
+            panel.Accepted += () => primary.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }
         Button? cancel = cancelText == null
             ? null
             : new Button { Content = cancelText, Style = Res<Style>("Btn"), MinWidth = 100, Height = 36 };
@@ -236,7 +256,7 @@ internal static class AppDialog
         TextElement.SetFontFamily(card, DialogFont);
         TextElement.SetFontSize(card, 13);
 
-        FrameworkElement focus = (FrameworkElement?)input ?? (dangerPrimary && cancel != null ? cancel : primary);
+        FrameworkElement focus = (FrameworkElement?)input ?? panel?.First ?? (dangerPrimary && cancel != null ? cancel : primary);
         return new Parts { Card = card, Primary = primary, Cancel = cancel, Other = other, Input = input, InitialFocus = focus };
     }
 
@@ -244,11 +264,11 @@ internal static class AppDialog
 
     private static bool Show(Window? owner, string title, string message, string? detail, DialogKind kind,
                              string primaryText, bool dangerPrimary, string? cancelText, string? inputInitial, out string? text,
-                             string? placeholder = null, int maxLength = 0, UIElement? extra = null, string? otherText = null, Action? onOther = null)
+                             string? placeholder = null, int maxLength = 0, UIElement? extra = null, string? otherText = null, Action? onOther = null, IDialogPanel? panel = null)
     {
         DebugLog.Write("DIALOG", $"Open: \"{Lang.ForLog(title)}\" · text: \"{Lang.ForLog(message)}\"{(detail != null ? $" · detail: \"{Lang.ForLog(detail)}\"" : "")} · kind {kind}, input field: {inputInitial != null}, danger: {dangerPrimary}");
         DebugLog.CheckGlyphs("Dialog text", title + message + detail + primaryText + cancelText);
-        Parts parts = BuildCard(title, message, detail, kind, primaryText, dangerPrimary, cancelText, inputInitial, placeholder, maxLength, extra, otherText);
+        Parts parts = BuildCard(title, message, detail, kind, primaryText, dangerPrimary, cancelText, inputInitial, placeholder, maxLength, extra, otherText, panel);
         if (parts.Other != null) parts.Other.Click += (_, _) => onOther!();  // runs before closing
         bool result = owner is IDialogHost layered && owner is { IsVisible: true, WindowState: not WindowState.Minimized }
             ? ShowInLayer(owner, layered.DialogHost, parts)
@@ -290,7 +310,7 @@ internal static class AppDialog
             {
                 // Enter triggers the focused button, in the input field it counts as OK
                 if (Keyboard.FocusedElement is Button focused) focused.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                else Close(true);
+                else if (parts.Primary.IsEnabled) Close(true);
                 e.Handled = true;
             }
         };
@@ -363,7 +383,7 @@ internal static class AppDialog
             else if (e.Key == Key.Enter)
             {
                 if (Keyboard.FocusedElement is Button focused) focused.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                else window.DialogResult = true;
+                else if (parts.Primary.IsEnabled) window.DialogResult = true;
                 e.Handled = true;
             }
         };
