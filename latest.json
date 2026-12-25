@@ -1,20 +1,18 @@
 {
-    "version":  "0.6.24",
+    "version":  "0.6.25",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.24/WrenClip-Update.exe",
-    "size":  66357760,
-    "sha256":  "bcdb8b1551960beab9ddb70d05389866c547e673d3675cf7a62ba8811065625f",
-    "signature":  "4R00CGg+B9V1ZWLPJQZ7FA6xQI7/+rq2++7EqybythqubIvV83WUNUwXZLoJJ2HVbTr2jymnIpgy1asVQrrJJQ==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.25/WrenClip-Update.exe",
+    "size":  66358272,
+    "sha256":  "4299a483064bfc4a2650afdf0ebd7d3b8bf106c2dba0159df3224f08166ef902",
+    "signature":  "EPwDDYi8Q88l13fTt5u/xN/cRNF8GskoPNodVc6Y0j1K4zBvZClcvJICGgljfbikmZoi02aaDK9he+/n/ctIMQ==",
     "notes":  {
                   "de":  [
-                             "Neu: „Beta-Updates erhalten“ auf der Updates-Seite. Damit probierst du neue Versionen früher aus und kannst dich jederzeit wieder abmelden",
-                             "Der Schnee auf den Clips wächst gleichmäßig und ruckelt dabei nicht mehr"
+                             "Die Umrandung an Dropdowns, Such- und Textfeldern ist kräftiger und an den runden Ecken sauber"
                          ],
                   "en":  [
-                             "New: “Get beta updates” on the Updates page. It lets you try new versions earlier, and you can opt out again at any time",
-                             "The snow on the clips grows smoothly and no longer trembles"
+                             "The ring around drop-down lists, search and text fields is bolder and clean at the round corners"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.24",
-    "published":  "2026-12-24T23:32:08Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.25",
+    "published":  "2026-12-25T01:00:48Z"
 }
