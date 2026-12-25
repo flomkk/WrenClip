@@ -1,8 +1,12 @@
 {
   "de": [
-    "Auf der Testing-Seite lässt sich jetzt auch ein Beta-Update vortäuschen"
+    "Clips zeigen jetzt ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
+    "Die Galerie lässt sich nach Spiel filtern, die Suche findet Clips auch über den Spielnamen",
+    "Über das Clip-Menü lässt sich ein Spiel selbst zuordnen, auch für mehrere Clips auf einmal"
   ],
   "en": [
-    "The Testing page can now simulate a beta update too"
+    "Clips now show their game with its logo, over 240 games are recognized, no matter which launcher",
+    "The gallery can be filtered by game, and the search also finds clips by the name of the game",
+    "The clip menu lets you assign a game yourself, also for several clips at once"
   ]
 }
