@@ -628,11 +628,14 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
 
 UpdateNotice AppNotice(const std::string& available, bool beta = false) {
   const std::wstring v = Utf8ToWide(available);
-  return {ToastKind::Update, beta ? TrFormat(L"WrenClip {} (Beta) ist da", v) : TrFormat(L"WrenClip {} ist da", v), Tr(L"Klicken, um das Update anzusehen"), {{"app", available}}};
+  return {ToastKind::Update, beta ? TrFormat(L"WrenClip {} (Beta) ist da", v) : TrFormat(L"WrenClip {} ist da", v),
+          beta ? Tr(L"Vorabversion, klicken zum Ansehen") : Tr(L"Klicken, um das Update anzusehen"), {{"app", available}}};
 }
 
-UpdateNotice AppSecurityNotice(const std::string& available, const std::string& fixed) {
-  return {ToastKind::SecurityUpdate, Tr(L"Sicherheitsupdate für WrenClip"), TrFormat(L"Version {} schließt eine Sicherheitslücke", Utf8ToWide(available)),
+UpdateNotice AppSecurityNotice(const std::string& available, const std::string& fixed, bool beta = false) {
+  const std::wstring v = Utf8ToWide(available);
+  return {ToastKind::SecurityUpdate, Tr(L"Sicherheitsupdate für WrenClip"),
+          beta ? TrFormat(L"Version {} (Beta) schließt eine Sicherheitslücke", v) : TrFormat(L"Version {} schließt eine Sicherheitslücke", v),
           {{"appSecurity", fixed}, {"app", available}}};
 }
 
@@ -657,7 +660,7 @@ std::vector<UpdateNotice> Notices(const json& state, const Installed& installed,
   const std::string app = version::Clean(Str(At(state, "app"), "available"));
   const std::string fixed = version::Clean(Str(At(state, "app"), "security"));
   if (wanted && config.security && ClosesAppGap(At(state, "app"))) {
-    if (Str(notified, "appSecurity") != fixed) list.push_back(AppSecurityNotice(app, fixed));
+    if (Str(notified, "appSecurity") != fixed) list.push_back(AppSecurityNotice(app, fixed, beta));
   } else if (wanted && normal && !app.empty() && version::Compare(app, WRENCLIP_VERSION) > 0 && Str(notified, "app") != app) {
     list.push_back(AppNotice(app, beta));
   }
@@ -845,7 +848,10 @@ std::vector<Toast::Card> SampleNotices() {
 }
 
 int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season) {
-  return Toast::Still(outFile, SampleNotices(), picture,
+  std::vector<Toast::Card> cards = SampleNotices();
+  const std::string next = NextVersion();
+  for (const UpdateNotice& n : {AppNotice(next, true), AppSecurityNotice(next, next, true)}) cards.push_back({n.kind, n.title, n.text, {}});
+  return Toast::Still(outFile, cards, picture,
                       season == L"christmas" ? festive::Season::Christmas : season == L"newyear" ? festive::Season::NewYear : festive::Season::None);
 }
 
@@ -949,6 +955,9 @@ int RunUpdatesSelfTest() {
   json testing = json::object();
   testing["app"] = knowsBeta;
   test("beta: reported only to those who signed up", kinds(testing, takes) == "u" && kinds(testing, on).empty());
+  const auto saysBeta = [](const UpdateNotice& n) { return (n.title + n.text).find(L"Beta") != std::wstring::npos || (n.title + n.text).find(L"beta") != std::wstring::npos; };
+  test("beta: the notification says so", saysBeta(AppNotice("99.2.0", true)) && saysBeta(AppSecurityNotice("99.2.0", "99.2.0", true)) &&
+                                             !saysBeta(AppNotice("99.2.0")) && !saysBeta(AppSecurityNotice("99.2.0", "99.2.0")));
   const std::string sum = std::to_string(passed) + " of " + std::to_string(total) + " passed\n";
   DWORD written;
   WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), sum.data(), static_cast<DWORD>(sum.size()), &written, nullptr);

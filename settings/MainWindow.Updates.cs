@@ -44,10 +44,12 @@ public partial class MainWindow
         var parts = new List<string>();
         if (state != null && news)
         {
-            if (gap ? state.AppSecurity : state.AppUpdate) parts.Add("WrenClip " + state.App.Available);
+            if (gap ? state.AppSecurity : state.AppUpdate) parts.Add("WrenClip " + state.Offered);
             if (gap ? state.Driver.Security.Count > 0 : state.DriverUpdate) parts.Add("PawnIO " + (state.DriverUpdate ? state.Driver.Available : state.Driver.Installed));
             if (gap ? state.Modules.Security.Count > 0 : state.ModulesUpdate) parts.Add(L.T("Sensor-Module") + " " + (state.ModulesUpdate ? state.Modules.Available : state.Modules.Installed));
         }
+        // Only a beta on offer: the heading says so, the pill at the top shows nothing else
+        if (!gap && parts.Count == 1 && state is { AppUpdate: true, App.Beta: true }) (text, parts[0]) = (L.T("Beta-Update verfügbar"), "WrenClip " + state.App.Available);
         string what = parts.Count == 1 ? parts[0] : L.F("{0} Programme", parts.Count);
         bool inSettings = SettingsRoot.Visibility == Visibility.Visible;
         UpdateReveal.IsOpen = news && !inSettings;
@@ -184,7 +186,7 @@ public partial class MainWindow
         if (update)
         {
             UpdatePart app = state!.App;
-            UpdAppRow.Title = gap ? "WrenClip " + app.Available : app.Beta ? L.F("Version {0} (Beta) ist verfügbar", app.Available) : L.F("Version {0} ist verfügbar", app.Available);
+            UpdAppRow.Title = gap ? "WrenClip " + state.Offered : app.Beta ? L.F("Version {0} (Beta) ist verfügbar", app.Available) : L.F("Version {0} ist verfügbar", app.Available);
             UpdAppRow.Hint = ReleasedText(app) + (app.Size > 0 ? L.F("Installiert ist {0}. Download {1}.", state.AppInstalled, Size(app.Size))
                 : L.F("Installiert ist {0}.", state.AppInstalled));
             foreach (string note in app.Notes.Take(5))
@@ -489,7 +491,7 @@ public partial class MainWindow
         SetInstalling(true);
         try
         {
-            using var progress = AppDialog.OpenProgress(this, L.F("WrenClip {0} wird geladen", app.Available),
+            using var progress = AppDialog.OpenProgress(this, L.F("WrenClip {0} wird geladen", state.Offered),
                 L.T("Danach startet WrenClip kurz neu. Deine Clips und Einstellungen bleiben."));
             using FileStream file = await UpdateInstaller.DownloadAsync(app, "WrenClip-Setup.exe", app.Available, Report(progress), progress.Token);
             progress.Dispose();
