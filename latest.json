@@ -1,22 +1,18 @@
 {
-    "version":  "0.6.27",
+    "version":  "0.6.28",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.27/WrenClip-Update.exe",
-    "size":  66347008,
-    "sha256":  "e8f3e3f9537b5966c3997a9a93932d56f591b8743e3d623959e9e57c6357b079",
-    "signature":  "PW+yUZuNP92ufF+nsmMrMPf2derZ1HChDCGCV+qTcw4/PiiFdHEuRiDNfsFVwoRgFv+besWDrv9utlGCHOx5aQ==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.28/WrenClip-Update.exe",
+    "size":  66357248,
+    "sha256":  "f37e7cae25b589237b110c67f9580e9537172c40922c7112635fc5fff65ddc07",
+    "signature":  "GxrGo3ra+GkZ0VxY+pXzIMmEp/iiWxy2m6iSQrQ0abEMPZZbRNu2DUCUlmCVOqWqZGfRDQZ8GajpXB+FoqLPnw==",
     "notes":  {
                   "de":  [
-                             "Alle Update-Meldungen sagen jetzt dazu, wenn es eine Beta ist",
-                             "Ist eine Beta installiert, steht das auch unten links in den Einstellungen",
-                             "Wer Beta-Updates ausschaltet, sieht sofort, ob es eine neuere fertige Version gibt"
+                             "Auf der Testing-Seite lässt sich jetzt auch ein Beta-Update vortäuschen"
                          ],
                   "en":  [
-                             "All update messages now say when it is a beta",
-                             "If a beta is installed, the bottom left of the settings says so",
-                             "If you turn beta updates off, you see right away whether there is a newer finished version"
+                             "The Testing page can now simulate a beta update too"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.27",
-    "published":  "2026-12-25T01:23:07Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.28",
+    "published":  "2026-12-25T01:33:53Z"
 }
