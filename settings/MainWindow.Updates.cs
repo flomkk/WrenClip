@@ -49,7 +49,7 @@ public partial class MainWindow
             if (gap ? state.Modules.Security.Count > 0 : state.ModulesUpdate) parts.Add(L.T("Sensor-Module") + " " + (state.ModulesUpdate ? state.Modules.Available : state.Modules.Installed));
         }
         // Only a beta on offer: the heading says so, the pill at the top shows nothing else
-        if (!gap && parts.Count == 1 && state is { AppUpdate: true, App.Beta: true }) (text, parts[0]) = (L.T("Beta-Update verfügbar"), "WrenClip " + state.App.Available);
+        if (!gap && parts.Count == 1 && state is { AppUpdate: true, App.Beta: true }) text = L.T("Beta-Update verfügbar");
         string what = parts.Count == 1 ? parts[0] : L.F("{0} Programme", parts.Count);
         bool inSettings = SettingsRoot.Visibility == Visibility.Visible;
         UpdateReveal.IsOpen = news && !inSettings;
