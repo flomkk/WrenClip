@@ -1,8 +1,10 @@
 {
   "de": [
-    "Die Umrandung an Dropdowns, Such- und Textfeldern ist kräftiger und an den runden Ecken sauber"
+    "Ist eine Beta installiert, steht das jetzt auch unten links in den Einstellungen",
+    "Wer Beta-Updates ausschaltet, sieht sofort, ob es eine neuere fertige Version gibt"
   ],
   "en": [
-    "The ring around drop-down lists, search and text fields is bolder and clean at the round corners"
+    "If a beta is installed, the bottom left of the settings now says so",
+    "If you turn beta updates off, you see right away whether there is a newer finished version"
   ]
 }
