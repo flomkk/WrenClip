@@ -1,10 +1,12 @@
 {
   "de": [
-    "Ist eine Beta installiert, steht das jetzt auch unten links in den Einstellungen",
+    "Alle Update-Meldungen sagen jetzt dazu, wenn es eine Beta ist",
+    "Ist eine Beta installiert, steht das auch unten links in den Einstellungen",
     "Wer Beta-Updates ausschaltet, sieht sofort, ob es eine neuere fertige Version gibt"
   ],
   "en": [
-    "If a beta is installed, the bottom left of the settings now says so",
+    "All update messages now say when it is a beta",
+    "If a beta is installed, the bottom left of the settings says so",
     "If you turn beta updates off, you see right away whether there is a newer finished version"
   ]
 }
