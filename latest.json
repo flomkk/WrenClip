@@ -1,18 +1,22 @@
 {
-    "version":  "0.6.28",
+    "version":  "0.6.29",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.28/WrenClip-Update.exe",
-    "size":  66357248,
-    "sha256":  "f37e7cae25b589237b110c67f9580e9537172c40922c7112635fc5fff65ddc07",
-    "signature":  "GxrGo3ra+GkZ0VxY+pXzIMmEp/iiWxy2m6iSQrQ0abEMPZZbRNu2DUCUlmCVOqWqZGfRDQZ8GajpXB+FoqLPnw==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.29/WrenClip-Update.exe",
+    "size":  66409472,
+    "sha256":  "a79fec3d59ccc0b5c802f685085f30f62a73e9947a677d2de02a1dc0b3382180",
+    "signature":  "nPAi0g8TppmtTybBnrtBWYYGnYrwD/DFG2ef/XVNi/LP2o+jhfgjECMJ7vqi57RDE20HPVMEihkYmfpB+9ouUA==",
     "notes":  {
                   "de":  [
-                             "Auf der Testing-Seite lässt sich jetzt auch ein Beta-Update vortäuschen"
+                             "Clips zeigen jetzt ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
+                             "Die Galerie lässt sich nach Spiel filtern, die Suche findet Clips auch über den Spielnamen",
+                             "Über das Clip-Menü lässt sich ein Spiel selbst zuordnen, auch für mehrere Clips auf einmal"
                          ],
                   "en":  [
-                             "The Testing page can now simulate a beta update too"
+                             "Clips now show their game with its logo, over 240 games are recognized, no matter which launcher",
+                             "The gallery can be filtered by game, and the search also finds clips by the name of the game",
+                             "The clip menu lets you assign a game yourself, also for several clips at once"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.28",
-    "published":  "2026-12-25T01:33:53Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.29",
+    "published":  "2026-12-25T15:38:57Z"
 }
