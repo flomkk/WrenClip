@@ -1,18 +1,20 @@
 {
-    "version":  "0.6.25",
+    "version":  "0.6.26",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.25/WrenClip-Update.exe",
-    "size":  66358272,
-    "sha256":  "4299a483064bfc4a2650afdf0ebd7d3b8bf106c2dba0159df3224f08166ef902",
-    "signature":  "EPwDDYi8Q88l13fTt5u/xN/cRNF8GskoPNodVc6Y0j1K4zBvZClcvJICGgljfbikmZoi02aaDK9he+/n/ctIMQ==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.26/WrenClip-Update.exe",
+    "size":  66351616,
+    "sha256":  "cc56800dc4ad13a80371fbcd24ce6359863e7fcce587542bc185676fca6e38f0",
+    "signature":  "TCadQcW9aKaihTaQg1aplPQicBL6SInTjBTweWEB2gcpEYYZizemB35SpgPw5jJsY2r87wyvlH8USB+Ls+0oYQ==",
     "notes":  {
                   "de":  [
-                             "Die Umrandung an Dropdowns, Such- und Textfeldern ist kräftiger und an den runden Ecken sauber"
+                             "Ist eine Beta installiert, steht das jetzt auch unten links in den Einstellungen",
+                             "Wer Beta-Updates ausschaltet, sieht sofort, ob es eine neuere fertige Version gibt"
                          ],
                   "en":  [
-                             "The ring around drop-down lists, search and text fields is bolder and clean at the round corners"
+                             "If a beta is installed, the bottom left of the settings now says so",
+                             "If you turn beta updates off, you see right away whether there is a newer finished version"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.25",
-    "published":  "2026-12-25T01:00:48Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.26",
+    "published":  "2026-12-25T01:13:50Z"
 }
