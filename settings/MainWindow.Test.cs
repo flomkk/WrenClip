@@ -76,6 +76,7 @@ public partial class MainWindow
         var state = new UpdateState { Checked = DateTime.Now };
         state.App = new UpdatePart { Installed = AppInfo.Version, Available = kind == "gap" ? AppInfo.Version : next, HasSource = true, Url = "test", Size = 66_250_752, Published = DateTime.UtcNow.AddHours(-2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") };
         if (kind == "security") state.App.Fixed = next;
+        if (kind == "beta") (state.App.Beta, state.App.Stable) = (true, AppInfo.Version);
         if (kind != "gap") state.App.Notes = [L.T("Das ist nur ein Test. Hier stehen sonst die Neuigkeiten der Version.")];
         state.Driver = new UpdatePart { Installed = "2.2.0", Available = "2.2.0" };
         state.Modules = new UpdatePart { Installed = "0.2.12", Available = "0.2.12" };
@@ -93,7 +94,7 @@ public partial class MainWindow
         const long size = 66_250_752;
         try
         {
-            using var progress = AppDialog.OpenProgress(this, L.F("WrenClip {0} wird geladen", FakeUpdates("update").App.Available),
+            using var progress = AppDialog.OpenProgress(this, L.F("WrenClip {0} wird geladen", (_testUpdates is { AppUpdate: true } test ? test : FakeUpdates("update")).Offered),
                 L.T("Das ist nur ein Test. Es wird nichts geladen oder installiert."));
             for (int i = 0; i <= 60; i++)
             {
@@ -116,6 +117,7 @@ public partial class MainWindow
         string kind = (TestToastBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
         // A click on the notification opens the "Updates" page: the matching update should then be there too
         if (kind == "8") TestUpdateNormal.IsChecked = true;
+        if (kind == "100") TestUpdateBeta.IsChecked = true;  // kBetaSample in the core
         if (kind == "9") TestUpdateSecurity.IsChecked = true;
         bool shown = int.TryParse(kind, out int number) && CoreWindow.TestNotice(TestSound.IsChecked == true, number);
         TestToastRow.Error = shown ? ""

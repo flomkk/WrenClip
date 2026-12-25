@@ -55,6 +55,9 @@ int RunCheckUpdates(bool securityOnly = false);
 int RunUpdatesSelfTest();
 // every kind of notification with sample text, for the test image and the "Testing" page
 std::vector<Toast::Card> SampleNotices();
+// "Testing" page: a beta update instead of one of the ToastKinds
+inline constexpr int kBetaSample = 100;
+Toast::Card BetaSample();
 // wrenclip.exe --toast-still: test image of all update notifications
 int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season);
 

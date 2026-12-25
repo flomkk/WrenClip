@@ -2623,6 +2623,7 @@
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="TestUpdateOff" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="" Content="{local:T 'Aus'}" Checked="OnTestUpdate" IsChecked="True"/>
                       <RadioButton x:Name="TestUpdateNormal" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="update" Content="Update" Checked="OnTestUpdate"/>
+                      <RadioButton x:Name="TestUpdateBeta" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="beta" Content="Beta" Checked="OnTestUpdate"/>
                       <RadioButton x:Name="TestUpdateSecurity" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="security" Content="{local:T 'Sicherheitsupdate'}" Checked="OnTestUpdate"/>
                       <RadioButton x:Name="TestUpdateGap" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="gap" Content="{local:T 'Lücke'}" Checked="OnTestUpdate"/>
                     </StackPanel>
@@ -2650,6 +2651,7 @@
                       <ComboBoxItem Tag="5" Content="{local:T 'Fehler'}"/>
                       <ComboBoxItem Tag="0" Content="{local:T 'Hinweis'}"/>
                       <ComboBoxItem Tag="8" Content="Update"/>
+                      <ComboBoxItem Tag="100" Content="{local:T 'Beta-Update'}"/>
                       <ComboBoxItem Tag="9" Content="{local:T 'Sicherheitsupdate'}"/>
                     </ComboBox>
                     <Button x:Name="TestToastButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Zeigen'}" Click="OnTestToast"/>

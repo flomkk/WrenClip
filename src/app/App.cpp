@@ -399,14 +399,15 @@ void App::SetHotkeyMode(WPARAM mode, HWND gui) {
   else if (previous == 1) RegisterHotkeys(/*notify=*/false);
 }
 
-// kind = ToastKind from the "Testing" page, -1 = the general sample notification
+// kind = ToastKind from the "Testing" page or kBetaSample, -1 = the general sample notification
 void App::TestNotice(bool sound, int kind) {
   RECT area{};
   UINT dpi = 96;
   int top = 0;
   ToastPlace(area, dpi, top);
   Toast::Card card{ToastKind::ClipSaved, Tr(L"Testbenachrichtigung"), Tr(L"So sehen die Meldungen von WrenClip aus."), {}};
-  if (kind >= 0)
+  if (kind == kBetaSample) card = BetaSample();
+  else if (kind >= 0)
     for (Toast::Card& sample : SampleNotices())
       if (static_cast<int>(sample.kind) == kind && sample.kind != ToastKind::ClipSaving) {  // that one needs a save in progress
         card = std::move(sample);

@@ -847,6 +847,11 @@ std::vector<Toast::Card> SampleNotices() {
   return cards;
 }
 
+Toast::Card BetaSample() {
+  const UpdateNotice n = AppNotice(NextVersion(), true);
+  return {n.kind, n.title, n.text, {}};
+}
+
 int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season) {
   std::vector<Toast::Card> cards = SampleNotices();
   const std::string next = NextVersion();

@@ -110,7 +110,7 @@ public partial class MainWindow
         if (words.Length > 0) ApplySettingsSearch([]);  // show everything first, otherwise the search restores old visibilities
 
         UpdateState? state = _updates;
-        if (state != null) state.TakesBeta = UpdBeta.IsChecked == true;
+        if (state != null) state.TakesBeta = UpdBeta.IsChecked == true || _testUpdates != null;  // simulated: also without having signed up
         AppInfo.SetBeta(state?.IsBeta == true);
         UpdCheckRow.IsEnabled = UpdNotifyRow.IsEnabled = UpdBetaRow.IsEnabled = !UpdatesPaused;
         ShowUpdateHint();
