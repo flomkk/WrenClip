@@ -2496,7 +2496,7 @@
                   <!-- Only with "debug": true in debug.json (DebugMode) -->
                   <ToggleButton x:Name="DebugFoot" Style="{StaticResource FootTab}" Tag="{StaticResource IconDebug}" Content="Debug" Visibility="Collapsed"/>
                   <ToggleButton x:Name="TestFoot" Style="{StaticResource FootTab}" Tag="{StaticResource IconTest}" Content="Testing" Margin="0,0,0,8" Visibility="Collapsed"/>
-                  <TextBlock Text="{x:Static local:AppInfo.Title}" Margin="14,0,0,2" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                  <TextBlock Text="{Binding Path=(local:AppInfo.Title), Mode=OneWay}" Margin="14,0,0,2" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
                   <local:AboutButton Style="{StaticResource About}" Content="{local:T 'Über WrenClip'}" HorizontalAlignment="Left"/>
                 </StackPanel>
                 <!-- In low windows not all pages fit below each other: the list then scrolls -->

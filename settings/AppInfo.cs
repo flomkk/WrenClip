@@ -14,8 +14,19 @@ public static class AppInfo
     public static string BuildDate { get; } = typeof(AppInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(a => a.Key == "BuildDate")?.Value ?? "";
 
-    /// <summary>"WrenClip 0.1.0", for the sidebar.</summary>
-    public static string Title => "WrenClip " + Version;
+    /// <summary>"WrenClip 0.1.0" or "WrenClip 0.1.0 (Beta)", for the sidebar.</summary>
+    public static string Title => "WrenClip " + Version + (_beta ? " (Beta)" : "");
+    public static event EventHandler? TitleChanged;  // WPF binds to it by its name
+
+    private static bool _beta;
+
+    /// <summary>Known from the last update check (UpdateState.IsBeta).</summary>
+    internal static void SetBeta(bool on)
+    {
+        if (_beta == on) return;
+        _beta = on;
+        TitleChanged?.Invoke(null, EventArgs.Empty);
+    }
 
     public static int WindowsBuild => Environment.OSVersion.Version.Build;
 

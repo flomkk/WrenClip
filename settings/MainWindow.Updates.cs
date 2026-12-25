@@ -109,6 +109,7 @@ public partial class MainWindow
 
         UpdateState? state = _updates;
         if (state != null) state.TakesBeta = UpdBeta.IsChecked == true;
+        AppInfo.SetBeta(state?.IsBeta == true);
         UpdCheckRow.IsEnabled = UpdNotifyRow.IsEnabled = UpdBetaRow.IsEnabled = !UpdatesPaused;
         ShowUpdateHint();
 
@@ -173,12 +174,13 @@ public partial class MainWindow
         bool gap = state?.AppSecurity == true;
         bool update = state?.AppUpdate == true && (!UpdatesPaused || gap);  // a known vulnerability can be closed even while paused
         UpdAppRow.Alert = gap ? L.T("schließt eine Sicherheitslücke") : "";
-        bool current = state is { App.HasSource: true } && !update && !UpdatesPaused;
+        bool waits = !update && !UpdatesPaused && state?.StableWaits == true;
+        bool current = state is { App.HasSource: true } && !update && !waits && !UpdatesPaused;
         UpdAppExtra.Children.Clear();
         UpdAppButton.Visibility = update ? Visibility.Visible : Visibility.Collapsed;
         UpdAppButton.IsEnabled = !_installing;
         UpdAppNews.Visibility = !update && !UpdatesPaused && state != null && IsWeb(state.App.Page) ? Visibility.Visible : Visibility.Collapsed;
-        ShowRowState(UpdAppRow, current, update && !gap, gap ? "\uE7BA" : update ? "\uE896" : "\uE946");
+        ShowRowState(UpdAppRow, current, (update || waits) && !gap, gap ? "\uE7BA" : update || waits ? "\uE896" : "\uE946");
         if (update)
         {
             UpdatePart app = state!.App;
@@ -189,6 +191,11 @@ public partial class MainWindow
                 UpdAppExtra.Children.Add(Body("• " + note, new Thickness(2, 2, 0, 0)));
             if (IsWeb(app.Page))
                 UpdAppExtra.Children.Add(Links((app.Notes.Count > 5 ? L.T("Alle Neuigkeiten") : L.T("Versionsseite"), app.Page)));
+        }
+        else if (waits)
+        {
+            UpdAppRow.Title = L.F("Version {0} ist verfügbar", state!.App.Stable);
+            UpdAppRow.Hint = L.F("Installiert ist {0}.", state.AppInstalled) + " " + L.T("Nach dem Speichern kannst du sie installieren.");
         }
         else
         {

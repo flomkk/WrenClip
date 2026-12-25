@@ -83,8 +83,11 @@ internal sealed class UpdateState
 
     /// <summary>Signed up for beta updates; otherwise a beta that is already known stays unmentioned.</summary>
     public bool TakesBeta;
-    /// <summary>The running version itself is a beta. Right after an update the result is still from before it and says nothing about that.</summary>
-    public bool IsBeta => App.Stable.Length > 0 && App.Installed == AppInfo.Version && IsNewer(AppInfo.Version, App.Stable);
+    /// <summary>The running version itself is a beta. Right after an update the result is still from before it: then it counts what was offered.</summary>
+    public bool IsBeta => App.Installed == AppInfo.Version ? App.Stable.Length > 0 && IsNewer(AppInfo.Version, App.Stable)
+        : App.Beta && App.Available == AppInfo.Version;
+    /// <summary>Just signed off while a beta was on offer, but there is a newer finished version too: the check after saving fetches it.</summary>
+    public bool StableWaits => !TakesBeta && App.Beta && IsNewer(App.Stable, AppInstalled);
 
     public bool AppUpdate => App.HasSource && (TakesBeta || !App.Beta) && App.Url.Length > 0 && IsNewer(App.Available, AppInstalled);
     public bool DriverUpdate => Driver.Installed.Length > 0 && IsNewer(Driver.Available, Driver.Installed);
