@@ -1,12 +1,8 @@
 {
   "de": [
-    "Alle Update-Meldungen sagen jetzt dazu, wenn es eine Beta ist",
-    "Ist eine Beta installiert, steht das auch unten links in den Einstellungen",
-    "Wer Beta-Updates ausschaltet, sieht sofort, ob es eine neuere fertige Version gibt"
+    "Auf der Testing-Seite lässt sich jetzt auch ein Beta-Update vortäuschen"
   ],
   "en": [
-    "All update messages now say when it is a beta",
-    "If a beta is installed, the bottom left of the settings says so",
-    "If you turn beta updates off, you see right away whether there is a newer finished version"
+    "The Testing page can now simulate a beta update too"
   ]
 }
