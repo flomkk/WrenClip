@@ -20,8 +20,8 @@ Measured **while a GPU-limited game was running (GPU load 98%)**.
 **Where does the private memory come from?** About 70 MB is taken by the NVIDIA driver alone for the
 D3D11 device + Windows.Graphics.Capture, another ~70 MB by the NVENC session in the driver. FFmpeg already
 uses the minimum number of 4 NVENC surfaces (B-frames off, no lookahead). WrenClip's own
-code is in the single-digit MB range. Replay comes on top when plenty of memory is free and it is kept there
-(at 20 Mbit/s ≈ 1.5 GB for 10 min); otherwise it is stored on disk (RAM index ≈ 3 MB for 10 min). Other NVENC programs (OBS, ShadowPlay) have the same driver base.
+code is in the single-digit MB range; Replay is stored on disk (RAM index ≈ 3 MB
+for 10 min). Other NVENC programs (OBS, ShadowPlay) have the same driver base.
 
 ## Measuring it yourself
 
@@ -95,7 +95,7 @@ process `WrenClipEncoder.exe`, or use “GPU Utilization” for engine usage.
 | **HEVC instead of H.264** | Same quality at ~30% less bitrate → smaller files, less write load, faster uploads. |
 | **30 instead of 60 fps** | Halves the encoder and write work (perfectly sufficient for desktop/tutorials). |
 | **Reduce resolution** (e.g. 4K → 1440p) | Scaling happens for free in the GPU's video processor; less encoder load and bitrate. |
-| **Replay file on an SSD** | Only used when little memory is free. The ring file is then written continuously (at 20 Mbit/s ≈ 2.5 MB/s). |
+| **Replay file on an SSD** | The ring file is written continuously (at 20 Mbit/s ≈ 2.5 MB/s). |
 | **Microphone/separate tracks only when needed** | Each audio track costs one AAC encoder (≈ 0.1–0.2% CPU). |
 | **Hardware-accelerated GPU scheduling (HAGS)** on, Windows Game Mode on | Better prioritization of small GPU jobs next to games. |
 | **Avoid x264** | Only a last resort without a hardware encoder: 1080p60 costs more than one CPU core and won't manage all frames next to a game. |

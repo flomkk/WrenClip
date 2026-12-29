@@ -331,10 +331,9 @@ and capitalization doesn't matter.
 
 ### Long Replay
 
-If plenty of memory is free when Replay starts, it is kept there (at 20 Mbit/s ≈ 1.5 GB for 10 min) and nothing is written
-to disk while you play. Otherwise a ring file is stored on disk, which takes up about `bitrate × 1.5 × length × 1.25`
+The ring file is stored on disk and takes up about `bitrate × 1.5 × length × 1.25`
 (20 Mbit/s: ≈ 3 GB for 10 min, ≈ 17 GB for 60 min). The settings GUI shows the requirement and warns if there is
-too little free space. Memory use then hardly grows: only the packet index (≈ 4 MB per 10 min, ≈ 53 MB at 2 h).
+too little free space. Memory use hardly grows: only the packet index (≈ 4 MB per 10 min, ≈ 53 MB at 2 h).
 A saved clip is at most as long as Replay – so with a Replay length of 20 min, 20 min. Saving empties Replay:
 it starts over from that moment, so the next clip contains nothing from the previous one.
 

@@ -19,7 +19,6 @@ namespace wrenclip {
 namespace {
 constexpr size_t kWriteBuffer = 1 << 20;            // 1 MB
 constexpr uint64_t kReadBlock = 4ull << 20;         // a clip is read in blocks: per packet that would be over 100,000 accesses
-constexpr uint64_t kChunk = 4ull << 20;             // RAM is taken and given back in pieces of this size
 constexpr uint64_t kReserve = 32ull << 20;          // fixed reserve in the ring file
 constexpr double kExtraSeconds = 3.0;               // oldest keyframe before the window
 // The requested keyframe is there after about 100 ms. If it doesn't come, a regular one does (default: every 2 s).
@@ -48,12 +47,6 @@ void ReplayBuffer::Start(CaptureSession& session, int seconds, int videoKbps, in
   const double bytesPerSec = (videoKbps * peakFactor + audioKbpsTotal) * 1000.0 / 8.0;
   capacity_ = static_cast<uint64_t>(bytesPerSec * (seconds + kExtraSeconds) * 1.25) + kReserve;
 
-  inRam_ = FitsInRam(capacity_);
-  if (!inRam_) OpenFile(dir);
-  Prepare(session);
-}
-
-void ReplayBuffer::OpenFile(const std::filesystem::path& dir) {
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   const std::optional<uint64_t> space = FreeDiskBytes(dir);
@@ -81,15 +74,10 @@ void ReplayBuffer::OpenFile(const std::filesystem::path& dir) {
     file_ = INVALID_HANDLE_VALUE;
     throw std::runtime_error(TrFormat("Replay-Datei kann nicht reserviert werden: {}", err));
   }
-}
 
-void ReplayBuffer::Prepare(CaptureSession& session) {
   {
     std::scoped_lock lock(ioMutex_, mutex_);
     index_.clear();
-    chunks_.clear();
-    firstChunk_ = 0;
-    clipFrom_ = UINT64_MAX;
     written_ = flushed_ = 0;
     out_.clear();
     out_.reserve(kWriteBuffer + 512 * 1024);
@@ -113,40 +101,8 @@ void ReplayBuffer::Prepare(CaptureSession& session) {
 
   session_ = &session;
   sinkId_ = session.AddSink([this](const AVPacket* p) { OnPacket(p); }, /*needKeyframe=*/true);
-  if (inRam_) log::Info("Replay active: {} s, in memory, at most {:.0f} MB", seconds_, capacity_ / 1048576.0);
-  else log::Info("Replay active: {} s, ring file {:.0f} MB ({})", seconds_, capacity_ / 1048576.0, WideToUtf8(path_.wstring()));
-}
-
-// Only if games still have plenty afterwards: the buffer must never push them into the page file
-bool ReplayBuffer::FitsInRam(uint64_t bytes) {
-  if (GetEnvironmentVariableW(L"LC_REPLAY_DISK", nullptr, 0) > 0) return false;  // for tests
-  MEMORYSTATUSEX m = {sizeof(m)};
-  if (!GlobalMemoryStatusEx(&m)) return false;
-  return m.ullAvailPhys > bytes + std::max<uint64_t>(4ull << 30, m.ullTotalPhys / 4) && m.ullAvailPageFile > bytes + (4ull << 30);
-}
-
-void ReplayBuffer::StoreInRam(const uint8_t* data, size_t size) {
-  for (uint64_t at = written_; size > 0;) {
-    if (chunks_.empty()) firstChunk_ = at / kChunk;
-    while (at / kChunk >= firstChunk_ + chunks_.size()) {
-      auto* p = static_cast<uint8_t*>(VirtualAlloc(nullptr, kChunk, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
-      if (!p) throw std::runtime_error(TrFormat("Zu wenig Arbeitsspeicher für das Replay: {}", LastErrorMessage()));
-      chunks_.emplace_back(p);
-    }
-    const size_t part = static_cast<size_t>(std::min<uint64_t>(size, kChunk - at % kChunk));
-    std::copy_n(data, part, chunks_[static_cast<size_t>(at / kChunk - firstChunk_)].get() + at % kChunk);
-    data += part;
-    at += part;
-    size -= part;
-  }
-}
-
-void ReplayBuffer::FreeOldRam() {
-  const uint64_t needed = std::min(clipFrom_, index_.empty() ? written_ : index_.front().logicalOffset);
-  while (!chunks_.empty() && (firstChunk_ + 1) * kChunk <= needed) {
-    chunks_.pop_front();
-    ++firstChunk_;
-  }
+  log::Info("Replay active: {} s, ring file {:.0f} MB ({})", seconds, capacity_ / 1048576.0,
+            WideToUtf8(path_.wstring()));
 }
 
 void ReplayBuffer::Stop() {
@@ -155,11 +111,11 @@ void ReplayBuffer::Stop() {
     session_ = nullptr;
   }
   std::scoped_lock lock(ioMutex_, mutex_);
-  if (Open()) log::Info("Replay stopped");
-  if (file_ != INVALID_HANDLE_VALUE) CloseHandle(file_);  // deletes the file (DELETE_ON_CLOSE)
-  file_ = INVALID_HANDLE_VALUE;
-  inRam_ = false;
-  chunks_.clear();
+  if (file_ != INVALID_HANDLE_VALUE) {
+    CloseHandle(file_);  // deletes the file (DELETE_ON_CLOSE)
+    file_ = INVALID_HANDLE_VALUE;
+    log::Info("Replay stopped");
+  }
   index_.clear();
   wbuf_.clear();
   wbuf_.shrink_to_fit();
@@ -171,13 +127,12 @@ void ReplayBuffer::Stop() {
 
 void ReplayBuffer::OnPacket(const AVPacket* pkt) {
   std::unique_lock lock(mutex_);
-  if (!Open() || !error_.empty()) return;
+  if (file_ == INVALID_HANDLE_VALUE || !error_.empty()) return;
   if (pkt->size <= 0 || static_cast<uint64_t>(pkt->size) > capacity_ / 4) return;
   try {
     Entry e{written_, static_cast<uint32_t>(pkt->size), pkt->stream_index, pkt->pts,
             pkt->dts == AV_NOPTS_VALUE ? pkt->pts : pkt->dts, pkt->duration, pkt->flags};
-    if (inRam_) StoreInRam(pkt->data, e.size);
-    else wbuf_.insert(wbuf_.end(), pkt->data, pkt->data + pkt->size);
+    wbuf_.insert(wbuf_.end(), pkt->data, pkt->data + pkt->size);
     written_ += static_cast<uint64_t>(pkt->size);
     index_.push_back(e);
     if (cutPending_ && cutPts_ == AV_NOPTS_VALUE && e.stream == 0 && (e.flags & AV_PKT_FLAG_KEY) &&
@@ -192,7 +147,6 @@ void ReplayBuffer::OnPacket(const AVPacket* pkt) {
       if (cutPending_ && clipFull_ && ClipComplete()) cutCv_.notify_all();
     }
     TrimLocked();
-    if (inRam_) FreeOldRam();
     const bool full = wbuf_.size() >= kWriteBuffer;
     lock.unlock();
     if (full) FlushWriteBuffer();
@@ -224,17 +178,6 @@ void ReplayBuffer::FlushWriteBuffer() {
 
 void ReplayBuffer::ReadRing(HANDLE file, uint64_t logical, uint8_t* dst, size_t size) const {
   size_t done = 0;
-  while (inRam_ && done < size) {
-    const uint64_t at = logical + done;
-    const uint8_t* chunk;
-    {
-      std::lock_guard lock(mutex_);  // the chunk itself stays: clipFrom_ holds on to it
-      chunk = chunks_.at(static_cast<size_t>(at / kChunk - firstChunk_)).get();
-    }
-    const size_t part = static_cast<size_t>(std::min<uint64_t>(size - done, kChunk - at % kChunk));
-    std::copy_n(chunk + at % kChunk, part, dst + done);
-    done += part;
-  }
   while (done < size) {
     uint64_t phys = (logical + done) % capacity_;
     size_t chunk = static_cast<size_t>(std::min<uint64_t>(size - done, capacity_ - phys));
@@ -381,7 +324,7 @@ bool ReplayBuffer::Before(const Entry& e, int64_t videoPts) const {
 
 std::vector<ReplayBuffer::Entry> ReplayBuffer::TakeClip() {
   std::unique_lock lock(mutex_);
-  auto stop = [this] { return cutNow_ || !error_.empty() || !Open(); };
+  auto stop = [this] { return cutNow_ || !error_.empty() || file_ == INVALID_HANDLE_VALUE; };
   if (!cutCv_.wait_for(lock, kCutTimeout, [&] { return cutPts_ != AV_NOPTS_VALUE || stop(); }))
     log::Warn("Replay: no keyframe for the cut, the next clip starts a little later");
   if (clipFull_ && !stop() && !cutCv_.wait_for(lock, kCutTimeout, [&] { return ClipComplete() || stop(); }))
@@ -398,7 +341,7 @@ std::vector<ReplayBuffer::Entry> ReplayBuffer::TakeClip() {
   }
 
   cutPending_ = false;
-  if (!Open()) throw std::runtime_error(Tr("Replay ist aus"));
+  if (file_ == INVALID_HANDLE_VALUE) throw std::runtime_error(Tr("Replay ist aus"));
   if (!error_.empty()) throw std::runtime_error(error_);
   // Split by timestamp, not by order: the audio is a few packets ahead of the video.
   // If the clip runs past the cut, the piece in between belongs to both.
@@ -410,9 +353,7 @@ std::vector<ReplayBuffer::Entry> ReplayBuffer::TakeClip() {
     if (cutPts_ != AV_NOPTS_VALUE && !Before(e, cutPts_)) rest.push_back(e);
   }
   index_.swap(rest);
-  if (!clip.empty()) clipFrom_ = clip.front().logicalOffset;
   lock.unlock();
-  if (inRam_) return clip;
   try {
     FlushWriteBuffer();  // everything up to now must be in the file
   } catch (const std::exception& ex) {
@@ -427,7 +368,7 @@ double ReplayBuffer::SaveClip(const std::filesystem::path& file) {
   bool pending;
   {
     std::lock_guard lock(mutex_);
-    if (!Open()) throw std::runtime_error(Tr("Replay ist aus"));
+    if (file_ == INVALID_HANDLE_VALUE) throw std::runtime_error(Tr("Replay ist aus"));
     if (!error_.empty()) throw std::runtime_error(error_);
     pending = cutPending_;
   }
@@ -442,15 +383,11 @@ double ReplayBuffer::SaveClip(const std::filesystem::path& file) {
     const double seconds = WriteClip(file, entries);
     std::error_code ec;
     log::Info("Clip timing: waited {} ms for the end, wrote {} MB in {} ms", ms(taken - began), std::filesystem::file_size(file, ec) >> 20, ms(Clock::now() - taken));
-    std::lock_guard lock(mutex_);
-    clipFrom_ = UINT64_MAX;
-    if (inRam_) FreeOldRam();
     return seconds;
   } catch (...) {
     // Not saved: everything the ring file still contains goes back into the index (TrimLocked throws out the rest)
     std::lock_guard lock(mutex_);
-    clipFrom_ = UINT64_MAX;
-    if (Open() && error_.empty()) {
+    if (file_ != INVALID_HANDLE_VALUE && error_.empty()) {
       std::deque<Entry> merged;
       std::merge(entries.begin(), entries.end(), index_.begin(), index_.end(), std::back_inserter(merged),
                  [](const Entry& a, const Entry& b) { return a.logicalOffset < b.logicalOffset; });
@@ -489,7 +426,7 @@ double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vec
   tmp.replace_extension(kClipTmp + file.extension().wstring());
   Muxer mux;
   // A handle of its own: Windows lets only one access at a time through a handle, the running recording would have to wait
-  const HANDLE own = inRam_ ? INVALID_HANDLE_VALUE : CreateFileW(path_.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+  const HANDLE own = CreateFileW(path_.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                  FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
   const std::unique_ptr<void, decltype([](void* h) { CloseHandle(h); })> closer(own == INVALID_HANDLE_VALUE ? nullptr : own);
   const HANDLE ring = own == INVALID_HANDLE_VALUE ? file_ : own;
@@ -527,7 +464,7 @@ double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vec
         ReadRing(ring, blockStart, block.data(), block.size());
         // has the range been overwritten in the meantime? (only with extremely long saving)
         std::lock_guard lock(mutex_);
-        if (!inRam_ && written_ - blockStart > capacity_)
+        if (written_ - blockStart > capacity_)
           throw std::runtime_error(Tr("Die Replay-Datei wurde während des Speicherns überschrieben"));
       }
       std::copy_n(block.data() + (e.logicalOffset - blockStart), e.size, pkt->data);

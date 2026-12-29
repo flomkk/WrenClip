@@ -148,7 +148,6 @@ constexpr Entry kTexts[] = {
     LC_TEXT("Zu wenig Speicherplatz für das Replay ({:.1Lf} GB nötig + 1 GB Reserve, {:.1Lf} GB frei)",
             "Not enough disk space for replay ({:.1Lf} GB needed + 1 GB reserve, {:.1Lf} GB free)"),
     LC_TEXT("Replay-Datei kann nicht angelegt werden: {}", "Can't create the replay file: {}"),
-    LC_TEXT("Zu wenig Arbeitsspeicher für das Replay: {}", "Not enough memory for the replay: {}"),
     LC_TEXT("Replay-Datei kann nicht reserviert werden: {}", "Can't reserve space for the replay file: {}"),
     LC_TEXT("Das Replay ist noch leer", "The replay is still empty"),
     LC_TEXT("Kein Keyframe im Replay", "No keyframe in the replay"),

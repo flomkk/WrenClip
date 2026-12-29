@@ -28,7 +28,7 @@
 
 WrenClip keeps the last minutes of your screen at all times. When something happens that you want to keep, press
 `Ctrl+Alt+F10` and it is saved as a clip. The graphics card does the work, so your game barely notices: **0.18% CPU and
-90 MB of memory** next to a game that uses the graphics card fully, plus the Replay itself if plenty of memory is free
+90 MB of memory** with Replay running next to a game that uses the graphics card fully
 ([how this was measured](docs/PERFORMANCE.md)).
 
 <p><img src="docs/images/in-game.jpg" alt="A game with the WrenClip overlay at the top right and the notification “Clip saved” at the top left" width="100%"></p>
@@ -87,7 +87,7 @@ until you decide otherwise.
 
 ## How Replay works
 
-<p><img src="docs/images/how-replay-works.svg" alt="The screen is encoded on the graphics card and kept in memory. Ctrl+Alt+F10 saves it as a clip." width="100%"></p>
+<p><img src="docs/images/how-replay-works.svg" alt="The screen is encoded on the graphics card and kept in a replay file. Ctrl+Alt+F10 saves it as a clip." width="100%"></p>
 
 ## Install it
 

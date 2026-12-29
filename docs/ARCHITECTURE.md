@@ -1,7 +1,7 @@
 # WrenClip – Architecture
 
 A lightweight screen capture tool for Windows 10/11 (ShadowPlay alternative).
-Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode (plus the Replay itself when it is kept in memory).
+Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode.
 
 ## 1. Choice of language and technology
 
@@ -31,7 +31,7 @@ src/
   encode/                EncoderProbe   – detects NVENC/AMF/QSV/x264 and supported codecs
                          VideoEncoder   – libavcodec with D3D11 hardware frames (zero-copy)
                          AudioEncoder   – AAC (48 kHz, stereo)
-  buffer/                ReplayBuffer   – ring buffer for *encoded* packets (in RAM, or RAM index + file on disk)
+  buffer/                ReplayBuffer   – ring buffer for *encoded* packets (RAM index + file on disk)
   output/                Muxer          – write MP4/MKV (libavformat)
                          FileNamer      – file name scheme with date/time
                          StorageLimit   – limit storage space: counted clips, selection, deletion (test: --test-storage)
@@ -68,7 +68,7 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
                                                   ┌─────────────────────────────────┐
                                     Replay mode   │ ReplayBuffer (ring)             │
                                                   │  RAM: packet index (a few KB)   │
-                                                  │  RAM or ring file: packet data  │
+                                                  │  Disk: ring file (preallocated) │
                                                   └────────────┬────────────────────┘
                                                  "Clip" hotkey  │ from keyframe, max. Replay length
                                                                 ▼
@@ -90,9 +90,8 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
    The D3D11 device is shared with FFmpeg (`AV_HWDEVICE_TYPE_D3D11VA`), and the NV12 textures
    come straight from FFmpeg's hardware frame pool.
 2. **Buffer encoded packets, not raw frames:** 1 min of 1080p60 at 20 Mbit/s ≈ 150 MB.
-   If plenty of RAM is free (the largest possible buffer plus a quarter of the installed memory, at least 4 GB),
-   the packet data stays **in RAM**: nothing is written while playing, and saving a clip doesn't have to read it back first.
-   Otherwise it lives in a **preallocated ring file** in the temp folder, with only an index in RAM (≈ 40 bytes/packet).
+   So the packet data lives in a **preallocated ring file** in the temp folder,
+   with only an index in RAM (≈ 40 bytes/packet) → RAM use independent of the Replay length.
    Saving a clip: the notification comes first, everything that touches the disk happens afterwards on its own thread.
    The clip is written in large blocks past the file cache of Windows, so that it can't slow down other programs.
 3. **Event-driven instead of polling:** WGC `FrameArrived`, WASAPI events,

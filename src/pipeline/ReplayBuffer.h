@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <deque>
 #include <filesystem>
-#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -19,10 +18,9 @@ namespace wrenclip {
 
 // Replay: keeps the last N seconds of the encoded packets.
 //
-// Storage: the packet data is in RAM if there is plenty of it free (see FitsInRam): then nothing is written
-// while playing, and saving a clip doesn't have to read it back first. Otherwise it is in a ring file on disk, and in RAM there is only a
+// Storage: the packet data is in a ring file on disk, in RAM there is only a
 // small index (~48 bytes per packet; at 60 fps and two audio tracks ≈ 7 KB per second, so
-// 10 min ≈ 4 MB, 1 h ≈ 26 MB, 2 h ≈ 53 MB) plus a 1 MB write buffer. The RAM demand is then
+// 10 min ≈ 4 MB, 1 h ≈ 26 MB, 2 h ≈ 53 MB) plus a 1 MB write buffer. The RAM demand is thus
 // independent of the bitrate and grows only slightly with the length; the ring file, however,
 // grows proportionally to length × bitrate (see Start()).
 // Clip that is currently being written: "Name.clip-tmp.mkv"
@@ -35,7 +33,7 @@ class ReplayBuffer {
   ReplayBuffer(const ReplayBuffer&) = delete;
   ReplayBuffer& operator=(const ReplayBuffer&) = delete;
 
-  // Creates the buffer (size from bitrate × duration + reserve) and attaches to the session.
+  // Creates the ring file (size from bitrate × duration + reserve) and attaches to the session.
   void Start(CaptureSession& session, int seconds, int videoKbps, int audioKbpsTotal,
              const std::filesystem::path& dir, double peakFactor = 1.5);  // peaks above the video bitrate (VBR)
   void Stop();
@@ -82,12 +80,6 @@ class ReplayBuffer {
   };
 
   void OnPacket(const AVPacket* pkt);
-  bool Open() const { return inRam_ || file_ != INVALID_HANDLE_VALUE; }
-  void OpenFile(const std::filesystem::path& dir);
-  void Prepare(CaptureSession& session);
-  static bool FitsInRam(uint64_t bytes);
-  void StoreInRam(const uint8_t* data, size_t size);  // mutex_ held
-  void FreeOldRam();                                  // mutex_ held: chunks that neither the index nor a running clip needs
   void FlushWriteBuffer();                           // caller must NOT hold mutex_: the hotkey needs it while the disk is busy
   void ReadRing(HANDLE file, uint64_t logical, uint8_t* dst, size_t size) const;
   void TrimLocked();
@@ -109,11 +101,6 @@ class ReplayBuffer {
   std::vector<uint8_t> out_;     // being written right now (ioMutex_)
   mutable std::mutex mutex_;     // only ever held briefly
   std::deque<Entry> index_;
-  struct FreeChunk { void operator()(uint8_t* p) const { VirtualFree(p, 0, MEM_RELEASE); } };
-  bool inRam_ = false;
-  std::deque<std::unique_ptr<uint8_t, FreeChunk>> chunks_;  // consecutive pieces of the packet data
-  uint64_t firstChunk_ = 0;                                 // number of chunks_.front() (logical offset / chunk size)
-  uint64_t clipFrom_ = UINT64_MAX;                          // a running clip still reads from here on
   HANDLE file_ = INVALID_HANDLE_VALUE;
   std::filesystem::path path_;
   uint64_t capacity_ = 0;
