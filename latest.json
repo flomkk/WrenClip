@@ -1,28 +1,34 @@
 {
-    "version":  "0.6.30",
+    "version":  "0.6.31",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.30/WrenClip-Update.exe",
-    "size":  66421248,
-    "sha256":  "7b4b9bb6573351531c07c243c3c4269cb14ea461cb256b3c70daf3bf0c731304",
-    "signature":  "UJNSMly43czYZoWWDiKFS266EOGrnDJBEVi4jDs4UjgVJ7pUJPFUccCLm5FJB+47NwtrqHllMxwSdLHWE10obQ==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.31/WrenClip-Update.exe",
+    "size":  66422272,
+    "sha256":  "37ba9f9bb1c27c25e1c2010afbac0247923072433688555a2f957abeeaaddf1b",
+    "signature":  "Seq3tWV/ALWlwhnUeni/nEKZmGysSrD+0+1mIuilA9nyfnKzwRT8tdjz9Yp8gh0Zg44vHxB+gGmvonIfBfCcww==",
     "notes":  {
                   "de":  [
                              "Clips laufen flüssig: In schnellen Szenen gibt es kaum noch doppelte Bilder",
                              "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme kaum noch",
+                             "Clips zeigen ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
+                             "Die Galerie lässt sich nach Spiel filtern, und du kannst Clips selbst ein Spiel zuordnen",
                              "Im Editor hörst du alle eingeschalteten Spuren zusammen, auch ohne den Mix",
-                             "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
                              "Unterbrochene Uploads und AV1-Umwandlungen gehen nach einem Absturz oder Neustart weiter",
-                             "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner"
+                             "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
+                             "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner",
+                             "Ausgewählte Tags über der Galerie haben eine kräftigere, saubere Umrandung"
                          ],
                   "en":  [
                              "Clips play smoothly: fast scenes hardly contain any repeated frames now",
                              "Saving a clip: the notification appears at once, and saving hardly slows down the game or the recording anymore",
+                             "Clips show their game with its logo, over 240 games are recognized, no matter which launcher",
+                             "The gallery can be filtered by game, and you can assign a game to clips yourself",
                              "In the editor you hear all tracks that are turned on together, even without the mix",
-                             "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
                              "Interrupted uploads and AV1 conversions continue after a crash or a restart",
-                             "Removing the temperature driver no longer starts anything with admin rights from the program folder"
+                             "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
+                             "Removing the temperature driver no longer starts anything with admin rights from the program folder",
+                             "Selected tags above the gallery have a bolder, cleaner outline"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.30",
-    "published":  "2026-12-29T21:47:14Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.31",
+    "published":  "2026-12-29T22:02:26Z"
 }
