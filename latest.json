@@ -1,22 +1,28 @@
 {
-    "version":  "0.6.29",
+    "version":  "0.6.30",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.29/WrenClip-Update.exe",
-    "size":  66409472,
-    "sha256":  "a79fec3d59ccc0b5c802f685085f30f62a73e9947a677d2de02a1dc0b3382180",
-    "signature":  "nPAi0g8TppmtTybBnrtBWYYGnYrwD/DFG2ef/XVNi/LP2o+jhfgjECMJ7vqi57RDE20HPVMEihkYmfpB+9ouUA==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.30/WrenClip-Update.exe",
+    "size":  66421248,
+    "sha256":  "7b4b9bb6573351531c07c243c3c4269cb14ea461cb256b3c70daf3bf0c731304",
+    "signature":  "UJNSMly43czYZoWWDiKFS266EOGrnDJBEVi4jDs4UjgVJ7pUJPFUccCLm5FJB+47NwtrqHllMxwSdLHWE10obQ==",
     "notes":  {
                   "de":  [
-                             "Clips zeigen jetzt ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
-                             "Die Galerie lässt sich nach Spiel filtern, die Suche findet Clips auch über den Spielnamen",
-                             "Über das Clip-Menü lässt sich ein Spiel selbst zuordnen, auch für mehrere Clips auf einmal"
+                             "Clips laufen flüssig: In schnellen Szenen gibt es kaum noch doppelte Bilder",
+                             "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme kaum noch",
+                             "Im Editor hörst du alle eingeschalteten Spuren zusammen, auch ohne den Mix",
+                             "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
+                             "Unterbrochene Uploads und AV1-Umwandlungen gehen nach einem Absturz oder Neustart weiter",
+                             "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner"
                          ],
                   "en":  [
-                             "Clips now show their game with its logo, over 240 games are recognized, no matter which launcher",
-                             "The gallery can be filtered by game, and the search also finds clips by the name of the game",
-                             "The clip menu lets you assign a game yourself, also for several clips at once"
+                             "Clips play smoothly: fast scenes hardly contain any repeated frames now",
+                             "Saving a clip: the notification appears at once, and saving hardly slows down the game or the recording anymore",
+                             "In the editor you hear all tracks that are turned on together, even without the mix",
+                             "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
+                             "Interrupted uploads and AV1 conversions continue after a crash or a restart",
+                             "Removing the temperature driver no longer starts anything with admin rights from the program folder"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.29",
-    "published":  "2026-12-25T15:38:57Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.30",
+    "published":  "2026-12-29T21:47:14Z"
 }
