@@ -1543,6 +1543,7 @@ void App::SaveReplay() {
     return;
   }
   if (savingClip_) {
+    replay_.Hurry();  // somebody is waiting for the next one
     Notify(Tr(L"Clip nicht gespeichert"), Tr(L"Der vorige Clip wird noch gespeichert."), true);
     return;
   }
@@ -1570,7 +1571,7 @@ void App::SaveReplay() {
   Notify(Tr(L"Clip wird gespeichert"), DescribeTime(seconds), false, ToastKind::ClipSaving, {}, picture);
   log::Info("Clip requested, notification up after {} ms", GetTickCount() - pressed);
   // Write in the background, but not in Windows' background mode: a game leaves so little over then that a clip takes up to
-  // a minute. It is about a second of work for one core.
+  // a minute. SaveClip itself writes slowly while a game needs the CPU.
   clipThread_ = std::thread([this, expected, clipBytes, config = config_, seen = SeenPrograms(), result = std::move(pending)]() mutable {
     try {
       // the clip has to fit entirely, otherwise it breaks off in the middle

@@ -94,6 +94,8 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
    with only an index in RAM (≈ 40 bytes/packet) → RAM use independent of the Replay length.
    Saving a clip: the notification comes first, everything that touches the disk happens afterwards on its own thread.
    The clip is written in large blocks past the file cache of Windows, so that it can't slow down other programs.
+   If the CPU is more than 40 % busy when saving, only 80 MB per second are written: an encrypted drive otherwise takes several
+   cores away from the game.
 3. **Event-driven instead of polling:** WGC `FrameArrived`, WASAPI events,
    `MsgWaitForMultipleObjects` in the main thread. No thread spins idly.
 4. **Frame pacing:** WGC delivers every refresh of the monitor (at most four times the frame rate). A frame waits

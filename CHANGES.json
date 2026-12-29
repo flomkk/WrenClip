@@ -1,7 +1,7 @@
 {
   "de": [
     "Clips laufen flüssig: In schnellen Szenen gibt es kaum noch doppelte Bilder",
-    "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme nicht mehr aus",
+    "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme kaum noch",
     "Im Editor hörst du alle eingeschalteten Spuren zusammen, auch ohne den Mix",
     "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
     "Unterbrochene Uploads und AV1-Umwandlungen gehen nach einem Absturz oder Neustart weiter",
@@ -9,7 +9,7 @@
   ],
   "en": [
     "Clips play smoothly: fast scenes hardly contain any repeated frames now",
-    "Saving a clip: the notification appears at once, and saving no longer slows down the game or the recording",
+    "Saving a clip: the notification appears at once, and saving hardly slows down the game or the recording anymore",
     "In the editor you hear all tracks that are turned on together, even without the mix",
     "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
     "Interrupted uploads and AV1 conversions continue after a crash or a restart",

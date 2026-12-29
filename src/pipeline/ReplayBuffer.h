@@ -58,6 +58,8 @@ class ReplayBuffer {
   double ClipProgress() const { return clipProgress_; }
   // Something else went wrong before SaveClip: forget the cut, the buffer simply continues
   void CancelCut();
+  // write the running clip as fast as the disk can, even if a game is running
+  void Hurry() { hurry_ = true; }
   // stop waiting for the keyframe (before exiting, when perhaps no more packets come)
   void FinishCut();
 
@@ -87,7 +89,7 @@ class ReplayBuffer {
   bool ClipComplete() const;             // last frame of the clip is there
   bool AudioReached(int64_t videoPts) const;  // every audio track is there up to this frame
   std::vector<Entry> TakeClip();         // waits for the cut and splits the index there
-  double WriteClip(const std::filesystem::path& file, const std::vector<Entry>& entries);
+  double WriteClip(const std::filesystem::path& file, const std::vector<Entry>& entries, bool gentle);
 
   CaptureSession* session_ = nullptr;
   int sinkId_ = 0;
@@ -120,6 +122,7 @@ class ReplayBuffer {
   int64_t clipEnd_ = 0;            // first frame that no longer belongs to the clip
   bool clipFull_ = false;          // full length: wait until the frame before clipEnd_ is there
   std::atomic<double> clipProgress_{0};
+  std::atomic<bool> hurry_{false};
   int64_t lastVideo_ = AV_NOPTS_VALUE;  // newest frame in the buffer
 };
 

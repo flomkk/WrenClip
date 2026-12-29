@@ -32,7 +32,9 @@ constexpr ULONGLONG kCount = 100;        // this often the percentage changes at
 constexpr UINT kFrame = 10;          // interval during the motion (Windows rounds to about 16 ms)
 constexpr UINT kFrameLine = 30;      // interval while only the progress is running
 constexpr ULONGLONG kStay = 4000, kStayError = 7000, kStayUpdated = 3000;
-constexpr ULONGLONG kStaySaving = 1'800'000;  // "saving" stays until the update; emergency brake only
+// "saving" is replaced as soon as the clip is there. If that takes longer (gently in a game), it doesn't stay in the picture:
+// the finished clip then gets a card of its own
+constexpr ULONGLONG kStaySaving = 6000;
 constexpr size_t kMaxItems = 3;
 constexpr size_t kMaxPending = 24;  // this many wait at most; beyond that the oldest ordinary notification is dropped
 constexpr ULONGLONG kPill = 320;    // sliding the "+ n more" pill in and out

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <mutex>
 #include <vector>
@@ -26,6 +27,8 @@ class Muxer {
 
   // Container is derived from the file extension (.mp4 / .mkv).
   void Open(const std::filesystem::path& file, Mode mode);
+  // Mode::Clip: called with the size before every block that goes to the disk, to spread the work (before Open)
+  void SetPace(std::function<void(size_t)> pace) { pace_ = std::move(pace); }
   // Must be called for every track before WriteHeader(); returns the stream index.
   int AddStream(const AVCodecParameters* par, AVRational encoderTimeBase,
                 const std::string& title = {});
@@ -45,9 +48,12 @@ class Muxer {
  private:
   std::mutex mutex_;
   void CloseFile();  // caller holds mutex_
+  static int WriteClipBlock(void* self, const uint8_t* data, int size);
+  static int64_t SeekClip(void* self, int64_t offset, int whence);
 
   std::filesystem::path file_;
   HANDLE clip_ = INVALID_HANDLE_VALUE;  // Mode::Clip writes past the lazy writer of Windows
+  std::function<void(size_t)> pace_;
   AVFormatContext* fmt_ = nullptr;
   std::vector<AVRational> encoderTb_;
   bool headerWritten_ = false;

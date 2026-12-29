@@ -7,6 +7,7 @@
 #include <format>
 #include <iterator>
 #include <memory>
+#include <thread>
 
 #include "output/FileNamer.h"
 #include "output/Muxer.h"
@@ -20,11 +21,36 @@ namespace {
 constexpr size_t kWriteBuffer = 1 << 20;            // 1 MB
 constexpr uint64_t kReadBlock = 4ull << 20;         // a clip is read in blocks: per packet that would be over 100,000 accesses
 constexpr uint64_t kReserve = 32ull << 20;          // fixed reserve in the ring file
+// Writing hundreds of MB per second takes several cores if the drive is encrypted. In a measured round of Call of Duty the
+// graphics card went from 92 to 78 % while a clip was saved. From this CPU load on, a clip is therefore written slowly.
+constexpr double kBusy = 0.40;
+constexpr double kGentleRate = 80.0 * (1 << 20);    // bytes per second
 constexpr double kExtraSeconds = 3.0;               // oldest keyframe before the window
 // The requested keyframe is there after about 100 ms. If it doesn't come, a regular one does (default: every 2 s).
 constexpr auto kCutTimeout = std::chrono::milliseconds(3000);
 // audio and video arrive offset: wait this long after the cut keyframe for stragglers
 constexpr auto kCutSettle = std::chrono::milliseconds(250);
+
+// Share of the time all cores were busy since the object was made
+class CpuLoad {
+ public:
+  CpuLoad() { Read(idle_, total_); }
+  double Busy() const {
+    uint64_t idle, total;
+    Read(idle, total);
+    return total > total_ ? 1.0 - static_cast<double>(idle - idle_) / static_cast<double>(total - total_) : 0;
+  }
+
+ private:
+  static void Read(uint64_t& idle, uint64_t& total) {
+    FILETIME i = {}, k = {}, u = {};
+    GetSystemTimes(&i, &k, &u);
+    const auto value = [](const FILETIME& t) { return static_cast<uint64_t>(t.dwHighDateTime) << 32 | t.dwLowDateTime; };
+    idle = value(i);
+    total = value(k) + value(u);  // the kernel time contains the idle time
+  }
+  uint64_t idle_ = 0, total_ = 0;
+};
 
 void PositionalIo(HANDLE file, uint64_t offset, void* data, DWORD size, bool write) {
   OVERLAPPED ov = {};
@@ -270,6 +296,7 @@ double ReplayBuffer::RequestCut() {
   if (key == index_.end() || last->pts <= key->pts) return 0;
 
   clipProgress_ = 0;
+  hurry_ = false;
   cutPending_ = true;
   cutNow_ = false;
   cutPts_ = AV_NOPTS_VALUE;
@@ -299,7 +326,7 @@ void ReplayBuffer::CancelCut() {
 
 void ReplayBuffer::FinishCut() {
   std::lock_guard lock(mutex_);
-  cutNow_ = true;
+  cutNow_ = hurry_ = true;
   cutCv_.notify_all();
 }
 
@@ -377,12 +404,15 @@ double ReplayBuffer::SaveClip(const std::filesystem::path& file) {
   using Clock = std::chrono::steady_clock;
   const auto ms = [](Clock::duration d) { return std::chrono::duration_cast<std::chrono::milliseconds>(d).count(); };
   const auto began = Clock::now();
+  const CpuLoad load;  // while waiting for the end of the clip nothing is written yet: that is the load of the others
   const std::vector<Entry> entries = TakeClip();
   const auto taken = Clock::now();
+  const double busy = load.Busy();
   try {
-    const double seconds = WriteClip(file, entries);
+    const double seconds = WriteClip(file, entries, busy >= kBusy);
     std::error_code ec;
-    log::Info("Clip timing: waited {} ms for the end, wrote {} MB in {} ms", ms(taken - began), std::filesystem::file_size(file, ec) >> 20, ms(Clock::now() - taken));
+    log::Info("Clip timing: waited {} ms for the end, CPU {:.0f} % busy, wrote {} MB in {} ms{}", ms(taken - began), busy * 100, std::filesystem::file_size(file, ec) >> 20, ms(Clock::now() - taken),
+              busy >= kBusy ? " (gently)" : "");
     return seconds;
   } catch (...) {
     // Not saved: everything the ring file still contains goes back into the index (TrimLocked throws out the rest)
@@ -401,7 +431,7 @@ double ReplayBuffer::SaveClip(const std::filesystem::path& file) {
   }
 }
 
-double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vector<Entry>& entries) {
+double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vector<Entry>& entries, bool gentle) {
   // params_ and file_ only change in Start/Stop, and both wait for the running clip first
   // (App::StopReplay). The mutex here only protects the index and the write position.
   std::vector<StreamInfo> streams;
@@ -434,6 +464,13 @@ double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vec
   uint64_t blockStart = 0;
   const uint64_t end = entries.back().logicalOffset + entries.back().size;
   try {
+    if (gentle)
+      mux.SetPace([this, next = std::chrono::steady_clock::now()](size_t size) mutable {
+        while (!hurry_ && std::chrono::steady_clock::now() < next) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        // Sleeping is inaccurate, so one block may be made up for. Not more: after a slow write that would be a burst again
+        const std::chrono::microseconds step(static_cast<int64_t>(size / kGentleRate * 1e6));
+        next = std::max(next, std::chrono::steady_clock::now() - step) + step;
+      });
     mux.Open(tmp, Muxer::Mode::Clip);
     for (const StreamInfo& s : streams) mux.AddStream(s.params, s.timeBase, s.title);
     mux.WriteHeader();

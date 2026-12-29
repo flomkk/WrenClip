@@ -10,14 +10,19 @@ namespace {
 // Hundreds of MB at once would pile up in the file cache of Windows. While a game uses the whole CPU, Windows is slow to write
 // them out and then holds up everybody who writes, the running recording too (20 s measured). So: large blocks, written through.
 constexpr int kClipBlock = 4 << 20;
+} // namespace
 
-int WriteClipBlock(void* file, const uint8_t* data, int size) {
+int Muxer::WriteClipBlock(void* self, const uint8_t* data, int size) {
+  const Muxer& mux = *static_cast<Muxer*>(self);
+  const HANDLE file = mux.clip_;
+  if (mux.pace_) mux.pace_(static_cast<size_t>(size));
   DWORD done = 0;
   if (!WriteFile(file, data, static_cast<DWORD>(size), &done, nullptr)) return GetLastError() == ERROR_DISK_FULL ? AVERROR(ENOSPC) : AVERROR(EIO);
   return done == static_cast<DWORD>(size) ? size : AVERROR(EIO);
 }
 
-int64_t SeekClip(void* file, int64_t offset, int whence) {
+int64_t Muxer::SeekClip(void* self, int64_t offset, int whence) {
+  const HANDLE file = static_cast<Muxer*>(self)->clip_;
   LARGE_INTEGER to, at;
   if (whence & AVSEEK_SIZE) return GetFileSizeEx(file, &at) ? at.QuadPart : AVERROR(EIO);
   to.QuadPart = offset;
@@ -25,7 +30,6 @@ int64_t SeekClip(void* file, int64_t offset, int whence) {
   const DWORD from = whence == SEEK_SET ? FILE_BEGIN : whence == SEEK_CUR ? FILE_CURRENT : FILE_END;
   return SetFilePointerEx(file, to, &at, from) ? at.QuadPart : AVERROR(EIO);
 }
-} // namespace
 
 Muxer::~Muxer() { Abort(); }
 
@@ -52,7 +56,7 @@ void Muxer::Open(const std::filesystem::path& file, Mode mode) {
                         FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (clip_ == INVALID_HANDLE_VALUE) AvCheck(AVERROR(EIO), "Datei öffnen");
     auto* buffer = static_cast<unsigned char*>(av_malloc(kClipBlock));
-    if (buffer) fmt_->pb = avio_alloc_context(buffer, kClipBlock, 1, clip_, nullptr, WriteClipBlock, SeekClip);
+    if (buffer) fmt_->pb = avio_alloc_context(buffer, kClipBlock, 1, this, nullptr, WriteClipBlock, SeekClip);
     if (!fmt_->pb) {
       av_free(buffer);
       throw std::bad_alloc();
