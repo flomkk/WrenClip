@@ -1,7 +1,7 @@
 # WrenClip – Architecture
 
 A lightweight screen capture tool for Windows 10/11 (ShadowPlay alternative).
-Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode.
+Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode (plus the Replay itself when it is kept in memory).
 
 ## 1. Choice of language and technology
 
@@ -31,12 +31,13 @@ src/
   encode/                EncoderProbe   – detects NVENC/AMF/QSV/x264 and supported codecs
                          VideoEncoder   – libavcodec with D3D11 hardware frames (zero-copy)
                          AudioEncoder   – AAC (48 kHz, stereo)
-  buffer/                ReplayBuffer   – ring buffer for *encoded* packets (RAM index + file on disk)
+  buffer/                ReplayBuffer   – ring buffer for *encoded* packets (in RAM, or RAM index + file on disk)
   output/                Muxer          – write MP4/MKV (libavformat)
                          FileNamer      – file name scheme with date/time
                          StorageLimit   – limit storage space: counted clips, selection, deletion (test: --test-storage)
                          StorageKeeper  – applies the limit in the running core
                          FrameServer    – --scrub: single frames while dragging on the timeline (stdin/stdout)
+                         AudioServer    – --edit-audio: all audio tracks of a clip, mixed by the editor while playing
                          Transcoder     – HEVC → AV1 (SVT-AV1) while idle, for GPUs without an AV1 encoder
   upload/                OAuth          – Google OAuth 2.0 (loopback redirect + PKCE)
                          CredentialStore– Windows Credential Manager (CredWriteW/CredReadW)
@@ -67,7 +68,7 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
                                                   ┌─────────────────────────────────┐
                                     Replay mode   │ ReplayBuffer (ring)             │
                                                   │  RAM: packet index (a few KB)   │
-                                                  │  Disk: ring file (preallocated) │
+                                                  │  RAM or ring file: packet data  │
                                                   └────────────┬────────────────────┘
                                                  "Clip" hotkey  │ from keyframe, max. Replay length
                                                                 ▼
@@ -89,9 +90,11 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
    The D3D11 device is shared with FFmpeg (`AV_HWDEVICE_TYPE_D3D11VA`), and the NV12 textures
    come straight from FFmpeg's hardware frame pool.
 2. **Buffer encoded packets, not raw frames:** 1 min of 1080p60 at 20 Mbit/s ≈ 150 MB.
-   So the packet data lives in a **preallocated ring file** in the temp folder,
-   with only an index in RAM (≈ 40 bytes/packet) → RAM use independent of the Replay length.
-   For short buffers (≤ 64 MB), optionally a pure RAM ring.
+   If plenty of RAM is free (the largest possible buffer plus a quarter of the installed memory, at least 4 GB),
+   the packet data stays **in RAM**: nothing is written while playing, and saving a clip doesn't have to read it back first.
+   Otherwise it lives in a **preallocated ring file** in the temp folder, with only an index in RAM (≈ 40 bytes/packet).
+   Saving a clip: the notification comes first, everything that touches the disk happens afterwards on its own thread.
+   The clip is written in large blocks past the file cache of Windows, so that it can't slow down other programs.
 3. **Event-driven instead of polling:** WGC `FrameArrived`, WASAPI events,
    `MsgWaitForMultipleObjects` in the main thread. No thread spins idly.
 4. **Frame pacing:** WGC delivers every refresh of the monitor (at most four times the frame rate). A frame waits
@@ -133,7 +136,7 @@ While gaming, the load stays as low as with normal HEVC recording.
 | Frame clock (MMCSS) | wakes exactly every 1/fps, converts the newest frame BGRA→NV12 (GPU commands only), copies it into an encoder frame, queues it. Never touches the disk, not even for the log |
 | Encoder (MMCSS) | `avcodec_send_frame` / `receive_packet`, distributes packets to recording/Replay. Separate from the clock because NVENC may wait until the GPU (busy with the game) has executed our copy |
 | Audio (per source, MMCSS "Audio") | WASAPI events → fill gaps with silence → mix track → AAC. Windows converts directly to 48 kHz/stereo/float via `AUTOCONVERTPCM`, so no resampler of our own. Video frame 0 and audio sample 0 share the same QPC zero point → in sync |
-| Writer (below normal priority) | takes all packets (video + audio) from a queue and writes them to the recording file and the Replay ring file. This way the encoder never waits for the disk – a briefly hanging drive (antivirus, cloud sync) costs no frames. Statistics to the log every 10 s |
+| Writer (MMCSS) | takes all packets (video + audio) from a queue and writes them to the recording file and the Replay ring file. This way the encoder never waits for the disk – a briefly hanging drive (antivirus, cloud sync) costs no frames. Statistics to the log every 10 s |
 | Upload | OAuth refresh, resumable upload, retry with backoff |
 
 ## 6. Error handling

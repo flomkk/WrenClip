@@ -44,7 +44,10 @@ class Muxer {
 
  private:
   std::mutex mutex_;
+  void CloseFile();  // caller holds mutex_
+
   std::filesystem::path file_;
+  HANDLE clip_ = INVALID_HANDLE_VALUE;  // Mode::Clip writes past the lazy writer of Windows
   AVFormatContext* fmt_ = nullptr;
   std::vector<AVRational> encoderTb_;
   bool headerWritten_ = false;

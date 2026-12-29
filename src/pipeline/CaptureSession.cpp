@@ -11,6 +11,7 @@
 
 #include "util/Lang.h"
 #include "util/Log.h"
+#include "util/PriorityThread.h"
 #include "util/Strings.h"
 
 namespace wrenclip {
@@ -432,7 +433,8 @@ void CaptureSession::Dispatch(const AVPacket* pkt) {
 }
 
 void CaptureSession::WriterLoop() {
-  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+  // little work, but the hotkey and the cut of a clip wait for it: a game using the whole CPU must not hold it up
+  const PriorityThread priority;
   LARGE_INTEGER freq, t0, t1;
   QueryPerformanceFrequency(&freq);
   for (;;) {

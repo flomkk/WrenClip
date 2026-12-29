@@ -65,6 +65,7 @@ public partial class MainWindow
             CropArea.Set(new Rect(0, 0, 1, 1), false);
             FadeShade.Opacity = 0;
             HideEffects();
+            CloseEditAudio();
             Player.SpeedRatio = CurrentSpeed();
             Player.Volume = VolumeBar.Value;
         }
@@ -128,6 +129,7 @@ public partial class MainWindow
         _exported = null;
         HideEffects();
         ReleaseGapless();  // Agent 3: release the second player (seamless boundaries)
+        CloseEditAudio();
         _undo.Clear();
         _redo.Clear();
         if (EditToggle == null || Timeline == null) return;
@@ -1342,7 +1344,7 @@ public partial class MainWindow
         {
             0 => L.T("Dieses Video hat keine Tonspur."),
             1 => L.T("Lautstärke der ganzen Spur. Zusätzlich lässt sich jedes Segment einzeln anpassen."),
-            _ => L.T("In der Vorschau hörst du nur die erste Spur. Der fertige Clip enthält alle eingeschalteten Spuren."),
+            _ => L.T("Du hörst alle eingeschalteten Spuren zusammen. Ist der Mix an, hörst du nur ihn, denn er enthält die anderen schon. Der fertige Clip enthält alle eingeschalteten Spuren."),
         };
     }
 
@@ -1354,6 +1356,7 @@ public partial class MainWindow
         EndGapless(keepPosition: true);
         _inGap = false;
         Player.Pause();
+        _editAudio?.Follow(0, 1, false, []);
         SetPlaying(false);
     }
 
@@ -1435,10 +1438,64 @@ public partial class MainWindow
         FadeShade.Opacity = 1 - fade;
         var track = _edit.Tracks.FirstOrDefault();
         double gain = track == null ? 1 : _edit.IsSilent(track) ? 0 : Math.Pow(10, (track.Gain + (s.Deleted ? 0 : s.Volume)) / 20);
-        Player.Volume = Math.Clamp(VolumeBar.Value * gain * fade, 0, 1);
+        bool mixed = MixTracks(time, VolumeBar.Value * fade, s.Deleted ? 0 : s.Volume);
+        Player.Volume = mixed ? 0 : Math.Clamp(VolumeBar.Value * gain * fade, 0, 1);
         GaplessMirrorVolume();  // Agent 3: during the seamless switch the second player plays
-        int[] peaks = Timeline.Waves.FirstOrDefault()?.Peaks ?? [];
-        Meter.Level = _isPlaying && peaks.Length > 0 ? peaks[Math.Clamp((int)(time / _edit.Duration * peaks.Length), 0, peaks.Length - 1)] / 100.0 * gain * fade : 0;
+        double level = 0;
+        if (_isPlaying)
+            foreach (int i in AudibleTracks())
+            {
+                int[] peaks = Timeline.Waves[i].Peaks;
+                if (peaks.Length == 0) continue;
+                double own = Math.Pow(10, (_edit.Tracks[i].Gain + (s.Deleted ? 0 : s.Volume)) / 20);
+                level = Math.Max(level, peaks[Math.Clamp((int)(time / _edit.Duration * peaks.Length), 0, peaks.Length - 1)] / 100.0 * own * fade);
+            }
+        Meter.Level = level;
+    }
+
+    private EditAudio? _editAudio;
+
+    /// <summary>
+    /// The tracks to be heard. The mix is always the first track and already contains the others: while it is on, only it plays,
+    /// otherwise everything would sound twice. Without it all tracks that are on play together.
+    /// </summary>
+    private List<int> AudibleTracks()
+    {
+        if (_edit == null) return [];
+        var on = Enumerable.Range(0, Math.Min(Timeline.Waves.Count, _edit.Tracks.Count)).Where(i => !_edit.IsSilent(_edit.Tracks[i])).ToList();
+        return on.Count > 1 && on[0] == 0 && (Timeline.Waves[0].Name + " ").StartsWith("Mix ", StringComparison.Ordinal) ? [0] : on;
+    }
+
+    /// <summary>Plays the tracks the player of Windows can't: anything but the first one alone. False = the player's own sound counts.</summary>
+    private bool MixTracks(double time, double volume, double segmentGain)
+    {
+        var tracks = AudibleTracks();
+        bool needed = tracks.Count > 1 || (tracks.Count == 1 && tracks[0] > 0);
+        if (needed && _currentPath != null && (_editAudio == null || _editAudio.FilePath != _currentPath))
+        {
+            CloseEditAudio();
+            try
+            {
+                _editAudio = new EditAudio(_currentPath);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                DebugLog.Write("WARN", "Edit audio: " + DebugLog.Msg(ex));
+                return false;
+            }
+        }
+        if (_editAudio is not { } audio) return false;
+        var gains = new float[_edit!.Tracks.Count];
+        if (needed && !Player.IsMuted)
+            foreach (int i in tracks) gains[i] = (float)(volume * Math.Pow(10, (_edit.Tracks[i].Gain + segmentGain) / 20));
+        audio.Follow(Player.Position.TotalSeconds, Player.SpeedRatio, needed && _isPlaying && !_inGap, gains);
+        return needed && audio.Ready;
+    }
+
+    private void CloseEditAudio()
+    {
+        _editAudio?.Dispose();
+        _editAudio = null;
     }
 
     private bool _inGap;                                   // Gap: time runs on without video
@@ -1452,6 +1509,7 @@ public partial class MainWindow
         if (!_isPlaying)
         {
             Meter.Level = 0;
+            _editAudio?.Follow(time, 1, false, []);
             return;
         }
         if (_inGap)
@@ -1522,6 +1580,7 @@ public partial class MainWindow
         _gapFrom = from;
         _gapClock.Restart();
         Player.Pause();
+        _editAudio?.Follow(0, 1, false, []);
         ShowSeq(from);
     }
 

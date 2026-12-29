@@ -22,6 +22,7 @@
 #include "output/ClipTrimmer.h"
 #include "output/FileNamer.h"
 #include "output/FilmStrip.h"
+#include "output/AudioServer.h"
 #include "output/FrameServer.h"
 #include "output/StorageLimit.h"
 #include "upload/GoogleAuth.h"
@@ -419,6 +420,15 @@ int RunScrub(const std::wstring& inFile, int width, int height) {
     HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
     DWORD written;
     if (err && err != INVALID_HANDLE_VALUE) WriteFile(err, text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+    return 1;
+  }
+}
+
+int RunEditAudio(const std::wstring& inFile) {
+  try {
+    RunAudioServer(WideToUtf8(inFile));
+    return 0;
+  } catch (const std::exception&) {  // the editor then stays with the sound of the player
     return 1;
   }
 }

@@ -142,8 +142,8 @@ track then no longer reacts to the volume line, mute and solo) and the arrow (co
 
 - **Effects per segment:** speed 25–400% (optionally with a ramp, i.e. a smooth transition), volume −24 to +12 dB, fade in
   and out. For the whole clip: crop original, 16:9, 9:16, 1:1 or free. When splitting, the ramp continues across the cut, the length stays the same.
-- **Audio tracks:** volume, mute (M) and solo (S) per track. Muted tracks are missing from the finished clip. The preview only plays
-  the first audio track.
+- **Audio tracks:** volume, mute (M) and solo (S) per track. Muted tracks are missing from the finished clip. The preview plays
+  all tracks that are turned on together. While the mix is on, you only hear the mix, because it already contains the others.
 - **Graphics (“Graphics” tab):** titles and texts as layers over the picture: text, time range in seconds of the finished clip,
   font, size, color, outline, bold/italic/shadow, position (grid and sliders), fade in and out. The preview in the picture is rough,
   the export draws the text sharply (re-encoding required).
@@ -331,9 +331,10 @@ and capitalization doesn't matter.
 
 ### Long Replay
 
-The ring file is stored on disk and takes up about `bitrate × 1.5 × length × 1.25`
+If plenty of memory is free when Replay starts, it is kept there (at 20 Mbit/s ≈ 1.5 GB for 10 min) and nothing is written
+to disk while you play. Otherwise a ring file is stored on disk, which takes up about `bitrate × 1.5 × length × 1.25`
 (20 Mbit/s: ≈ 3 GB for 10 min, ≈ 17 GB for 60 min). The settings GUI shows the requirement and warns if there is
-too little free space. Memory use hardly grows: only the packet index (≈ 4 MB per 10 min, ≈ 53 MB at 2 h).
+too little free space. Memory use then hardly grows: only the packet index (≈ 4 MB per 10 min, ≈ 53 MB at 2 h).
 A saved clip is at most as long as Replay – so with a Replay length of 20 min, 20 min. Saving empties Replay:
 it starts over from that moment, so the next clip contains nothing from the previous one.
 

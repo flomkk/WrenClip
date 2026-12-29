@@ -47,5 +47,6 @@ int RunWaveform(const std::wstring& inFile, int buckets);
 int RunFilmStrip(const std::wstring& inFile, const std::wstring& outFile, int count, int thumbWidth, int thumbHeight, const std::wstring& earlyFile);
 // runs until the end of stdin; stdout carries only picture data, errors go to stderr
 int RunScrub(const std::wstring& inFile, int width, int height);
+int RunEditAudio(const std::wstring& inFile);  // --edit-audio <file>: all audio tracks for the editor (protocol see output/AudioServer.h)
 
 } // namespace wrenclip

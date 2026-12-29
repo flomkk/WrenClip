@@ -604,12 +604,17 @@ void Toast::Tick() {
   if (items_.empty()) {
     KillTimer(hwnd_, kTimer);
     interval_ = 0;
+    if (frames_) log::Debug("Notification: {} frames in motion, longest gap {} ms", frames_, longestGap_);
+    lastFrame_ = longestGap_ = 0;
+    frames_ = 0;
     ShowWindow(hwnd_, SW_HIDE);
     ReleaseCanvas();
     PlaceClickArea(now);
     return;
   }
   Render(now);
+  if (interval_ == kFrame && lastFrame_) longestGap_ = max(longestGap_, now - lastFrame_), ++frames_;
+  lastFrame_ = now;
   UINT frame = 0;
   ULONGLONG wait = ~0ull;
   if (now < pillStart_ + kPill) frame = kFrame;

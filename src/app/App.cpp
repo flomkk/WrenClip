@@ -25,6 +25,7 @@
 #include "util/DataStore.h"
 #include "util/Lang.h"
 #include "util/Log.h"
+#include "util/PriorityThread.h"
 #include "util/Paths.h"
 #include "util/Strings.h"
 
@@ -297,6 +298,8 @@ bool App::Init() {
 }
 
 int App::Run() {
+  // hotkeys and notifications: rarely anything to do, but then at once, even if a game uses the whole CPU
+  const PriorityThread priority;
   MSG msg;
   for (;;) {
     MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
@@ -1534,6 +1537,7 @@ void App::ToggleReplay() {
 }
 
 void App::SaveReplay() {
+  const DWORD pressed = static_cast<DWORD>(GetMessageTime());
   if (!replayActive_) {
     Notify(Tr(L"Clip nicht gespeichert"), Tr(L"Das Replay ist aus."), true);
     return;
@@ -1542,30 +1546,9 @@ void App::SaveReplay() {
     Notify(Tr(L"Clip nicht gespeichert"), Tr(L"Der vorige Clip wird noch gespeichert."), true);
     return;
   }
-  // the clip has to fit entirely, otherwise it breaks off in the middle
   const uint64_t clipBytes = replay_.ClipBytes();
-  const uint64_t minFree = std::max<uint64_t>(static_cast<uint64_t>(config_.output.minFreeSpaceMB) * 1024 * 1024,
-                                              clipBytes + (256ull << 20));
-  const auto free = FreeDiskBytes(config_.OutputFolder());
-  if (!free) {
-    Notify(Tr(L"Clip nicht gespeichert"), UnreachableText(config_.OutputFolder()), true);
-    return;
-  }
-  if (*free < minFree) {
-    Notify(Tr(L"Zu wenig Speicherplatz"),
-           TrFormat(L"Der Clip braucht {:.1Lf} GB, frei sind {:.1Lf} GB.",
-                       minFree / 1073741824.0, *free / 1073741824.0), true);
-    return;
-  }
   // {programm}: the program that is in the foreground when saving (not the tray/WrenClip)
   const NameContext name = MakeNameContext(L"Clip");
-  fs::path file;
-  try {
-    file = MakeOutputPath(config_, name);
-  } catch (const std::exception& e) {
-    Notify(Tr(L"Clip nicht gespeichert"), Utf8ToWide(e.what()), true);
-    return;
-  }
   if (clipThread_.joinable()) clipThread_.join();
   // from here on everything else already belongs to the next clip
   const double seconds = replay_.RequestCut();
@@ -1579,20 +1562,37 @@ void App::SaveReplay() {
   }
   savingClip_ = true;
   UpdateShutdownBlock();
-  ClipResult pending{file, name, 0, session_->Video().Choice().transcodeToAv1, {}};
+  ClipResult pending{{}, name, 0, session_->Video().Choice().transcodeToAv1, {}};
   // after the key press the clip still runs for up to one keyframe interval, plus the file's container overhead
   const uint64_t expected = clipBytes + clipBytes / 50 + (32ull << 20);
-  // write in the background: hotkey/tray stay usable, the game notices nothing
-  clipThread_ = std::thread([this, expected, seen = SeenPrograms(), result = std::move(pending)]() mutable {
-    SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+  // The card first, everything that touches the disk after it: in a game the disk may be busy for seconds
+  const bool picture = RequestPicture();
+  Notify(Tr(L"Clip wird gespeichert"), DescribeTime(seconds), false, ToastKind::ClipSaving, {}, picture);
+  log::Info("Clip requested, notification up after {} ms", GetTickCount() - pressed);
+  // Write in the background, but not in Windows' background mode: a game leaves so little over then that a clip takes up to
+  // a minute. It is about a second of work for one core.
+  clipThread_ = std::thread([this, expected, clipBytes, config = config_, seen = SeenPrograms(), result = std::move(pending)]() mutable {
     try {
+      // the clip has to fit entirely, otherwise it breaks off in the middle
+      const uint64_t minFree = std::max<uint64_t>(static_cast<uint64_t>(config.output.minFreeSpaceMB) * 1024 * 1024,
+                                                  clipBytes + (256ull << 20));
+      const auto free = FreeDiskBytes(config.OutputFolder());
+      if (!free) throw std::runtime_error(WideToUtf8(UnreachableText(config.OutputFolder())));
+      if (*free < minFree)
+        throw std::runtime_error(WideToUtf8(TrFormat(L"Der Clip braucht {:.1Lf} GB, frei sind {:.1Lf} GB.",
+                                                     minFree / 1073741824.0, *free / 1073741824.0)));
+      result.file = MakeOutputPath(config, result.name);
       result.deleted = storage_.MakeRoom(expected).deleted;
-      result.seconds = replay_.SaveClip(result.file);
+      {
+        const PriorityThread priority;
+        result.seconds = replay_.SaveClip(result.file);
+      }
       const auto after = storage_.ClipSaved(result.file);
       result.deleted += after.deleted;
       result.withinLimit = after.withinLimit;
       games_.Submit(result.file, std::move(seen));
     } catch (const std::exception& e) {
+      replay_.CancelCut();
       result.error = e.what();
       log::Error("Clip: {}", e.what());
     }
@@ -1603,9 +1603,6 @@ void App::SaveReplay() {
     savingClip_ = false;
     PostMessageW(hwnd_, WM_CLIP_SAVED, 0, 0);
   });
-  // immediately on key press, not only after writing (several GB in the background)
-  const bool picture = RequestPicture();
-  Notify(Tr(L"Clip wird gespeichert"), DescribeTime(seconds), false, ToastKind::ClipSaving, {}, picture);
 }
 
 void App::OpenOutputFolder() {

@@ -1941,6 +1941,7 @@ public partial class MainWindow : Window, IDialogHost
         }
         if (_isPlaying) Player.Pause();
         else Player.Play();
+        if (_isPlaying) _editAudio?.Follow(0, 1, false, []);
         SetPlaying(!_isPlaying);
         ShowOsd(_isPlaying ? "\uE768" : "\uE769");
     }

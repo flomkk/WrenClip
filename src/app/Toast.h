@@ -130,6 +130,8 @@ class Toast {
   UINT dpi_ = 96;
   int top_ = 0;
   UINT interval_ = 0;  // running animation tick; 0 = no tick
+  ULONGLONG lastFrame_ = 0, longestGap_ = 0;  // for the log: does the motion run smoothly?
+  int frames_ = 0;
   bool full_ = true;   // redraw everything instead of only the moved area
   COLORREF accent_ = 0;  // accent color the predrawn images were created with
   HDC canvas_ = nullptr;  // drawing surface in window size, exists only while something is visible

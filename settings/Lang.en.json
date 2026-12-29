@@ -457,7 +457,7 @@
   "Lautstärke {0}": "Volume {0}",
   "Dieses Video hat keine Tonspur.": "This video has no audio track.",
   "Lautstärke der ganzen Spur. Zusätzlich lässt sich jedes Segment einzeln anpassen.": "Volume of the whole track. You can also adjust each segment individually.",
-  "In der Vorschau hörst du nur die erste Spur. Der fertige Clip enthält alle eingeschalteten Spuren.": "The preview only plays the first track. The finished clip includes every track that's turned on.",
+  "Du hörst alle eingeschalteten Spuren zusammen. Ist der Mix an, hörst du nur ihn, denn er enthält die anderen schon. Der fertige Clip enthält alle eingeschalteten Spuren.": "You hear every track that's turned on together. While the mix is on, you only hear the mix, because it already contains the others. The finished clip includes every track that's turned on.",
   "Zwischen In und Out liegt nichts, was sich exportieren lässt.": "There's nothing to export between In and Out.",
   "Der Name enthält ungültige Zeichen (\\ / : * ? \" < > |).": "The name contains invalid characters (\\ / : * ? \" < > |).",
   "Wird geschnitten …": "Cutting…",

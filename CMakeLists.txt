@@ -59,6 +59,7 @@ add_executable(wrenclip WIN32
   src/output/FileNamer.cpp
   src/output/FilmStrip.cpp
   src/output/FrameServer.cpp
+  src/output/AudioServer.cpp
   src/output/Screenshot.cpp
   src/output/Transcoder.cpp
   src/output/PostProcessor.cpp

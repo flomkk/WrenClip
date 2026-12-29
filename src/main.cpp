@@ -80,6 +80,9 @@ int RunCommand(const std::vector<std::wstring>& args) {
   } else if (cmd == L"--scrub" && args.size() >= 5) {
     av_log_set_level(AV_LOG_QUIET);
     rc = RunScrub(args[2], _wtoi(args[3].c_str()), _wtoi(args[4].c_str()));
+  } else if (cmd == L"--edit-audio" && args.size() >= 3) {
+    av_log_set_level(AV_LOG_QUIET);
+    rc = RunEditAudio(args[2]);
   } else if (cmd == L"--edit" && args.size() >= 5) {
     av_log_set_level(AV_LOG_QUIET);
     rc = RunEdit(args[2], args[3], args[4]);
