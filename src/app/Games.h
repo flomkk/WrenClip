@@ -93,7 +93,7 @@ class Games {
   std::thread thread_;
 };
 
-// wrenclip.exe --test-games, --identify <exe>
+// WrenClipEncoder.exe --test-games, --identify <exe>
 int RunGamesSelfTest();
 int RunIdentify(const std::wstring& path);
 

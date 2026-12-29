@@ -136,8 +136,10 @@ void YouTubeUploader::SaveLocked() const {
   }
 }
 
-void YouTubeUploader::Save() const {
+void YouTubeUploader::Keep(const UploadJob& job) {
   std::lock_guard lock(mutex_);
+  for (auto& j : jobs_)
+    if (j.id == job.id) j = job;
   SaveLocked();
 }
 
@@ -217,12 +219,7 @@ void YouTubeUploader::Run() {
     }
     activePercent_ = -1;
     if (job.state == "done" || job.state == "failed") job.sessionUri.clear();
-    {
-      std::lock_guard lock(mutex_);
-      for (auto& j : jobs_)
-        if (j.id == job.id) j = job;
-      SaveLocked();
-    }
+    Keep(job);
     if (WaitForSingleObject(stop_, 0) == WAIT_OBJECT_0) break;
   }
   SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
@@ -299,7 +296,7 @@ void YouTubeUploader::Process(UploadJob& job) {
         throw RetryLater(Tr("Keine gültige Upload-Sitzung erhalten"), 60);
       }
       job.bytesSent = 0;
-      Save();
+      Keep(job);  // after a crash the upload continues in this session
     }
     const std::wstring session = Utf8ToWide(job.sessionUri);
 
@@ -346,6 +343,8 @@ void YouTubeUploader::Process(UploadJob& job) {
           cfg.maxUploadKbps);
       if (r.status == 308) {
         job.bytesSent = NextOffsetFromRange(r.Header(L"range"));
+        if (job.bytesSent <= start || job.bytesSent >= job.total)  // otherwise the same part would be sent forever
+          throw RetryLater(Tr("Keine gültige Upload-Sitzung erhalten"), 60);
       } else if (r.status == 200 || r.status == 201) {
         job.videoId = json::parse(r.body, nullptr, false).value("id", "");
         job.bytesSent = job.total;
@@ -355,12 +354,7 @@ void YouTubeUploader::Process(UploadJob& job) {
       }
       job.attempts = 0;  // progress → reset the error counter
       if (std::chrono::steady_clock::now() - lastSave > std::chrono::seconds(10)) {
-        {
-          std::lock_guard lock(mutex_);
-          for (auto& j : jobs_)
-            if (j.id == job.id) j = job;
-          SaveLocked();
-        }
+        Keep(job);
         lastSave = std::chrono::steady_clock::now();
       }
     }
@@ -396,6 +390,11 @@ void YouTubeUploader::Process(UploadJob& job) {
   } catch (const std::exception& e) {
     // network error, server error, quota: again later (exponential, max. 30 min)
     const auto* later = dynamic_cast<const RetryLater*>(&e);
+    if (WaitForSingleObject(stop_, 0) == WAIT_OBJECT_0) {  // WrenClip is closing, that is no failed attempt
+      job.state = "pending";
+      CloseHandle(h);
+      return;
+    }
     ++job.attempts;
     job.error = e.what();
     if (job.attempts > kMaxAttempts) {

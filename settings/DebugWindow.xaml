@@ -238,7 +238,7 @@
           <StackPanel>
             <TextBlock Style="{StaticResource CellName}" Text="{local:T 'Kern'}"/>
             <TextBlock x:Name="CoreValue" Style="{StaticResource CellValue}" Text="–"/>
-            <TextBlock x:Name="CoreSub" Style="{StaticResource CellSub}" Text="wrenclip.exe"/>
+            <TextBlock x:Name="CoreSub" Style="{StaticResource CellSub}" Text="WrenClipEncoder.exe"/>
           </StackPanel>
         </Border>
         <Border Style="{StaticResource Cell}">

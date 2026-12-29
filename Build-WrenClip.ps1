@@ -162,10 +162,10 @@ try {
     if (Test-Path $pkg) { Remove-Item $pkg -Recurse -Force }
     New-Item -ItemType Directory -Path $pkg -Force | Out-Null
     Copy-Item $coreExe -Destination $pkg
-    # The recorder sits in a subfolder next to it, under the same file name (see src\launcher\main.cpp)
+    # The recorder sits in a subfolder next to it, under its own name (see src\launcher\main.cpp)
     $recorderDir = Join-Path $pkg 'recorder'
     New-Item -ItemType Directory -Path $recorderDir -Force | Out-Null
-    Copy-Item (Join-Path $src 'build\Release\recorder\wrenclip.exe') -Destination $recorderDir
+    Copy-Item (Join-Path $src 'build\Release\recorder\WrenClipEncoder.exe') -Destination $recorderDir
 
     # Sensor service (CPU temperature) with PawnIO; it is only set up on request from the settings
     $sensorDir = Join-Path $pkg 'sensor'
@@ -245,12 +245,12 @@ if ($Install -or $InstallOnly) {
     Write-Host "==> Closing WrenClip" -ForegroundColor Cyan
     $core = [WrenClipBuild.Native]::FindWindowW("WrenClipCoreWindow", [NullString]::Value)
     if ($core -ne [IntPtr]::Zero) { [void][WrenClipBuild.Native]::PostMessageW($core, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
-    for ($i = 0; $i -lt 120 -and (Get-Process wrenclip, wrenclip-settings -ErrorAction SilentlyContinue); $i++) {
+    for ($i = 0; $i -lt 120 -and (Get-Process wrenclip, WrenClipEncoder, wrenclip-settings -ErrorAction SilentlyContinue); $i++) {
         # Repeated, because the topmost window of the user interface may be the debug window
-        if ($i % 4 -eq 0) { Get-Process wrenclip, wrenclip-settings -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\settings\*' } | ForEach-Object { [void]$_.CloseMainWindow() } }
+        if ($i % 4 -eq 0) { Get-Process wrenclip, WrenClipEncoder, wrenclip-settings -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\settings\*' } | ForEach-Object { [void]$_.CloseMainWindow() } }
         Start-Sleep -Milliseconds 500
     }
-    if (Get-Process wrenclip, wrenclip-settings -ErrorAction SilentlyContinue) {
+    if (Get-Process wrenclip, WrenClipEncoder, wrenclip-settings -ErrorAction SilentlyContinue) {
         throw "WrenClip is still running. Please exit it from the tray icon and try again."
     }
     New-Item -ItemType Directory -Path $target -Force | Out-Null

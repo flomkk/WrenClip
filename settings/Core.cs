@@ -52,21 +52,17 @@ internal static class Core
     /// <summary>Main process: starts the recorder and brings it back after a failure.</summary>
     public static string MainExe => Path.Combine(AppDir, "wrenclip.exe");
 
-    /// <summary>The recorder. All parts of WrenClip are called wrenclip.exe and differ only in the folder.</summary>
+    /// <summary>The recorder, also for helper commands.</summary>
     public static string Exe
     {
         get
         {
-            string recorder = Path.Combine(AppDir, "recorder", "wrenclip.exe");
-            if (File.Exists(recorder)) return recorder;
-            string parent = MainExe;
-            string here = Path.Combine(AppContext.BaseDirectory, "wrenclip.exe");
-            bool self = string.Equals(here, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
-            return File.Exists(parent) || self ? parent : here;
+            string recorder = Path.Combine(AppDir, "recorder", "WrenClipEncoder.exe");
+            return File.Exists(recorder) ? recorder : MainExe;  // the main process passes commands on
         }
     }
 
-    /// <summary>Runs "wrenclip.exe &lt;args&gt;" and returns (exit code, stdout).</summary>
+    /// <summary>Runs "WrenClipEncoder.exe &lt;args&gt;" and returns (exit code, stdout).</summary>
     public static async Task<(int Code, string Output)> RunAsync(string args, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(Exe, args)
@@ -76,7 +72,7 @@ internal static class Core
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException(L.T("wrenclip.exe nicht gefunden"));
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException(L.T("WrenClipEncoder.exe nicht gefunden"));
         string output = await p.StandardOutput.ReadToEndAsync(ct);
         await p.WaitForExitAsync(ct);
         return (p.ExitCode, output);
@@ -96,7 +92,7 @@ internal static class Core
             StandardOutputEncoding = Encoding.UTF8,
         };
         foreach (string arg in args) psi.ArgumentList.Add(arg);
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException(L.T("wrenclip.exe nicht gefunden"));
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException(L.T("WrenClipEncoder.exe nicht gefunden"));
         using var limit = new CancellationTokenSource(timeout);
         try
         {
@@ -108,7 +104,7 @@ internal static class Core
         {
             try { p.Kill(); }
             catch (Exception) { }  // just exited by itself
-            throw new TimeoutException(L.T("wrenclip.exe antwortet nicht."));
+            throw new TimeoutException(L.T("WrenClipEncoder.exe antwortet nicht."));
         }
     }
 

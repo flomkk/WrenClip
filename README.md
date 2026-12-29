@@ -294,10 +294,10 @@ never make changes in it.
 **Self-tests** of the finished recorder, in `C:\wrenclip-build\WrenClip-win-x64\recorder`:
 
 ```powershell
-.\wrenclip.exe --test-config
-.\wrenclip.exe --test-updates
-.\wrenclip.exe --test-database
-.\wrenclip.exe --test-storage
+.\WrenClipEncoder.exe --test-config
+.\WrenClipEncoder.exe --test-updates
+.\WrenClipEncoder.exe --test-database
+.\WrenClipEncoder.exe --test-storage
 ```
 
 **Translations** (German and English), needs Node.js, in the source folder:

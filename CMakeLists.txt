@@ -135,8 +135,8 @@ target_link_libraries(wrenclip PRIVATE
   winsqlite3   # SQLite from Windows
 )
 
-# The recorder is in the subfolder "recorder", next to it the main process with the same file name (src/launcher/main.cpp)
-set_target_properties(wrenclip PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/recorder")
+# The recorder is a process of its own with its own name, in the subfolder "recorder". The main process (src/launcher/main.cpp) starts it.
+set_target_properties(wrenclip PROPERTIES OUTPUT_NAME WrenClipEncoder RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/recorder")
 add_executable(wrenclip-main WIN32 src/launcher/main.cpp res/main.rc)
 set_target_properties(wrenclip-main PROPERTIES OUTPUT_NAME wrenclip RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>"
   MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")

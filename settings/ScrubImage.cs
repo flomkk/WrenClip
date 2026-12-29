@@ -13,7 +13,7 @@ namespace WrenClip.Settings;
 
 /// <summary>
 /// Lies over the video and, while scrubbing, immediately shows the frame under the mouse. The MediaElement of Windows manages only
-/// about six frames per second when dragging; here a helper process (wrenclip.exe --scrub) delivers scaled-down single frames.
+/// about six frames per second when dragging; here a helper process (WrenClipEncoder.exe --scrub) delivers scaled-down single frames.
 /// Flow: Open (process starts), Show per mouse move, Release after letting go, Close frees the file.
 /// If the helper process is not running, the image stays invisible and the caller scrubs the video as before (IsReady).
 /// </summary>

@@ -26,6 +26,9 @@ class TrayIcon {
   bool Create(HWND hwnd, UINT callbackMsg);
   // Create again after an Explorer restart (message "TaskbarCreated").
   void Recreate();
+  // Windows remembers per program file whether the icon is always visible. Takes that over from the recorder's old
+  // file name (up to 0.6.29). Call a little later: Windows only creates its entry after the icon is there.
+  static void KeepVisible();
   void Destroy();
 
   // Screen rectangle of the tray icon (for the fixed position of the menu); false if it cannot be determined.

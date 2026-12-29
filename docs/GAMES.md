@@ -39,5 +39,5 @@ Once the file is in the branch `main` on GitHub, everybody receives it with the 
 Clips of a game that was unknown until then get their game by themselves.
 
 ## Tests
-`wrenclip.exe --test-games`, and `wrenclip.exe --identify "D:\Games\game.exe"` says what WrenClip makes of a program.
+`WrenClipEncoder.exe --test-games`, and `WrenClipEncoder.exe --identify "D:\Games\game.exe"` says what WrenClip makes of a program.
 `WRENCLIP_GAMES_FEED` (address or file) replaces the source of the list.

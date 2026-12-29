@@ -525,9 +525,14 @@ int Remove() {
   } else {
     return kServiceFailed;
   }
-  // if its copy is missing, the setup next to this program does it
+  // If its copy is missing, the setup next to this program does it. Not from there, though: in a folder of the user somebody could put
+  // a DLL next to it, which it would load with admin rights
   std::error_code missing;
-  const fs::path setupFile = (fs::exists(folder / kSetup.name, missing) ? folder : OwnFolder()) / kSetup.name;
+  const fs::path setupFile = folder / kSetup.name;
+  if (ownsDriver && !folder.empty() && !fs::exists(setupFile, missing)) {
+    fs::create_directories(folder, missing);
+    CopyChecked(OwnFolder(), folder, kSetup);
+  }
   Handle setup(CreateFileW(setupFile.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
   if (ownsDriver && setup && SignedByPublisher(setupFile, setup.h)) {
     const int code = RunHidden(setupFile, L"-uninstall -silent");

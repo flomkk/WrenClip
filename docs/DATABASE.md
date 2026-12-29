@@ -22,7 +22,7 @@ meant to be changed by hand.
 
 ## Rules
 - Only the recorder creates, extends, backs up and repairs the database (`src/util/DataStore.cpp`). The UI triggers
-  this with `wrenclip.exe --migrate` if it starts before the recorder. New tables or columns: increase `kVersion` and add a step
+  this with `WrenClipEncoder.exe --migrate` if it starts before the recorder. New tables or columns: increase `kVersion` and add a step
   in `Upgrade()`, never change existing steps.
 - A clip is recognized by its file ID (`settings/ClipLibrary.cs`). Renaming and moving it in Explorer changes nothing
   about that; if moved to another drive, name, size and modification time count.
@@ -42,4 +42,4 @@ On the first start, `config.json`, `uploaders.json`, `clips.json`, `favorites.js
 `annotation.json`, `last-region.json`, `updates.json`, `uploads.json`, `uploads-custom.json`, `postprocess.json` and `edits\` move into the
 database, all or nothing. Afterwards the old files are kept unchanged in `%LOCALAPPDATA%\WrenClip\before-database`.
 
-Test: `wrenclip.exe --test-database`
+Test: `WrenClipEncoder.exe --test-database`

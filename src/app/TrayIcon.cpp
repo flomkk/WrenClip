@@ -8,6 +8,7 @@
 
 #include "app/Theme.h"
 #include "util/Log.h"
+#include "util/Paths.h"
 
 namespace wrenclip {
 
@@ -176,6 +177,28 @@ bool TrayIcon::Create(HWND hwnd, UINT callbackMsg) {
 void TrayIcon::Recreate() {
   added_ = false;
   Create(hwnd_, callbackMsg_);
+}
+
+void TrayIcon::KeepVisible() {
+  const std::wstring own = paths::OwnExe().wstring(), old = (paths::ExeDir() / L"wrenclip.exe").wstring();
+  HKEY root = nullptr;
+  if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\NotifyIconSettings", 0, KEY_READ, &root) != ERROR_SUCCESS) return;  // Windows 10
+  bool wasVisible = false;
+  std::wstring entry;  // ours, as long as nothing has been chosen for it
+  wchar_t name[128];
+  for (DWORD i = 0, size = 128; RegEnumKeyExW(root, i, name, &size, nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS; ++i, size = 128) {
+    wchar_t path[1024] = {};
+    DWORD bytes = sizeof(path), promoted = 0, length = sizeof(promoted);
+    if (RegGetValueW(root, name, L"ExecutablePath", RRF_RT_REG_SZ, nullptr, path, &bytes) != ERROR_SUCCESS) continue;
+    const bool chosen = RegGetValueW(root, name, L"IsPromoted", RRF_RT_REG_DWORD, nullptr, &promoted, &length) == ERROR_SUCCESS;
+    if (_wcsicmp(path, old.c_str()) == 0 && promoted) wasVisible = true;
+    if (_wcsicmp(path, own.c_str()) == 0 && !chosen) entry = name;
+  }
+  if (wasVisible && !entry.empty()) {
+    const DWORD on = 1;
+    if (RegSetKeyValueW(root, entry.c_str(), L"IsPromoted", REG_DWORD, &on, sizeof(on)) == ERROR_SUCCESS) log::Info("Tray icon stays visible");
+  }
+  RegCloseKey(root);
 }
 
 void TrayIcon::Destroy() {

@@ -277,7 +277,7 @@ internal sealed class PerfTrace
         foreach (JsonNode? gpu in (JsonArray)info["graphics"]!) Line($"Graphics: {gpu}");
         foreach (JsonNode? screen in (JsonArray)info["screens"]!) Line($"Screen: {screen}");
 
-        Head("Window (wrenclip.exe, settings)");
+        Head("Window (wrenclip.exe)");
         Row("CPU, % of the whole PC", _samples, s => s.UiCpu);
         Row("GPU, %", _samples, s => s.GpuUi);
         Row("Memory, MB", _samples, s => s.UiRam);
@@ -286,7 +286,7 @@ internal sealed class PerfTrace
         Line($"  {$"Stalls of {LongTask:0} ms or more",-32}{slow.Count}");
         Line($"  {"Garbage collection",-32}{_samples.Sum(s => s.GcPause):0.0} ms in total");
 
-        Head("Recorder (wrenclip.exe, recorder)");
+        Head("Recorder (WrenClipEncoder.exe)");
         if (core.Count == 0) Line("  Not running, or older than this window.");
         else
         {

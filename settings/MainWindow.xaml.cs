@@ -21,7 +21,7 @@ public partial class MainWindow : Window, IDialogHost
 
     private JsonObject _cfg = new();
     private JsonObject _uiState = new();  // Values of the UI right after loading; comparison on save
-    private JsonObject? _devices;          // Output of "wrenclip.exe --list-devices"
+    private JsonObject? _devices;          // Output of "WrenClipEncoder.exe --list-devices"
     private bool _loading;
     private readonly DispatcherTimer _uploadTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly ObservableCollection<AudioSourceRow> _audioRows = new();
@@ -114,11 +114,11 @@ public partial class MainWindow : Window, IDialogHost
         {
             var (code, output) = await Core.RunAsync(["--list-devices"], TimeSpan.FromSeconds(60));
             if (code == 0) _devices = JsonNode.Parse(output) as JsonObject;
-            else StatusText.Text = L.F("Geräteliste nicht verfügbar: {0}", L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", code));
+            else StatusText.Text = L.F("Geräteliste nicht verfügbar: {0}", L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", code));
         }
         catch (Exception ex)
         {
-            StatusText.Text = L.F("Geräteliste nicht verfügbar: {0}", ex is System.ComponentModel.Win32Exception ? L.T("wrenclip.exe lässt sich nicht starten.") : ex.Message);
+            StatusText.Text = L.F("Geräteliste nicht verfügbar: {0}", ex is System.ComponentModel.Win32Exception ? L.T("WrenClipEncoder.exe lässt sich nicht starten.") : ex.Message);
         }
         _devicesLoadedAt = Environment.TickCount64;
         RebaseDevices(FillDeviceLists);
@@ -870,7 +870,7 @@ public partial class MainWindow : Window, IDialogHost
         try
         {
             var (code, _) = await Core.RunAsync(["--youtube-logout"], TimeSpan.FromSeconds(30));
-            if (code != 0) throw new InvalidOperationException(L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", code));
+            if (code != 0) throw new InvalidOperationException(L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", code));
         }
         catch (Exception ex)
         {

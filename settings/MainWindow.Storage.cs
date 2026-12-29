@@ -219,7 +219,7 @@ public partial class MainWindow
         }
         if (code == 0 && result?.Get("ok", false) == true) return result;
         string error = result?.Get("error", "") ?? "";
-        throw new InvalidOperationException(error.Length > 0 ? error : L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", code));
+        throw new InvalidOperationException(error.Length > 0 ? error : L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", code));
     }
 
     private static string FormatBytes(long bytes) =>

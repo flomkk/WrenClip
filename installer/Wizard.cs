@@ -301,9 +301,9 @@ namespace WrenClip.Setup
             return string.Join(", ", list);
         }
 
-        private static IEnumerable<Process> AllProcesses() => Process.GetProcessesByName("wrenclip");
+        private static IEnumerable<Process> AllProcesses() => Process.GetProcessesByName("wrenclip").Concat(Process.GetProcessesByName("WrenClipEncoder"));
 
-        /// <summary>Core and UI are both called wrenclip.exe, the UI is in the "settings" subfolder.</summary>
+        /// <summary>Main process and UI are both called wrenclip.exe (so was the recorder up to 0.6.29), the UI is in the "settings" subfolder.</summary>
         private static bool IsWindow(Process p)
         {
             try { return Path.GetFileName(Path.GetDirectoryName(p.MainModule.FileName)).Equals("settings", StringComparison.OrdinalIgnoreCase); }

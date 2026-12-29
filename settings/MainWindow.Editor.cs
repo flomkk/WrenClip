@@ -156,7 +156,7 @@ public partial class MainWindow
         if (!_loadingScreen.IsOpen) SearchBox.IsEnabled = true;
     }
 
-    /// <summary>Esc on the loading screen: back to the player. What wrenclip.exe has already started still ends up in the cache.</summary>
+    /// <summary>Esc on the loading screen: back to the player. What WrenClipEncoder.exe has already started still ends up in the cache.</summary>
     private void CancelEditing(bool play)
     {
         EditToggle.IsChecked = false;
@@ -601,7 +601,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Starts "wrenclip.exe" with the arguments and reads the JSON response from stdout.</summary>
+    /// <summary>Starts "WrenClipEncoder.exe" with the arguments and reads the JSON response from stdout.</summary>
     /// <summary>Running helper processes and the video each one is reading.</summary>
     internal static readonly Dictionary<Process, string> CoreReaders = new();
 
@@ -664,7 +664,7 @@ public partial class MainWindow
             StandardOutputEncoding = Encoding.UTF8,
         };
         foreach (string argument in arguments) info.ArgumentList.Add(argument);  // quotes paths with spaces correctly
-        var process = Process.Start(info) ?? throw new InvalidOperationException(L.T("wrenclip.exe konnte nicht gestartet werden."));
+        var process = Process.Start(info) ?? throw new InvalidOperationException(L.T("WrenClipEncoder.exe konnte nicht gestartet werden."));
         DebugLog.CoreHelpers[process.Id] = info.ArgumentList.FirstOrDefault() ?? "";
         return process;
     }
@@ -1753,7 +1753,7 @@ public partial class MainWindow
             CancelExport();
             return;
         }
-        if (_edit == null || _currentRow is not { } row) return;
+        if (_exporting != null || _edit == null || _currentRow is not { } row) return;  // _exporting: a second click before the helper has started
         if (_edit.ForExport() is not { } project)
         {
             Fail(L.T("Zwischen In und Out liegt nichts, was sich exportieren lässt."));
@@ -1825,8 +1825,8 @@ public partial class MainWindow
             if (result?["ok"]?.GetValue<bool>() != true)
             {
                 Lang.NoteForLog(result?["error"]?.GetValue<string>(), result?["errorLog"]?.GetValue<string>());
-                DebugLog.Write("ERROR", "Export failed: " + (result?["errorLog"]?.GetValue<string>() ?? result?["error"]?.GetValue<string>() ?? "no response from wrenclip.exe (exit code " + _export.ExitCode + ")"));
-                Fail(L.F("Export fehlgeschlagen: {0}", result?["error"]?.GetValue<string>() ?? L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", _export.ExitCode)));
+                DebugLog.Write("ERROR", "Export failed: " + (result?["errorLog"]?.GetValue<string>() ?? result?["error"]?.GetValue<string>() ?? "no response from WrenClipEncoder.exe (exit code " + _export.ExitCode + ")"));
+                Fail(L.F("Export fehlgeschlagen: {0}", result?["error"]?.GetValue<string>() ?? L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", _export.ExitCode)));
                 return;
             }
             if (gif)

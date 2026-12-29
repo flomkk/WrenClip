@@ -1,7 +1,7 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
-// WrenClip main process: very small, records nothing itself. It starts the recorder (recorder\wrenclip.exe) and the UI
-// (settings\wrenclip.exe) and brings the recorder back if it crashes or gets killed. All three files have the
-// same name: only then does Task Manager show them as one group.
+// WrenClip main process: very small, records nothing itself. It starts the recorder (recorder\WrenClipEncoder.exe) and the UI
+// (settings\wrenclip.exe) and brings the recorder back if it crashes or gets killed. Main process and UI have the
+// same name, so Task Manager shows them as one group "WrenClip"; the recorder appears on its own as "WrenClipEncoder".
 //
 //   wrenclip.exe                start the recorder; if it is already running, open the window
 //   wrenclip.exe --autostart    the same at sign-in
@@ -59,7 +59,7 @@ HANDLE Launch(const fs::path& exe, const std::wstring& arguments, bool passHandl
   return process.hProcess;
 }
 
-fs::path RecorderExe() { return Folder() / L"recorder" / L"wrenclip.exe"; }
+fs::path RecorderExe() { return Folder() / L"recorder" / L"WrenClipEncoder.exe"; }
 
 void StartRecorder(const std::wstring& arguments) {
   if (g_recorder) return;
@@ -188,8 +188,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR commandLine, int) {
   int count = 0;
   wchar_t** list = CommandLineToArgvW(GetCommandLineW(), &count);
   const std::wstring first = count > 1 ? list[1] : L"";
-  LocalFree(list);
   const bool adopt = first == L"--adopt";
+  if (adopt && count > 2) g_state = _wtoi(list[2]);
+  LocalFree(list);
   if (!first.empty() && !adopt && first != L"--autostart") {
     const HANDLE process = Launch(RecorderExe(), commandLine, /*passHandles=*/true);
     if (!process) return 1;

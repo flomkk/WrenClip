@@ -65,7 +65,7 @@ class YouTubeUploader {
   void Process(UploadJob& job);
   void Load();
   void SaveLocked() const;
-  void Save() const;
+  void Keep(const UploadJob& job);  // take over the state of a running job and save it
 
   mutable std::mutex mutex_;
   std::vector<UploadJob> jobs_;

@@ -7,7 +7,7 @@ Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode.
 
 | Part | Choice | Reason |
 |---|---|---|
-| Core (`wrenclip.exe`) | **C++20**, Win32, C++/WinRT | Direct access to D3D11, Windows.Graphics.Capture, WASAPI and the FFmpeg C API without an interop layer, without a garbage collector and without a runtime environment. Base RAM of a Win32 process ≈ 5–10 MB (for comparison: .NET ≈ 30–60 MB). Rust would be about as fast, but the bindings for WinRT and FFmpeg hardware frames bring more friction than benefit. |
+| Core (`recorder\WrenClipEncoder.exe`) | **C++20**, Win32, C++/WinRT | Direct access to D3D11, Windows.Graphics.Capture, WASAPI and the FFmpeg C API without an interop layer, without a garbage collector and without a runtime environment. Base RAM of a Win32 process ≈ 5–10 MB (for comparison: .NET ≈ 30–60 MB). Rust would be about as fast, but the bindings for WinRT and FFmpeg hardware frames bring more friction than benefit. |
 | Settings GUI (`settings\wrenclip.exe`) | **C# / WPF (.NET 9, Fluent theme)**, **separate process** | Modern look with little effort. The GUI only runs while the window is open; then the process is ended → **0 MB / 0% CPU** in the background. The core stays free of GUI frameworks. |
 | Encoding/muxing | FFmpeg (libavcodec/libavformat/libswresample) via vcpkg | NVENC, AMF, QSV and libx264 through one uniform API; MP4/MKV muxers. |
 | Build | CMake + vcpkg (manifest mode), Visual Studio 2022 | Already installed. |
@@ -161,11 +161,20 @@ While gaming, the load stays as low as with normal HEVC recording.
 8. ✅ Settings GUI (WPF)
 9. ✅ Instructions (README, docs/YOUTUBE.md) + measuring/optimizing (docs/PERFORMANCE.md)
 
+## Processes
+
+| In Task Manager | File | Runs |
+|---|---|---|
+| WrenClip | `wrenclip.exe` | always; starts everything else and brings the recorder back |
+| WrenClip | `settings\wrenclip.exe` | only while a window is open; same name, so both form one group |
+| WrenClipEncoder | `recorder\WrenClipEncoder.exe` | always; records, tray icon, hotkeys. Short-lived copies do the work for the editor |
+| WrenClip Sensor | `wrenclip-sensor.exe` | only with CPU temperature turned on, as a service |
+
 ## Fault tolerance
 
 | What fails | What happens |
 |---|---|
-| Recorder (`recorder\wrenclip.exe`) | The main process restarts it after 1 s. Replay and recording continue, the recording in a new file. The buffer contents are lost. After 3 failures in 5 min it gives up with a message. |
+| Recorder (`recorder\WrenClipEncoder.exe`) | The main process restarts it after 1 s. Replay and recording continue, the recording in a new file. The buffer contents are lost. After 3 failures in 5 min it gives up with a message. |
 | Main process (`wrenclip.exe`, `src/launcher`) | The recorder keeps running unchanged and restarts it after 5 to 10 s (`--adopt`). |
 | Both at once | Nothing restarts (whole group ended in Task Manager). The UI offers "Start WrenClip". |
 | UI | Buffer, recording and clips are not affected. It shows individual errors as a message and keeps running. |

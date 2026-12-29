@@ -483,7 +483,7 @@ public partial class MainWindow
         RequestFxPreview();
     }
 
-    /// <summary>Renders a frame with all effects via wrenclip.exe (--edit-still) and lays it over the video.</summary>
+    /// <summary>Renders a frame with all effects via WrenClipEncoder.exe (--edit-still) and lays it over the video.</summary>
     private async void RunFxPreview()
     {
         if (_edit == null || _currentRow is not { } row || _fxImage == null || !FxVisible || _isPlaying) return;
@@ -509,7 +509,7 @@ public partial class MainWindow
             }
             else
             {
-                DebugLog.Write("ERROR", "Effect preview: " + (result?["errorLog"]?.GetValue<string>() ?? result?["error"]?.GetValue<string>() ?? "no response from wrenclip.exe"));
+                DebugLog.Write("ERROR", "Effect preview: " + (result?["errorLog"]?.GetValue<string>() ?? result?["error"]?.GetValue<string>() ?? "no response from WrenClipEncoder.exe"));
                 _fxImage.Visibility = Visibility.Collapsed;
             }
         }

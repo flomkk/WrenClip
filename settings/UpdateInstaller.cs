@@ -28,7 +28,7 @@ internal static class UpdateInstaller
 
     public static string Folder => Path.Combine(Core.LocalDir, "updates");
 
-    /// <summary>"wrenclip.exe --check-updates": 0 checked, 1 no connection.</summary>
+    /// <summary>"WrenClipEncoder.exe --check-updates": 0 checked, 1 no connection.</summary>
     public static Func<Task<int>> CheckNow { get; set; } = async () => (await Core.RunAsync(["--check-updates"], TimeSpan.FromSeconds(90))).Code;
 
     /// <summary>Starts the verified setup.</summary>

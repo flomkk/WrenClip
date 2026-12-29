@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -58,7 +59,7 @@ class PostProcessor {
   mutable std::mutex mutex_;
   std::condition_variable cv_;
   std::deque<Job> jobs_;
-  std::filesystem::path current_;  // no longer in jobs_
+  std::optional<Job> current_;  // being processed, no longer in jobs_
   Config cfg_;
   bool stop_ = false;
   bool transcoding_ = false;

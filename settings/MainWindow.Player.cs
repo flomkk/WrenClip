@@ -104,7 +104,7 @@ public partial class MainWindow
             _videoClicks = e.ClickCount == 1 ? 1 : _videoClicks > 0 ? e.ClickCount : 0;
             _videoPressed = _videoClicks > 0;
         };
-        SeekBar.LostMouseCapture += (_, _) => _dragging = false;  // e.g. Alt+Tab while dragging
+        SeekBar.LostMouseCapture += (_, _) => EndSeekDrag();  // e.g. Alt+Tab while dragging: the video would otherwise stay paused under the scrub frame
         VideoContent.SizeChanged += (_, _) => UpdateVideoCorners();
     }
 

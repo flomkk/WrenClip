@@ -25,13 +25,13 @@ BEGIN
     BLOCK "040904b0"
     BEGIN
       VALUE "CompanyName", "WrenClip"
-      VALUE "FileDescription", "WrenClip Recorder"
+      VALUE "FileDescription", "WrenClipEncoder"
       VALUE "FileVersion", WRENCLIP_VERSION
-      VALUE "InternalName", "wrenclip"
+      VALUE "InternalName", "WrenClipEncoder"
       VALUE "LegalCopyright", "© 2026 flomkk, based on LiteCap © 2026 fabianpriv4t. GNU GPL v3 with additional terms"
       VALUE "ProductName", "WrenClip"
       VALUE "ProductVersion", WRENCLIP_VERSION
-      VALUE "OriginalFilename", "wrenclip.exe"
+      VALUE "OriginalFilename", "WrenClipEncoder.exe"
       VALUE "Comments", "Based on LiteCap: https://github.com/fabianpriv4t/litecap"
     END
   END

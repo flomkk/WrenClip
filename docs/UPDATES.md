@@ -7,7 +7,7 @@ crash lines also state the version.
 
 ## Process
 1. The **core** checks (2 minutes after startup, then every 24 h; everything with `updates.check` and without `updates.paused`, otherwise only security updates with `updates.security`) and writes the result to the
-   database (`key_values`, key `updates`). `wrenclip.exe --check-updates [security]` checks immediately, writes the same value and
+   database (`key_values`, key `updates`). `WrenClipEncoder.exe --check-updates [security]` checks immediately, writes the same value and
    exits with 0 (checked) or 1 (no connection). An error does not delete earlier results, it only sets `error`.
    So that nobody is locked out by pressing “Check now” often: WrenClip itself is asked for with every click (one small file), but the button
    then rests for 5 to 60 s, and whoever keeps clicking gets a hint. Driver and modules need up to six requests and are asked for again after 10 minutes at the earliest (3 after an

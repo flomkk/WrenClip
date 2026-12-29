@@ -6,33 +6,33 @@
 namespace wrenclip {
 
 // Helper commands for the settings GUI (own short-lived processes, no tray):
-//   wrenclip.exe --youtube-login    browser sign-in, stores the refresh token in the Credential Manager
-//   wrenclip.exe --youtube-logout   revoke and delete the token
-//   wrenclip.exe --list-devices     JSON on stdout: monitors, windows, audio devices, programs with audio, encoders, YouTube status
-//   wrenclip.exe --trim <in> <out> <start> <end>
+//   WrenClipEncoder.exe --youtube-login    browser sign-in, stores the refresh token in the Credential Manager
+//   WrenClipEncoder.exe --youtube-logout   revoke and delete the token
+//   WrenClipEncoder.exe --list-devices     JSON on stdout: monitors, windows, audio devices, programs with audio, encoders, YouTube status
+//   WrenClipEncoder.exe --trim <in> <out> <start> <end>
 //                                  cuts [start, end] (seconds, dot as decimal separator) without re-encoding
 //                                  from <in> into the new file <out>; JSON on stdout: {"ok":true,...} / {"ok":false,"error":...}
-//   wrenclip.exe --filmstrip <in> <out.bmp> <count> <width> <height> [<early.bmp>]   (reports "EARLY" once early.bmp is there)
+//   WrenClipEncoder.exe --filmstrip <in> <out.bmp> <count> <width> <height> [<early.bmp>]   (reports "EARLY" once early.bmp is there)
 //                                  thumbnail strip for the editor's timeline (BMP); JSON on stdout
-//   wrenclip.exe --scrub <in> <width> <height>
+//   WrenClipEncoder.exe --scrub <in> <width> <height>
 //                                  single frames while dragging on the timeline (protocol see output/FrameServer.h)
-//   wrenclip.exe --storage-preview <folder> <GB>
+//   WrenClipEncoder.exe --storage-preview <folder> <GB>
 //                                  limit storage space: what would be deleted right away when turning it on (deletes nothing); JSON on stdout:
 //                                  {"ok":true,"used":Bytes,"count":n,"bytes":Bytes,"adopt":n,"adoptBytes":Bytes,"reachable":bool}
-//   wrenclip.exe --storage-adopt <folder>
+//   WrenClipEncoder.exe --storage-adopt <folder>
 //                                  registers existing clips in the database (deletes nothing); {"ok":true,"adopt":n}
 int RunStoragePreview(const std::wstring& folder, int gigabytes);
 int RunStorageAdopt(const std::wstring& folder);
 int RunYouTubeLogin();
 int RunYouTubeLogout();
 int RunListDevices();
-//   wrenclip.exe --default-config   default settings as JSON
+//   WrenClipEncoder.exe --default-config   default settings as JSON
 int RunDefaultConfig();
-//   wrenclip.exe --test-config      checks PipelineKey, reading of faulty values and file names (one line per case)
+//   WrenClipEncoder.exe --test-config      checks PipelineKey, reading of faulty values and file names (one line per case)
 int RunConfigSelfTest();
-//   wrenclip.exe --test-audio       checks the audio processing with synthetic samples (without devices)
+//   WrenClipEncoder.exe --test-audio       checks the audio processing with synthetic samples (without devices)
 int RunAudioSelfTest();
-//   wrenclip.exe --audio-test <audio.json> <out.wav> <seconds>
+//   WrenClipEncoder.exe --audio-test <audio.json> <out.wav> <seconds>
 //                                  records with the same processing as the recording and writes the first track
 //                                  (mix or lowest number) as WAV 48 kHz stereo 16 bit. Errors: text on stderr
 int RunAudioTest(const std::wstring& configFile, const std::wstring& wavFile, int seconds);

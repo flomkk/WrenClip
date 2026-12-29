@@ -87,7 +87,7 @@ internal readonly record struct CoreStatus(bool Running, bool Recording, bool Re
 /// <summary>Actions of the core, values like HotkeyAction in src/app/Hotkeys.h.</summary>
 internal enum CoreAction { ToggleRecording = 1, SaveReplay = 2, ToggleReplay = 3, ToggleOverlay = 4, Screenshot = 5, Region = 6, LastRegion = 7, ActiveWindow = 8 }
 
-/// <summary>Connection to the running core (wrenclip.exe): reload configuration, query status, trigger actions.</summary>
+/// <summary>Connection to the running core (WrenClipEncoder.exe): reload configuration, query status, trigger actions.</summary>
 internal static class CoreWindow
 {
     public static bool IsRunning => FindWindow("WrenClipCoreWindow", null) != IntPtr.Zero;

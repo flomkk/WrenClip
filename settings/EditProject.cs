@@ -772,7 +772,7 @@ public sealed partial class EditProject
         return ok ? part : null;
     }
 
-    /// <summary>Job for "wrenclip.exe --edit" (counterpart: RunEdit in src/tools/Commands.cpp).</summary>
+    /// <summary>Job for "WrenClipEncoder.exe --edit" (counterpart: RunEdit in src/tools/Commands.cpp).</summary>
     public JsonObject ToSpec()
     {
         var segments = new JsonArray();

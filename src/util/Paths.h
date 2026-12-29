@@ -24,6 +24,8 @@ std::filesystem::path ScreenshotDir();
 std::filesystem::path ExeDir();
 // program folder; the recorder is in its "recorder" subfolder
 std::filesystem::path AppDir();
+// this program itself, for helper processes
+std::filesystem::path OwnExe();
 // main process (wrenclip.exe in the program folder), autostart starts it too
 std::filesystem::path MainExe();
 

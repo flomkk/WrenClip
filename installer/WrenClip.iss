@@ -154,7 +154,7 @@ begin
   if Running and (Wnd <> 0) then PostMessageW(Wnd, WM_CLOSE, 0, 0);
   for I := 0 to 59 do begin
     if not Running then break;
-    { Only the user interface: the core has the same name but does not load WPF }
+    { Only the user interface: the main process has the same name but does not load WPF }
     if I mod 6 = 0 then Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM wrenclip.exe /FI "MODULES eq wpfgfx_cor3.dll"', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(500);
   end;

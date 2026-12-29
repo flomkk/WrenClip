@@ -514,10 +514,11 @@ void App::UpdateTray() {
   ReportState();
 }
 
+int App::State() const { return (recording_ ? kStateRecording : 0) | (replayWanted_ ? kStateReplay : 0); }
+
 void App::ReportState() {
   if (!start_.supervised) return;
-  if (const HWND main = FindWindowW(kMainWindowClass, nullptr))
-    PostMessageW(main, RegisterWindowMessageW(kMsgState), (recording_ ? kStateRecording : 0) | (replayWanted_ ? kStateReplay : 0), 0);
+  if (const HWND main = FindWindowW(kMainWindowClass, nullptr)) PostMessageW(main, RegisterWindowMessageW(kMsgState), State(), 0);
 }
 
 // Ending only the main process in Task Manager therefore loses neither buffer nor recording. It only comes back the second time
@@ -531,7 +532,8 @@ void App::CheckSupervisor() {
   if (++supervisorMissing_ < 2) return;
   supervisorMissing_ = 0;
   log::Warn("Main process is gone, starting it again");
-  ShellExecuteW(nullptr, L"open", paths::MainExe().c_str(), L"--adopt", nullptr, SW_SHOWNORMAL);
+  // with the state: if this process crashes before its next report, replay and recording still resume
+  ShellExecuteW(nullptr, L"open", paths::MainExe().c_str(), (L"--adopt " + std::to_wstring(State())).c_str(), nullptr, SW_SHOWNORMAL);
 }
 
 OverlayInfo App::MakeOverlayInfo() {
@@ -1915,6 +1917,7 @@ LRESULT App::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
       }
       if (wp == kTimerStatus) {
+        if (trayChecks_ < 3 && ++trayChecks_) TrayIcon::KeepVisible();
         CheckReplay();
         CheckWindowSize();
         UpdateTray();

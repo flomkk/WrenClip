@@ -68,7 +68,7 @@ internal static class SettingsTransfer
     {
         var (code, output) = await Core.RunAsync(["--default-config"], TimeSpan.FromSeconds(15));
         return code == 0 && JsonNode.Parse(output) is JsonObject config ? config
-            : throw new InvalidOperationException(L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", code));
+            : throw new InvalidOperationException(L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", code));
     }
 
 

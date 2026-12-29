@@ -32,11 +32,13 @@ fs::path DefaultVideoDir() { return KnownFolder(FOLDERID_Videos) / L"WrenClip"; 
 
 fs::path ScreenshotDir() { return KnownFolder(FOLDERID_Pictures) / L"WrenClip"; }
 
-fs::path ExeDir() {
-  wchar_t buf[MAX_PATH * 2];
-  DWORD n = GetModuleFileNameW(nullptr, buf, static_cast<DWORD>(std::size(buf)));
-  return fs::path(std::wstring(buf, n)).parent_path();
+fs::path OwnExe() {
+  std::wstring path(32768, L'\0');
+  path.resize(GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size())));
+  return path;
 }
+
+fs::path ExeDir() { return OwnExe().parent_path(); }
 
 fs::path AppDir() {
   const fs::path dir = ExeDir();

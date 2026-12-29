@@ -160,7 +160,7 @@ public partial class MainWindow
             try
             {
                 var (code, _) = await Core.RunAsync(["--youtube-logout"], TimeSpan.FromSeconds(30));
-                if (code != 0) throw new InvalidOperationException(L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", code));
+                if (code != 0) throw new InvalidOperationException(L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", code));
             }
             catch (Exception ex)
             {

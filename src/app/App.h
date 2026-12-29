@@ -124,6 +124,7 @@ class App {
   void RefreshTrayMenu();  // update check marks and labels while the menu is open
   void UpdateTray();
   void ReportState();     // report to the main process what should run again after a failure
+  int State() const;  // kStateRecording, kStateReplay
   void CheckSupervisor();  // if the main process is missing, start one again
   OverlayInfo MakeOverlayInfo();  // values for the statistics overlay
   void Notify(const std::wstring& title, const std::wstring& text, bool isError = false, ToastKind kind = ToastKind::Info,
@@ -145,6 +146,7 @@ class App {
   void Quit();  // exit cleanly, even with an open tray menu
   std::atomic<bool> quitting_{false};
   StartOptions start_;
+  int trayChecks_ = 0;
   int supervisorMissing_ = 0;
   void Shutdown();        // finish a running recording cleanly
   bool StartReplay(bool notify, bool automatic = false);  // automatic: restart attempt after a fault

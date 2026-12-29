@@ -20,7 +20,7 @@ struct UpdateNotice {
 };
 
 // Update and security check according to docs/UPDATES.md. A background thread checks and writes the state to the database; everything
-// else runs on the UI thread and only reads this file – also when it comes from wrenclip.exe --check-updates.
+// else runs on the UI thread and only reads this file – also when it comes from WrenClipEncoder.exe --check-updates.
 class Updates {
  public:
   Updates() = default;
@@ -49,16 +49,16 @@ class Updates {
   std::vector<UpdateNotice> pending_;
 };
 
-// wrenclip.exe --check-updates [security]: checks immediately (optionally only security updates); 0 = checked, 1 = no connection
+// WrenClipEncoder.exe --check-updates [security]: checks immediately (optionally only security updates); 0 = checked, 1 = no connection
 int RunCheckUpdates(bool securityOnly = false);
-// wrenclip.exe --test-updates: what is reported with pause and security updates
+// WrenClipEncoder.exe --test-updates: what is reported with pause and security updates
 int RunUpdatesSelfTest();
 // every kind of notification with sample text, for the test image and the "Testing" page
 std::vector<Toast::Card> SampleNotices();
 // "Testing" page: a beta update instead of one of the ToastKinds
 inline constexpr int kBetaSample = 100;
 Toast::Card BetaSample();
-// wrenclip.exe --toast-still: test image of all update notifications
+// WrenClipEncoder.exe --toast-still: test image of all update notifications
 int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season);
 
 } // namespace wrenclip

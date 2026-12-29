@@ -28,8 +28,8 @@ for 10 min). Other NVENC programs (OBS, ShadowPlay) have the same driver base.
 ### WrenClip's quick tests
 
 ```powershell
-.\build\Release\wrenclip.exe --test-record 10 hevc    # CPU load + file check
-.\build\Release\wrenclip.exe --test-replay 30 40      # fill Replay, save clip, RAM peak
+.\build\Release\recorder\WrenClipEncoder.exe --test-record 10 hevc    # CPU load + file check
+.\build\Release\recorder\WrenClipEncoder.exe --test-replay 30 40      # fill Replay, save clip, RAM peak
 ```
 
 After each session, the log (`%LOCALAPPDATA%\WrenClip\logs\wrenclip.log`) contains lines such as
@@ -85,7 +85,7 @@ wpr -stop wrenclip.etl
 ```
 
 Open `wrenclip.etl` with Windows Performance Analyzer (WPA) → filter “CPU Usage (Precise)” by
-process `wrenclip.exe`, or use “GPU Utilization” for engine usage.
+process `WrenClipEncoder.exe`, or use “GPU Utilization” for engine usage.
 
 ## Optimizing
 

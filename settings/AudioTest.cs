@@ -51,11 +51,11 @@ internal static class AudioTest
             }
             catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
             {
-                throw new TimeoutException(L.T("wrenclip.exe antwortet nicht."));
+                throw new TimeoutException(L.T("WrenClipEncoder.exe antwortet nicht."));
             }
             cancel.ThrowIfCancellationRequested();
             if (process.ExitCode != 0)
-                throw new InvalidOperationException(error.Trim().Length > 0 ? error.Trim() : L.F("wrenclip.exe antwortete nicht (Exitcode {0}).", process.ExitCode));
+                throw new InvalidOperationException(error.Trim().Length > 0 ? error.Trim() : L.F("WrenClipEncoder.exe antwortete nicht (Exitcode {0}).", process.ExitCode));
             if (!File.Exists(wav)) throw new InvalidOperationException(L.T("Der Test hat keine Aufnahme geliefert."));
             return await File.ReadAllBytesAsync(wav, cancel);
         }
@@ -70,11 +70,11 @@ internal static class AudioTest
     {
         try
         {
-            return Process.Start(start) ?? throw new InvalidOperationException(L.T("wrenclip.exe nicht gefunden"));
+            return Process.Start(start) ?? throw new InvalidOperationException(L.T("WrenClipEncoder.exe nicht gefunden"));
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            throw new InvalidOperationException(L.T("wrenclip.exe lässt sich nicht starten."));
+            throw new InvalidOperationException(L.T("WrenClipEncoder.exe lässt sich nicht starten."));
         }
     }
 

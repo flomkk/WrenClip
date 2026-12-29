@@ -918,10 +918,10 @@ internal static class DebugLog
         DiffConfig();
     }
 
-    /// <summary>Short-lived wrenclip.exe processes of the UI (seek frames, waveform …): PID and task.</summary>
+    /// <summary>Short-lived WrenClipEncoder.exe processes of the UI (seek frames, waveform …): PID and task.</summary>
     internal static readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> CoreHelpers = new();
 
-    /// <summary>Every 5 s: runtime counters and data of the core process (wrenclip.exe).</summary>
+    /// <summary>Every 5 s: runtime counters and data of the core process (WrenClipEncoder.exe).</summary>
     private static void LogRuntimeSample()
     {
         TimeSpan gcPause = GC.GetTotalPauseDuration();
@@ -929,9 +929,9 @@ internal static class DebugLog
         try
         {
             var running = new Dictionary<int, string>();
-            foreach (Process core in Process.GetProcessesByName("wrenclip"))
+            foreach (Process core in Process.GetProcessesByName("wrenclip").Concat(Process.GetProcessesByName("WrenClipEncoder")))
             {
-                if (core.Id == Environment.ProcessId) { core.Dispose(); continue; }  // the UI has the same name
+                if (core.Id == Environment.ProcessId) { core.Dispose(); continue; }  // the UI itself
                 string path = SafePath(core);
                 if (!path.StartsWith(Core.AppDir, StringComparison.OrdinalIgnoreCase)) { core.Dispose(); continue; }  // just exited or another copy
                 running[core.Id] = core.ProcessName;
@@ -957,7 +957,7 @@ internal static class DebugLog
         }
     }
 
-    /// <summary>Path of a process named wrenclip.exe; others are never asked.</summary>
+    /// <summary>Path of a process of WrenClip; others are never asked.</summary>
     private static string SafePath(Process process)
     {
         // Not via MainModule: that reads the process's memory and fails with an exception while it is still starting
@@ -1135,7 +1135,7 @@ internal static class DebugLog
                 if (running != _coreWasRunning)
                 {
                     _coreWasRunning = running;
-                    Write("CORE", running ? "Core process (wrenclip.exe) running" : "Core process (wrenclip.exe) NOT running");
+                    Write("CORE", running ? "Core process (WrenClipEncoder.exe) running" : "Core process (WrenClipEncoder.exe) NOT running");
                 }
                 string path = Core.LogFile;
                 if (!File.Exists(path)) return;

@@ -196,6 +196,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     return 0;
   }
 
+  // Windows 11 slows down programs without a visible window and makes their timers coarser. That would cost frames.
+  PROCESS_POWER_THROTTLING_STATE power = {PROCESS_POWER_THROTTLING_CURRENT_VERSION};
+  power.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;  // StateMask 0 = off
+  if (!SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &power, sizeof(power))) {
+    power.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;  // Windows 10 only knows this one
+    SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &power, sizeof(power));
+  }
+
   // before the first access to the data folders, otherwise they would be created empty
   std::vector<std::string> notes;
   // if that fails, the recorder runs with default values and keeps trying (App::CheckDatabase)

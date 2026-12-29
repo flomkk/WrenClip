@@ -77,12 +77,14 @@ void PostProcessor::LoadPending() {
 
 void PostProcessor::SavePendingLocked() {
   try {
-    if (jobs_.empty()) {
+    if (jobs_.empty() && !current_) {
       db::Shared().Remove(kPending);
       return;
     }
     json list = json::array();
-    for (const Job& j : jobs_)
+    std::vector<Job> open(jobs_.begin(), jobs_.end());
+    if (current_) open.insert(open.begin(), *current_);
+    for (const Job& j : open)
       list.push_back({{"file", WideToUtf8(j.file.wstring())},
                       {"source", WideToUtf8(j.name.source)},
                       {"program", WideToUtf8(j.name.program)},
@@ -113,7 +115,7 @@ std::vector<fs::path> PostProcessor::BusyFiles() const {
   std::lock_guard lock(mutex_);
   std::vector<fs::path> files;
   for (const Job& j : jobs_) files.push_back(j.file);
-  if (!current_.empty()) files.push_back(current_);
+  if (current_) files.push_back(current_->file);
   return files;
 }
 
@@ -137,11 +139,11 @@ void PostProcessor::Run() {
       std::unique_lock lock(mutex_);
       cv_.wait(lock, [this] { return stop_ || !jobs_.empty(); });
       if (stop_) return;
-      ++jobs_.front().tries;
-      SavePendingLocked();  // still with this job
       job = jobs_.front();
       jobs_.pop_front();
-      current_ = job.file;
+      ++job.tries;
+      current_ = job;
+      SavePendingLocked();  // still with this job
       cfg = cfg_;
     }
 
@@ -152,7 +154,7 @@ void PostProcessor::Run() {
     }
     if (StopRequested()) {
       std::lock_guard lock(mutex_);
-      current_.clear();
+      current_.reset();
       job.tries = 0;  // ended properly, not crashed
       jobs_.push_front(job);  // the next start takes over the rest
       return;
@@ -170,7 +172,7 @@ void PostProcessor::Run() {
     }
     {
       std::lock_guard lock(mutex_);
-      current_.clear();
+      current_.reset();
       SavePendingLocked();
     }
     storage_->Check();  // the file is free now and may have a new size
@@ -185,7 +187,7 @@ bool PostProcessor::TranscodeAv1(const fs::path& file) {
   }
   fs::path tmp = file;
   tmp.replace_extension(L".av1-tmp" + file.extension().wstring());
-  const auto exe = paths::ExeDir() / L"wrenclip.exe";
+  const auto exe = paths::OwnExe();
   std::error_code ec;
   const auto sizeBefore = fs::file_size(file, ec);
 

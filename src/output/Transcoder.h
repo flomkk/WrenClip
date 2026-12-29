@@ -6,7 +6,7 @@
 namespace wrenclip {
 
 // Converts the video of a file to AV1 (SVT-AV1); audio tracks are copied unchanged.
-// Runs in the child process "wrenclip.exe --transcode-av1 <in> <out>" with idle priority.
+// Runs in the child process "WrenClipEncoder.exe --transcode-av1 <in> <out>" with idle priority.
 // Returns 0 on success.
 int RunTranscodeAv1(const std::filesystem::path& input, const std::filesystem::path& output);
 

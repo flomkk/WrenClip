@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Same file name as the core, in the subfolder "settings": only then does Task Manager show both as one group -->
+    <!-- Same file name as the main process, in the subfolder "settings": only then does Task Manager show both as one group -->
     <AssemblyName>wrenclip</AssemblyName>
     <RootNamespace>WrenClip.Settings</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -21,8 +21,8 @@
     <Version>0.0.0</Version>
     <Version Condition="Exists('$(VersionFile)')">$([System.IO.File]::ReadAllText('$(VersionFile)').Trim())</Version>
     <Product>WrenClip</Product>
-    <!-- Name in Task Manager, shown there below the main process "WrenClip" (res/wrenclip.rc), which starts the UI -->
-    <AssemblyTitle>WrenClip Interface</AssemblyTitle>
+    <!-- Name in Task Manager, the same as the main process (res/main.rc), which starts the UI: both together are "WrenClip" -->
+    <AssemblyTitle>WrenClip</AssemblyTitle>
     <ApplicationIcon Condition="Exists('..\res\wrenclip.ico')">..\res\wrenclip.ico</ApplicationIcon>
     <Description>Settings for WrenClip (lightweight screen recording)</Description>
     <Company>WrenClip</Company>
