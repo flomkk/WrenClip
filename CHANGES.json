@@ -2,17 +2,23 @@
   "de": [
     "Clips laufen flüssig: In schnellen Szenen gibt es kaum noch doppelte Bilder",
     "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme kaum noch",
+    "Clips zeigen ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
+    "Die Galerie lässt sich nach Spiel filtern, und du kannst Clips selbst ein Spiel zuordnen",
     "Im Editor hörst du alle eingeschalteten Spuren zusammen, auch ohne den Mix",
-    "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
     "Unterbrochene Uploads und AV1-Umwandlungen gehen nach einem Absturz oder Neustart weiter",
-    "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner"
+    "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
+    "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner",
+    "Ausgewählte Tags über der Galerie haben eine kräftigere, saubere Umrandung"
   ],
   "en": [
     "Clips play smoothly: fast scenes hardly contain any repeated frames now",
     "Saving a clip: the notification appears at once, and saving hardly slows down the game or the recording anymore",
+    "Clips show their game with its logo, over 240 games are recognized, no matter which launcher",
+    "The gallery can be filtered by game, and you can assign a game to clips yourself",
     "In the editor you hear all tracks that are turned on together, even without the mix",
-    "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
     "Interrupted uploads and AV1 conversions continue after a crash or a restart",
-    "Removing the temperature driver no longer starts anything with admin rights from the program folder"
+    "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
+    "Removing the temperature driver no longer starts anything with admin rights from the program folder",
+    "Selected tags above the gallery have a bolder, cleaner outline"
   ]
 }
