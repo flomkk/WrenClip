@@ -94,9 +94,10 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
    For short buffers (≤ 64 MB), optionally a pure RAM ring.
 3. **Event-driven instead of polling:** WGC `FrameArrived`, WASAPI events,
    `MsgWaitForMultipleObjects` in the main thread. No thread spins idly.
-4. **Frame pacing:** WGC only delivers when the picture changes; missing frames are handled by
-   repeating the last frame (CFR) or by variable timestamps (VFR in MKV).
-   Frames above the FPS target are dropped before they reach the GPU conversion.
+4. **Frame pacing:** WGC delivers every refresh of the monitor (at most four times the frame rate). A frame waits
+   until the frame clock ticks; only the newest one is then converted, the others go back unused. If nothing has changed,
+   the last frame is repeated (CFR). Never limit WGC to exactly the frame rate: it can only deliver in steps of the
+   refresh rate, so 60 fps would become 48 on a 144 Hz monitor.
 5. **Encoder settings:** NVENC `p4`/`ll`, AMF `speed`, QSV `veryfast`;
    rate control CBR/VBR or CQP (quality level). B-frames off → less latency/VRAM.
 6. **GUI outside the process:** the core loads no UI frameworks. Both share
@@ -128,8 +129,8 @@ While gaming, the load stays as low as with normal HEVC recording.
 | Thread | Task |
 |---|---|
 | Main/UI | message loop, tray, hotkeys, state changes |
-| Capture (WGC thread pool) | new frame → BGRA→NV12 into the "current frame" texture (GPU commands only) |
-| Frame clock (MMCSS) | wakes exactly every 1/fps, copies the current frame into an encoder frame, queues it |
+| Capture (WGC thread pool) | keeps the newest frame ready, returns older ones |
+| Frame clock (MMCSS) | wakes exactly every 1/fps, converts the newest frame BGRA→NV12 (GPU commands only), copies it into an encoder frame, queues it. Never touches the disk, not even for the log |
 | Encoder (MMCSS) | `avcodec_send_frame` / `receive_packet`, distributes packets to recording/Replay. Separate from the clock because NVENC may wait until the GPU (busy with the game) has executed our copy |
 | Audio (per source, MMCSS "Audio") | WASAPI events → fill gaps with silence → mix track → AAC. Windows converts directly to 48 kHz/stereo/float via `AUTOCONVERTPCM`, so no resampler of our own. Video frame 0 and audio sample 0 share the same QPC zero point → in sync |
 | Writer (below normal priority) | takes all packets (video + audio) from a queue and writes them to the recording file and the Replay ring file. This way the encoder never waits for the disk – a briefly hanging drive (antivirus, cloud sync) costs no frames. Statistics to the log every 10 s |

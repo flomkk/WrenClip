@@ -127,7 +127,7 @@ int RunCaptureSelfTest(int seconds) {
     };
 
     capture.Start(
-        gpu, *target, cfg.capture.captureCursor, cfg.video.fps,
+        gpu, *target, cfg.capture.captureCursor, /*maxFps=*/0,  // every frame, without a clock
         [&](const CapturedFrame& f) {
           auto t0 = std::chrono::steady_clock::now();
           GpuLock lock(gpu.Multithread());

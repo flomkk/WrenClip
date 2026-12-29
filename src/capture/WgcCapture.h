@@ -36,11 +36,13 @@ class WgcCapture {
 
   static bool IsSupported();
 
-  // onFrame runs on a thread pool thread and should only issue GPU commands briefly.
-  // maxFps limits the rate already at the source (excess frames are discarded).
+  // onFrame should only issue GPU commands briefly. maxFps = 0: it runs on a thread pool thread for every frame.
+  // maxFps > 0: it runs only inside Deliver(), which the caller's clock calls at that rate, always with the newest frame.
   void Start(const GpuDevice& gpu, const CaptureTarget& target, bool captureCursor, int maxFps,
              FrameCallback onFrame, ClosedCallback onClosed);
   void Stop();
+  // Hands the newest frame that arrived since the last call to onFrame; false = the picture has not changed.
+  bool Deliver();
 
   // If the target is on an HDR monitor, capture is in FP16 and mapped to SDR here; the caller always gets
   // BGRA. If that fails, the old BGRA8 path keeps running.
@@ -54,7 +56,12 @@ class WgcCapture {
   uint64_t FramesDropped() const { return dropped_; }
 
  private:
+  using Frame = winrt::Windows::Graphics::Capture::Direct3D11CaptureFrame;
   void OnFrameArrived(const winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool& pool);
+  // the caller holds callbackMutex_
+  void TakeNewest(const winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool& pool);
+  bool HandOver(const winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool& pool, const Frame& frame);
+  void DropPending();
   HMONITOR HostMonitor() const;
   // checks at intervals whether HDR was toggled; true = pool was recreated, discard the frame
   bool UpdateHdr(const winrt::Windows::Graphics::Capture::Direct3D11CaptureFramePool& pool);
@@ -83,8 +90,8 @@ class WgcCapture {
   ClosedCallback onClosed_;
   winrt::Windows::Graphics::SizeInt32 sourceSize_{};
   winrt::Windows::Graphics::SizeInt32 poolSize_{};
-  int64_t minInterval100ns_ = 0;
-  int64_t lastAccepted100ns_ = 0;
+  bool paced_ = false;          // frames wait in pending_ for Deliver()
+  Frame pending_{nullptr};      // newest frame, not handed over yet
   std::atomic<uint64_t> delivered_{0}, dropped_{0};
 };
 

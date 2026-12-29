@@ -208,8 +208,15 @@ void ReplayBuffer::TrimLocked() {
   }
 }
 
+// Tooltip, menu and window ask for it on the UI thread. While the disk is stuck, the writer thread holds the mutex for
+// seconds: then the last value has to do, otherwise the hotkeys would be stuck too.
 double ReplayBuffer::BufferedSeconds() const {
-  std::lock_guard lock(mutex_);
+  std::unique_lock lock(mutex_, std::try_to_lock);
+  if (!lock) return bufferedSeen_;
+  return bufferedSeen_ = BufferedLocked();
+}
+
+double ReplayBuffer::BufferedLocked() const {
   if (index_.empty() || streams_.empty()) return 0;
   // Search for the first and last video packet from both ends instead of walking the whole index:
   // with long buffers (hours) it has hundreds of thousands of entries, and this function runs

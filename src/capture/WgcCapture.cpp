@@ -6,6 +6,8 @@
 #include <winrt/Windows.Foundation.Metadata.h>
 #include <winrt/Windows.Graphics.DirectX.h>
 
+#include <utility>
+
 #include "util/Lang.h"
 #include "util/Log.h"
 #include "util/Strings.h"
@@ -44,6 +46,20 @@ constexpr wchar_t kSessionClass[] = L"Windows.Graphics.Capture.GraphicsCaptureSe
 constexpr auto kSdrFormat = wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized;
 constexpr auto kHdrFormat = wgd::DirectXPixelFormat::R16G16B16A16Float;
 
+// One frame waits for the clock, Windows draws into the others meanwhile. We copy onward on the GPU right away.
+constexpr int kBuffers = 3;
+
+// returns the buffer to the pool, also on an exception
+struct GiveBack {
+  const wgc::Direct3D11CaptureFrame& frame;
+  ~GiveBack() {
+    try {
+      frame.Close();
+    } catch (const winrt::hresult_error&) {  // the device is gone, and the pool with it
+    }
+  }
+};
+
 } // namespace
 
 HMONITOR WgcCapture::HostMonitor() const { return target_.HostMonitor(); }
@@ -51,7 +67,7 @@ HMONITOR WgcCapture::HostMonitor() const { return target_.HostMonitor(); }
 void WgcCapture::RecreatePool(const wgc::Direct3D11CaptureFramePool& pool) {
   if (fp16_) {
     try {
-      pool.Recreate(device_, kHdrFormat, 2, poolSize_);
+      pool.Recreate(device_, kHdrFormat, kBuffers, poolSize_);
       return;
     } catch (const winrt::hresult_error& e) {
       log::Warn("HDR capture not possible, using SDR: {}", EnglishHResultMessage(e.code()));
@@ -59,7 +75,7 @@ void WgcCapture::RecreatePool(const wgc::Direct3D11CaptureFramePool& pool) {
       fp16_ = false;
     }
   }
-  pool.Recreate(device_, kSdrFormat, 2, poolSize_);
+  pool.Recreate(device_, kSdrFormat, kBuffers, poolSize_);
 }
 
 bool WgcCapture::UpdateHdr(const wgc::Direct3D11CaptureFramePool& pool) {
@@ -120,16 +136,13 @@ void WgcCapture::Start(const GpuDevice& gpu, const CaptureTarget& target, bool c
     onFrame_ = std::move(onFrame);
     onClosed_ = std::move(onClosed);
   }
-  // Some tolerance (75 %) so that not every 2nd frame gets dropped when the frame rate fluctuates slightly.
-  minInterval100ns_ = maxFps > 0 ? (10'000'000LL / maxFps) * 3 / 4 : 0;
-  lastAccepted100ns_ = 0;
+  paced_ = maxFps > 0;
   delivered_ = dropped_ = 0;
 
   // Free-threaded: frames arrive on a thread pool thread, no DispatcherQueue needed.
-  // 2 buffers are enough since we copy onward on the GPU right away.
   if (fp16_) {
     try {
-      pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(device_, kHdrFormat, 2, poolSize_);
+      pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(device_, kHdrFormat, kBuffers, poolSize_);
       log::Info("HDR monitor: capturing in FP16, converting to SDR (white = {:.0f} nits)", whiteScale_ * 80.0f);
     } catch (const winrt::hresult_error& e) {
       log::Warn("HDR capture not possible, using SDR: {}", EnglishHResultMessage(e.code()));
@@ -137,7 +150,7 @@ void WgcCapture::Start(const GpuDevice& gpu, const CaptureTarget& target, bool c
       fp16_ = false;
     }
   }
-  if (!fp16_) pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(device_, kSdrFormat, 2, poolSize_);
+  if (!fp16_) pool_ = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(device_, kSdrFormat, kBuffers, poolSize_);
   frameToken_ = pool_.FrameArrived([this](auto& pool, auto&) { OnFrameArrived(pool); });
   closedToken_ = item_.Closed([this](auto&, auto&) {
     log::Info("Capture target was closed");
@@ -165,10 +178,11 @@ void WgcCapture::Start(const GpuDevice& gpu, const CaptureTarget& target, bool c
     }
   }
 
-  // Windows 11 24H2+: the system doesn't even deliver more frames than needed → saves GPU time.
+  // Windows 11 24H2+: limits how often the system delivers. It can only do so in steps of the refresh rate, so asking for
+  // exactly 1/60 s gives 48 frames per second on a 144 Hz monitor: every 5th frame in the clip was a repetition. Four
+  // times the frame rate leaves common monitors untouched and only slows down very fast ones, which saves GPU time.
   if (maxFps > 0 && ApiInformation::IsPropertyPresent(kSessionClass, L"MinUpdateInterval")) {
-    session_.MinUpdateInterval(
-        winrt::Windows::Foundation::TimeSpan{10'000'000LL / maxFps});
+    session_.MinUpdateInterval(winrt::Windows::Foundation::TimeSpan{10'000'000LL / (maxFps * 4)});
   }
 
   session_.StartCapture();
@@ -182,6 +196,11 @@ void WgcCapture::Stop() {
     std::lock_guard lock(callbackMutex_);
     onFrame_ = nullptr;
     onClosed_ = nullptr;
+    try {
+      DropPending();
+    } catch (const winrt::hresult_error&) {  // the device is gone: there is nothing left to give back
+      pending_ = nullptr;
+    }
   }
   if (pool_) {
     pool_.FrameArrived(frameToken_);
@@ -214,63 +233,88 @@ void WgcCapture::Stop() {
               dropped_.load());
 }
 
+void WgcCapture::DropPending() {
+  if (!pending_) return;
+  pending_.Close();
+  pending_ = nullptr;
+}
+
+// Empties the pool. Only the newest frame counts, everything older goes straight back.
+void WgcCapture::TakeNewest(const wgc::Direct3D11CaptureFramePool& pool) {
+  while (Frame frame = pool.TryGetNextFrame()) {
+    if (pending_) ++dropped_;
+    DropPending();
+    pending_ = frame;
+  }
+}
+
+bool WgcCapture::HandOver(const wgc::Direct3D11CaptureFramePool& pool, const Frame& frame) {
+  if (UpdateHdr(pool)) return false;
+
+  // Size change (window resized, resolution switched) → adjust the pool.
+  const auto size = frame.ContentSize();
+  if (size.Width != poolSize_.Width || size.Height != poolSize_.Height) {
+    if (size.Width > 0 && size.Height > 0) {
+      poolSize_ = size;
+      RecreatePool(pool);
+    }
+    return false;
+  }
+
+  auto tex = SurfaceAs<ID3D11Texture2D>(frame.Surface());
+  ID3D11Texture2D* image = tex.get();
+  D3D11_TEXTURE2D_DESC desc;
+  tex->GetDesc(&desc);
+  if (desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT) {
+    try {
+      GpuLock gpuLock(multithread_.get());
+      image = toneMapper_.Convert(d3d_.get(), context_.get(), tex.get(), static_cast<UINT>(size.Width),
+                                  static_cast<UINT>(size.Height), whiteScale_);
+    } catch (const winrt::hresult_error& e) {
+      log::Warn("HDR conversion failed, using SDR: {}", EnglishHResultMessage(e.code()));
+      hdrFailed_ = true;
+      fp16_ = false;
+      RecreatePool(pool);
+      return false;
+    }
+  }
+  onFrame_(CapturedFrame{image, static_cast<UINT>(size.Width), static_cast<UINT>(size.Height), frame.SystemRelativeTime().count()});
+  ++delivered_;
+  return true;
+}
+
 void WgcCapture::OnFrameArrived(const wgc::Direct3D11CaptureFramePool& pool) {
   try {
-    wgc::Direct3D11CaptureFrame frame = pool.TryGetNextFrame();
-    if (!frame) return;
-
-    const int64_t t = frame.SystemRelativeTime().count();
-    const auto size = frame.ContentSize();
-
     std::lock_guard lock(callbackMutex_);
-    if (!onFrame_ || UpdateHdr(pool)) {
-      frame.Close();
-      return;
-    }
-
-    // Size change (window resized, resolution switched) → adjust the pool.
-    if (size.Width != poolSize_.Width || size.Height != poolSize_.Height) {
-      if (size.Width > 0 && size.Height > 0) {
-        poolSize_ = size;
-        RecreatePool(pool);
-      }
-      frame.Close();
-      return;
-    }
-
-    if (minInterval100ns_ && lastAccepted100ns_ && t - lastAccepted100ns_ < minInterval100ns_) {
-      ++dropped_;
-      frame.Close();
-      return;
-    }
-    lastAccepted100ns_ = t;
-
-    auto tex = SurfaceAs<ID3D11Texture2D>(frame.Surface());
-    ID3D11Texture2D* image = tex.get();
-    D3D11_TEXTURE2D_DESC desc;
-    tex->GetDesc(&desc);
-    if (desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT) {
-      try {
-        GpuLock gpuLock(multithread_.get());
-        image = toneMapper_.Convert(d3d_.get(), context_.get(), tex.get(), static_cast<UINT>(size.Width),
-                                    static_cast<UINT>(size.Height), whiteScale_);
-      } catch (const winrt::hresult_error& e) {
-        log::Warn("HDR conversion failed, using SDR: {}", EnglishHResultMessage(e.code()));
-        hdrFailed_ = true;
-        fp16_ = false;
-        RecreatePool(pool);
-        frame.Close();
-        return;
-      }
-    }
-    onFrame_(CapturedFrame{image, static_cast<UINT>(size.Width), static_cast<UINT>(size.Height), t});
-    ++delivered_;
-    frame.Close();  // return the buffer to the pool right away
+    if (!onFrame_) return;
+    TakeNewest(pool);
+    if (paced_ || !pending_) return;
+    const Frame frame = std::exchange(pending_, nullptr);
+    const GiveBack giveBack{frame};  // return the buffer to the pool right away
+    HandOver(pool, frame);
   } catch (const winrt::hresult_error& e) {
     log::Warn("Frame processing failed: {}", EnglishHResultMessage(e.code()));
   } catch (const std::exception& e) {
     log::Warn("Frame processing failed: {}", e.what());
   }
+}
+
+bool WgcCapture::Deliver() {
+  try {
+    std::lock_guard lock(callbackMutex_);
+    if (!onFrame_ || !pool_) return false;
+    // Under load the thread pool can be late: fetch what has arrived but was not reported yet
+    TakeNewest(pool_);
+    if (!pending_) return false;
+    const Frame frame = std::exchange(pending_, nullptr);
+    const GiveBack giveBack{frame};
+    return HandOver(pool_, frame);
+  } catch (const winrt::hresult_error& e) {
+    log::Warn("Frame processing failed: {}", EnglishHResultMessage(e.code()));
+  } catch (const std::exception& e) {
+    log::Warn("Frame processing failed: {}", e.what());
+  }
+  return false;
 }
 
 } // namespace wrenclip

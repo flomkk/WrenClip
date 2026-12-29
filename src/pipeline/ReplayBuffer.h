@@ -68,6 +68,7 @@ class ReplayBuffer {
   std::string Error() const;
 
  private:
+  double BufferedLocked() const;
   struct Entry {
     uint64_t logicalOffset;  // continuous; physical = logicalOffset % capacity_
     uint32_t size;
@@ -103,6 +104,7 @@ class ReplayBuffer {
   uint64_t written_ = 0;       // logical write position (file + buffer)
   uint64_t flushed_ = 0;       // up to here everything is in the file
   std::vector<uint8_t> wbuf_;  // write buffer (bundles many small packets)
+  mutable std::atomic<double> bufferedSeen_{0};
   std::string error_;          // first write error
 
   // cut between the clip and the new buffer

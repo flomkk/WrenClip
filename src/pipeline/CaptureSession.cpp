@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstring>
 #include <format>
+#include <utility>
 
 #include "util/Lang.h"
 #include "util/Log.h"
@@ -98,6 +99,8 @@ void CaptureSession::StartImpl(const Config& cfg, Callbacks cb) {
   originQpc_ = origin.QuadPart;
   SetupAudio(cfg.audio);
   errorReported_ = false;
+  statDelivered_ = 0;
+  statsDue_ = false;
   queueClosed_ = false;
   writeClosed_ = false;
   captureCursor_ = cfg.capture.captureCursor;
@@ -436,12 +439,17 @@ void CaptureSession::WriterLoop() {
     AvPacketPtr pkt;
     {
       std::unique_lock lock(writeMutex_);
-      writeCv_.wait(lock, [this] { return !writeQueue_.empty() || writeClosed_; });
-      if (writeQueue_.empty()) return;
-      pkt = std::move(writeQueue_.front());
-      writeQueue_.pop_front();
-      writeQueueBytes_ -= static_cast<size_t>(pkt->size);
+      writeCv_.wait(lock, [this] { return !writeQueue_.empty() || writeClosed_ || statsDue_; });
+      if (!writeQueue_.empty()) {
+        pkt = std::move(writeQueue_.front());
+        writeQueue_.pop_front();
+        writeQueueBytes_ -= static_cast<size_t>(pkt->size);
+      } else if (writeClosed_) {
+        return;
+      }
     }
+    if (statsDue_.exchange(false)) LogStats(false);
+    if (!pkt) continue;
     QueryPerformanceCounter(&t0);
     DeliverToSinks(pkt.get());
     QueryPerformanceCounter(&t1);
@@ -455,11 +463,13 @@ void CaptureSession::LogStats(bool final) {
            drops = statQueueDrops_.exchange(0), wdrops = statWriteDrops_.exchange(0),
            submitMax = statSubmitMaxUs_.exchange(0), writeMax = statWriteMaxUs_.exchange(0),
            qmax = statWriteQueueMax_.exchange(0);
+  const uint64_t delivered = capture_.FramesDelivered();
+  const uint64_t fresh = delivered - std::exchange(statDelivered_, delivered);
   if (!prepared && !final) return;
   auto fmt = [&] {
-    return std::format("{} frames, skipped {} (late) + {} (encoder full), encoder max {:.1f} ms, "
+    return std::format("{} frames ({} new), skipped {} (late) + {} (encoder full), encoder max {:.1f} ms, "
                        "write max {:.1f} ms (queue max {}{})",
-                       prepared, late, drops, submitMax / 1000.0, writeMax / 1000.0, qmax,
+                       prepared, fresh, late, drops, submitMax / 1000.0, writeMax / 1000.0, qmax,
                        wdrops ? std::format(", {} packets DROPPED", wdrops) : "");
   };
   if (late + drops + wdrops > 0) log::Warn("Pipeline: {}", fmt());
@@ -495,6 +505,7 @@ void CaptureSession::EncodeLoop() {
   // under game load, without claiming compute time permanently.
   DWORD taskIndex = 0;
   HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Capture", &taskIndex);
+  if (mmcss) AvSetMmThreadPriority(mmcss, AVRT_PRIORITY_HIGH);
 
   HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
                                         TIMER_ALL_ACCESS);
@@ -504,7 +515,7 @@ void CaptureSession::EncodeLoop() {
   QueryPerformanceFrequency(&freq);
   const int64_t start = originQpc_;  // same zero point as the audio
   const double ticksPerFrame = static_cast<double>(freq.QuadPart) / fps_;
-  int64_t frameIndex = 0;
+  int64_t frameIndex = 0, statsPeriod = 0;
   uint64_t lateSkips = 0, queueDrops = 0, prepared = 0;
 
   HANDLE waits[2] = {stopEvent_, timer};
@@ -533,8 +544,15 @@ void CaptureSession::EncodeLoop() {
         totalLate_ += static_cast<uint64_t>(behind - frameIndex);
         frameIndex = behind;
       }
-      // a statistics line every 10 s (makes dropouts visible in the log)
-      if (frameIndex > 0 && frameIndex % (fps_ * 10) == 0) LogStats(false);
+      // a statistics line every 10 s (makes dropouts visible in the log). The writer thread writes it: a stuck disk
+      // must not hold up the clock.
+      if (frameIndex / (fps_ * 10) != statsPeriod) {
+        statsPeriod = frameIndex / (fps_ * 10);
+        statsDue_ = true;
+        writeCv_.notify_one();
+      }
+
+      capture_.Deliver();  // newest picture → latest_
 
       if (haveFrame_) {
         if (gpu_.IsLost())

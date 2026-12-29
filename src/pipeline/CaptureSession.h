@@ -175,7 +175,9 @@ class CaptureSession {
   bool writeClosed_ = false;
   std::thread writerThread_;
 
-  // statistics (to the log every 10 s)
+  // statistics (to the log every 10 s, written by the writer thread)
+  std::atomic<bool> statsDue_{false};
+  uint64_t statDelivered_ = 0;
   std::atomic<uint64_t> statPrepared_{0}, statLate_{0}, statQueueDrops_{0}, statWriteDrops_{0};
   std::atomic<uint64_t> totalLate_{0}, totalQueueDrops_{0}, totalWriteDrops_{0};  // like stat*, but never reset
   std::atomic<uint64_t> totalSubmitted_{0}, totalSubmitUs_{0};
