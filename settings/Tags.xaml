@@ -3,7 +3,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Styles for custom tags (gallery filter row, TagPicker popup). DataContext is a ClipTag in each case. -->
 
-  <!-- Filter row: color dot, name, count (Tag). Selected: lighter area with accent frame -->
+  <!-- Filter row: color dot, name, count (Tag). Selected: lighter area with the same ring as a chosen field -->
   <Style x:Key="TagFilter" TargetType="ToggleButton">
     <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
     <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
@@ -14,22 +14,25 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="Bd" Height="32" CornerRadius="8" Padding="9,0,9,0" Background="Transparent"
-                  BorderBrush="Transparent" BorderThickness="1" SnapsToDevicePixels="True">
-            <StackPanel Orientation="Horizontal">
-              <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding Fill}"/>
-              <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
-              <TextBlock x:Name="Number" Text="{TemplateBinding Tag}" FontSize="12" FontWeight="Normal" Typography.NumeralAlignment="Tabular" Margin="7,0,0,0" VerticalAlignment="Center"
-                         Foreground="{StaticResource MutedBrush}"/>
-            </StackPanel>
-          </Border>
+          <Grid Height="32">
+            <Border x:Name="Bd" CornerRadius="8" Padding="9,0,9,0" Background="Transparent"
+                    BorderBrush="Transparent" BorderThickness="1" SnapsToDevicePixels="True">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding Fill}"/>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Number" Text="{TemplateBinding Tag}" FontSize="12" FontWeight="Normal" Typography.NumeralAlignment="Tabular" Margin="7,0,0,0" VerticalAlignment="Center"
+                           Foreground="{StaticResource MutedBrush}"/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
-              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+              <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
               <Setter TargetName="Number" Property="Foreground" Value="{StaticResource TextBrush}"/>
             </Trigger>
           </ControlTemplate.Triggers>
