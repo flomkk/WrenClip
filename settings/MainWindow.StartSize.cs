@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace WrenClip.Settings;
 
-// Size of the window when it opens: always on the main screen and in a size that fits it, a fixed size looks lost on a big one
+// The window always opens in the middle of the main screen. Its size is the one in MainWindow.xaml, only a small screen makes it smaller
 public partial class MainWindow
 {
     protected override void OnSourceInitialized(EventArgs e)
@@ -19,19 +19,17 @@ public partial class MainWindow
         SetWindowPos(new WindowInteropHelper(this).Handle, IntPtr.Zero, info.Work.Left, info.Work.Top, 0, 0, 0x0001 | 0x0004 | 0x0010);  // NOSIZE, NOZORDER, NOACTIVATE
         double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var work = new Rect(info.Work.Left / dpi, info.Work.Top / dpi, (info.Work.Right - info.Work.Left) / dpi, (info.Work.Bottom - info.Work.Top) / dpi);
-        Rect start = StartBounds(work);
+        Rect start = StartBounds(work, Width, Height);
         MinWidth = Math.Min(MinWidth, work.Width);
         MinHeight = Math.Min(MinHeight, work.Height);
         (Width, Height, Left, Top) = (start.Width, start.Height, start.Left, start.Top);
     }
 
-    /// <summary>72 % of the width in 16:10, at least 1280x800. A small screen always keeps an edge around the window.</summary>
-    internal static Rect StartBounds(Rect work)
+    /// <summary>The given size in the middle of the work area, never larger than it.</summary>
+    internal static Rect StartBounds(Rect work, double width, double height)
     {
-        double height = Math.Min(Math.Max(800, work.Width * 0.72 / 1.6), work.Height * 0.94);
-        double width = Math.Min(Math.Max(1280, Math.Min(work.Width * 0.72, height * 1.6)), work.Width * 0.94);
-        width = Math.Min(work.Width, Math.Max(1040, Math.Round(width)));
-        height = Math.Min(work.Height, Math.Max(640, Math.Round(height)));
+        width = Math.Min(width, work.Width);
+        height = Math.Min(height, work.Height);
         return new Rect(Math.Round(work.Left + (work.Width - width) / 2), Math.Round(work.Top + (work.Height - height) / 2), width, height);
     }
 
