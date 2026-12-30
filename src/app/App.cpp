@@ -531,6 +531,8 @@ void App::UpdateTray() {
 
 // The game being clipped, only from the own list. Never the name of another program, a window or a clip: everyone who sees
 // the profile can read it.
+static constexpr char kDesktop[] = "-desktop";  // no key of the list looks like this
+
 std::optional<Game> App::GameForDiscord() {
   constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment
   if (!recording_ && !replayActive_) return std::nullopt;
@@ -541,10 +543,13 @@ std::optional<Game> App::GameForDiscord() {
       return game;
     }
   }
-  return now - discordGameSeen_ < kKeep ? discordGame_ : std::nullopt;
+  if (discordGame_ && discordGame_->key != kDesktop && now - discordGameSeen_ < kKeep) return discordGame_;
+  // A whole screen is captured: without a game that is the desktop. A single window is not mentioned
+  if (config_.capture.source == "monitor") return Game{kDesktop, "Desktop"};
+  return std::nullopt;
 }
 
-// Nothing at all unless a game is running and being clipped or recorded.
+// Nothing at all while WrenClip only waits for a game or neither Replay nor a recording is running.
 void App::ShowInDiscord() {
   if (quitting_) return;
   const std::optional<Game> game = config_.general.discordPresence ? GameForDiscord() : std::nullopt;
@@ -556,7 +561,8 @@ void App::ShowInDiscord() {
   if (!game) return discord_.Set(std::nullopt);
   DiscordPresence::Activity activity;
   activity.title = TrFormat("{} mit WrenClip", game->name);
-  activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
+  if (game->key == kDesktop) activity.text = recording_ ? Tr("Nimmt den Desktop auf") : Tr("Clippt den Desktop");
+  else activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
   activity.second = Tr("mit WrenClip");
   activity.game = game->name;
   if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
