@@ -1,28 +1,20 @@
 {
-    "version":  "0.6.32",
+    "version":  "0.6.33",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.32/WrenClip-Update.exe",
-    "size":  66643456,
-    "sha256":  "1af3471b14d16b87e4fcf374115b949482d10785dd14c25c6e328c66e83769fe",
-    "signature":  "5yeJLPQasuimVB9cUjGRyvw8hcu0CTPYCYM7AWEELB8aCUOHUrVoeN/XiC5rF9b5NGBt0nzLTe7xpBpoPeMlmg==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.33/WrenClip-Update.exe",
+    "size":  66639360,
+    "sha256":  "0db5d47fcb3009d43867756c4cf09c4dba1e376ef1885ec06199c7d5983aba9c",
+    "signature":  "IUiHn91v2FnUBlgiu/mtJepSwKQGRte/1AyEBBJc5FN7kaSfcrpSUpFFC3Fu7IDWy/HbeqsqMl5RTIAWER3qLA==",
     "notes":  {
                   "de":  [
-                             "Einrichtung beim ersten Start: Quelle, Ton, Tasten und Länge der Clips wählen. Später unter Allgemein wieder zu öffnen",
-                             "Neue Quelle „Spiel“: WrenClip nimmt nur auf, solange ein Spiel läuft, sonst steht oben „Warte auf Spiel“",
-                             "Discord zeigt in deinem Profil, was du gerade clippst: das Spiel oder den Desktop. Abschalten unter Allgemein, „In Discord anzeigen“",
-                             "Nach dem Schließen ist das Fenster beim nächsten Klick auf das Tray-Symbol sofort wieder da",
-                             "Das Fenster öffnet sich immer auf dem Hauptbildschirm",
-                             "Leere Ansichten sagen jetzt freundlicher, wie du sie füllst"
+                             "Updates zeigt jetzt, wann die installierten Versionen von WrenClip, PawnIO und den Sensor-Modulen erschienen sind",
+                             "Die Anzeige in Discord ist immer auf Englisch, egal welche Sprache WrenClip hat"
                          ],
                   "en":  [
-                             "Setup at the first start: choose source, sound, keys and clip length. Open it again later under General",
-                             "New source “Game”: WrenClip only records while a game is running, otherwise it says “Waiting for game” at the top",
-                             "Discord shows in your profile what you are clipping: the game or the desktop. Turn it off under General, “Show in Discord”",
-                             "After closing it, the window is back at once with the next click on the tray icon",
-                             "The window always opens on the main screen",
-                             "Empty views now tell you in a friendlier way how to fill them"
+                             "Updates now shows when the installed versions of WrenClip, PawnIO and the sensor modules came out",
+                             "The status in Discord is always in English, whatever the language of WrenClip"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.32",
-    "published":  "2026-12-30T14:14:22Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.33",
+    "published":  "2026-12-30T14:27:18Z"
 }
