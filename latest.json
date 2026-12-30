@@ -1,34 +1,28 @@
 {
-    "version":  "0.6.31",
+    "version":  "0.6.32",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.31/WrenClip-Update.exe",
-    "size":  66422272,
-    "sha256":  "37ba9f9bb1c27c25e1c2010afbac0247923072433688555a2f957abeeaaddf1b",
-    "signature":  "Seq3tWV/ALWlwhnUeni/nEKZmGysSrD+0+1mIuilA9nyfnKzwRT8tdjz9Yp8gh0Zg44vHxB+gGmvonIfBfCcww==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.32/WrenClip-Update.exe",
+    "size":  66643456,
+    "sha256":  "1af3471b14d16b87e4fcf374115b949482d10785dd14c25c6e328c66e83769fe",
+    "signature":  "5yeJLPQasuimVB9cUjGRyvw8hcu0CTPYCYM7AWEELB8aCUOHUrVoeN/XiC5rF9b5NGBt0nzLTe7xpBpoPeMlmg==",
     "notes":  {
                   "de":  [
-                             "Clips laufen flüssig: In schnellen Szenen gibt es kaum noch doppelte Bilder",
-                             "Clip speichern: Die Meldung kommt sofort, und das Speichern bremst Spiel und Aufnahme kaum noch",
-                             "Clips zeigen ihr Spiel mit Logo, über 240 Spiele werden erkannt, egal aus welchem Launcher",
-                             "Die Galerie lässt sich nach Spiel filtern, und du kannst Clips selbst ein Spiel zuordnen",
-                             "Im Editor hörst du alle eingeschalteten Spuren zusammen, auch ohne den Mix",
-                             "Unterbrochene Uploads und AV1-Umwandlungen gehen nach einem Absturz oder Neustart weiter",
-                             "Der Aufnahme-Teil heißt im Task-Manager jetzt WrenClipEncoder und steht als eigener Eintrag da",
-                             "Beim Entfernen des Temperatur-Treibers startet nichts mehr mit Admin-Rechten aus dem Programmordner",
-                             "Ausgewählte Tags über der Galerie haben eine kräftigere, saubere Umrandung"
+                             "Einrichtung beim ersten Start: Quelle, Ton, Tasten und Länge der Clips wählen. Später unter Allgemein wieder zu öffnen",
+                             "Neue Quelle „Spiel“: WrenClip nimmt nur auf, solange ein Spiel läuft, sonst steht oben „Warte auf Spiel“",
+                             "Discord zeigt in deinem Profil, was du gerade clippst: das Spiel oder den Desktop. Abschalten unter Allgemein, „In Discord anzeigen“",
+                             "Nach dem Schließen ist das Fenster beim nächsten Klick auf das Tray-Symbol sofort wieder da",
+                             "Das Fenster öffnet sich immer auf dem Hauptbildschirm",
+                             "Leere Ansichten sagen jetzt freundlicher, wie du sie füllst"
                          ],
                   "en":  [
-                             "Clips play smoothly: fast scenes hardly contain any repeated frames now",
-                             "Saving a clip: the notification appears at once, and saving hardly slows down the game or the recording anymore",
-                             "Clips show their game with its logo, over 240 games are recognized, no matter which launcher",
-                             "The gallery can be filtered by game, and you can assign a game to clips yourself",
-                             "In the editor you hear all tracks that are turned on together, even without the mix",
-                             "Interrupted uploads and AV1 conversions continue after a crash or a restart",
-                             "The recording part is now called WrenClipEncoder in Task Manager and has its own entry there",
-                             "Removing the temperature driver no longer starts anything with admin rights from the program folder",
-                             "Selected tags above the gallery have a bolder, cleaner outline"
+                             "Setup at the first start: choose source, sound, keys and clip length. Open it again later under General",
+                             "New source “Game”: WrenClip only records while a game is running, otherwise it says “Waiting for game” at the top",
+                             "Discord shows in your profile what you are clipping: the game or the desktop. Turn it off under General, “Show in Discord”",
+                             "After closing it, the window is back at once with the next click on the tray icon",
+                             "The window always opens on the main screen",
+                             "Empty views now tell you in a friendlier way how to fill them"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.31",
-    "published":  "2026-12-29T22:02:26Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.32",
+    "published":  "2026-12-30T14:14:22Z"
 }
