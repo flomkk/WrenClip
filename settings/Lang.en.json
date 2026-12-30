@@ -1637,5 +1637,5 @@
   "Diese Tasten holen die letzten Minuten zurück, auch mitten im Spiel.": "These keys bring back the last few minutes, even in the middle of a game.",
   "An: Deine Auswahl gilt danach wirklich. Aus: Es ändert sich nichts.": "On: your choice really applies afterwards. Off: nothing changes.",
   "In Discord anzeigen": "Show in Discord",
-  "Dein Profil zeigt, was WrenClip gerade macht und welches Spiel du clippst": "Your profile shows what WrenClip is doing and which game you are clipping"
+  "Dein Profil zeigt das Spiel, das du gerade clippst. Ohne Spiel steht dort nichts": "Your profile shows the game you are clipping. Without a game it shows nothing"
 }

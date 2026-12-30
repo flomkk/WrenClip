@@ -2413,7 +2413,7 @@
                 <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung'}" local:SettingRow.Keywords="{local:T 'Erster Start Assistent Einrichten'}" Hint="{local:T 'Quelle, Ton und Tasten noch einmal Schritt für Schritt'}">
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Öffnen'}" Click="OnOpenSetup"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8BD;" Title="{local:T 'In Discord anzeigen'}" local:SettingRow.Keywords="Discord Rich Presence RPC Status" Hint="{local:T 'Dein Profil zeigt, was WrenClip gerade macht und welches Spiel du clippst'}">
+                <local:SettingRow Glyph="&#xE8BD;" Title="{local:T 'In Discord anzeigen'}" local:SettingRow.Keywords="Discord Rich Presence RPC Status" Hint="{local:T 'Dein Profil zeigt das Spiel, das du gerade clippst. Ohne Spiel steht dort nichts'}">
                   <CheckBox x:Name="DiscordOn" Style="{StaticResource Switch}" IsChecked="True"/>
                 </local:SettingRow>
                 <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" local:SettingRow.Keywords="{local:T 'Weihnachten Silvester Neujahr Schnee Feuerwerk Lichterkette'}" Hint="{local:T 'Weihnachten vom 1. bis 26. Dezember, Silvester vom 27. Dezember bis 1. Januar'}">

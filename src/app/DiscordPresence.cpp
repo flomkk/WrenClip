@@ -70,6 +70,7 @@ void DiscordPresence::Run() {
     const auto now = Clock::now();
     std::optional<Clock::time_point> until;
     if (!wanted) {
+      if (shown_) log::Info("Discord: shows nothing any more");
       Disconnect();  // Discord then removes the entry by itself
       nextTry_ = {};
     } else if (pipe_ == INVALID_HANDLE_VALUE) {
@@ -81,6 +82,7 @@ void DiscordPresence::Run() {
       } else {
         if (SendActivity(*wanted)) {
           shown_ = wanted;
+          log::Info("Discord: shows {}", wanted->game.empty() ? "the status" : wanted->game);
           nextSend_ = now + timing_.gap;
         } else {
           Disconnect();

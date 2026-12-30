@@ -310,7 +310,7 @@ In the database as `settings.<key>`. To edit them by hand, export the settings a
 | `general.language` | `en` / `de` | language of the UI, tray menu, overlay and notifications (default: same as Windows, otherwise `en`) |
 | `general.festive` | true/false (default true) | small decoration in the window and on the notifications: Christmas from December 1 to 26, New Year's Eve from December 27 to January 1 |
 | `general.festiveMotion` | true/false (default true) | falling snow and fireworks; pauses whenever the window is not in front |
-| `general.discordPresence` | true/false (default true) | status in your Discord profile while WrenClip is running: ready, Replay, recording or waiting for a game. While clipping also the game, if it is in the game list; never the name of another program or a clip. Only talks to the Discord program on the same PC |
+| `general.discordPresence` | true/false (default true) | shows in your Discord profile which game you are clipping or recording, if it is in the game list; without a game nothing. Only talks to the Discord program on the same PC |
 | `general.accentColor` | `#RRGGBB` (default `#FCAF17`) | accent color of the UI, notifications, overlay and tray menu |
 | `general.startReplayOnLaunch` | true/false | turn Replay on when WrenClip starts |
 | `output.mode` | `local` / `youtube` / `both` | `deleteAfterUpload` moves the file to the Recycle Bin after the upload |

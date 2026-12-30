@@ -227,7 +227,7 @@ class App {
   Toast toast_;
   Updates updates_;
   DiscordPresence discord_;
-  int64_t discordSince_ = 0;  // start of the program, of the running recording or of the game
+  int64_t discordSince_ = 0;  // start of the game or of the running recording
   std::optional<Game> discordGame_;
   ULONGLONG discordGameSeen_ = 0;
   bool discordRecording_ = false;

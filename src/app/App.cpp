@@ -544,31 +544,24 @@ std::optional<Game> App::GameForDiscord() {
   return now - discordGameSeen_ < kKeep ? discordGame_ : std::nullopt;
 }
 
+// Nothing at all unless a game is running and being clipped or recorded.
 void App::ShowInDiscord() {
   if (quitting_) return;
-  if (!config_.general.discordPresence) return discord_.Set(std::nullopt);
-  const std::optional<Game> game = GameForDiscord();
-  const auto key = [](const std::optional<Game>& g) { return g ? g->key : std::string{}; };
-  if (discordSince_ == 0 || discordRecording_ != recording_ || key(discordGame_) != key(game)) {
+  const std::optional<Game> game = config_.general.discordPresence ? GameForDiscord() : std::nullopt;
+  if (game && (!discordGame_ || discordGame_->key != game->key || discordRecording_ != recording_)) {
     discordSince_ = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     discordRecording_ = recording_;
   }
   discordGame_ = game;
+  if (!game) return discord_.Set(std::nullopt);
   DiscordPresence::Activity activity;
-  activity.since = discordSince_;
+  activity.title = TrFormat("{} mit WrenClip", game->name);
+  activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
+  activity.second = Tr("mit WrenClip");
+  activity.game = game->name;
+  if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
   activity.button = Tr("WrenClip herunterladen");
-  if (game) {
-    activity.title = TrFormat("{} mit WrenClip", game->name);
-    activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
-    activity.second = Tr("mit WrenClip");
-    activity.game = game->name;
-    if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
-  } else {
-    activity.text = WideToUtf8(recording_         ? Tr(L"Aufnahme läuft")
-                               : replayActive_    ? Tr(L"Replay läuft")
-                               : WaitingForGame() ? Tr(L"Warte auf Spiel")
-                                                  : Tr(L"Bereit"));
-  }
+  activity.since = discordSince_;
   discord_.Set(std::move(activity));
 }
 
