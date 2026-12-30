@@ -287,7 +287,7 @@ bool App::Init() {
                               : L"Er ist unerwartet ausgefallen und ist jetzt wieder bereit."),
            true);
   } else if (SetupOpen()) {
-    log::Info("First start: the replay begins with the last step of the setup");
+    log::Info("First start: the replay begins after the setup");
   } else if (config_.general.startReplayOnLaunch) {
     StartReplayOrRetry();
   }

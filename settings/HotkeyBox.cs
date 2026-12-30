@@ -1,4 +1,5 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -238,6 +239,11 @@ public sealed class HotkeyBox : TextBox
             return;
         }
 
+        var parts = new List<string>();
+        if (mods.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
+        if (mods.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
+        if (mods.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
+        if (mods.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
         // A hotkey applies in every program: alone, with Shift or with only Ctrl the key would be missing when typing and copying
         bool special = (name.StartsWith('F') && name.Length > 1) || name is "PrintScreen" or "Pause" or "ScrollLock";
         if (!special && (mods is ModifierKeys.None or ModifierKeys.Shift or ModifierKeys.Control))
@@ -245,23 +251,32 @@ public sealed class HotkeyBox : TextBox
             Rejected?.Invoke(this, L.T("Nimm mindestens Alt oder zwei Zusatztasten dazu, sonst fehlt die Taste in anderen Programmen."));
             return;
         }
-        Value = Combination(name, mods);
+        parts.Add(name);
+        Value = string.Join("+", parts);
         Finish();
     }
 
-    /// <summary>What is being pressed, in the format of Value. Null = not a key for hotkeys.</summary>
-    internal static string? Pressed(KeyEventArgs e) => KeyName(e.Key == Key.System ? e.SystemKey : e.Key) is { } name ? Combination(name, Keyboard.Modifiers) : null;
-
-    private static string Combination(string name, ModifierKeys mods)
+    /// <summary>Tries the combination out for a moment: Windows gives each one to a single program only.</summary>
+    internal static bool IsFree(string value)
     {
-        var parts = new List<string>();
-        if (mods.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
-        if (mods.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
-        if (mods.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
-        if (mods.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
-        parts.Add(name);
-        return string.Join("+", parts);
+        string[] parts = value.Split('+');
+        uint mods = (parts.Contains("Alt") ? 1u : 0) | (parts.Contains("Ctrl") ? 2u : 0) | (parts.Contains("Shift") ? 4u : 0) | (parts.Contains("Win") ? 8u : 0);
+        foreach (Key key in Enum.GetValues<Key>())
+        {
+            if (KeyName(key) != parts[^1]) continue;
+            const int id = 0x5752;
+            if (!RegisterHotKey(IntPtr.Zero, id, mods, (uint)KeyInterop.VirtualKeyFromKey(key))) return false;
+            UnregisterHotKey(IntPtr.Zero, id);
+            return true;
+        }
+        return true;
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr window, int id);
 
     /// <summary>Key names exactly as in the C++ parser (app/Hotkeys.cpp).</summary>
     private static string? KeyName(Key k)

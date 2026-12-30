@@ -2727,7 +2727,7 @@
                 <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung beim ersten Start'}" Hint="{local:T 'Startet sie sofort, wie nach einer neuen Installation'}">
                   <Button x:Name="TestSetupButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Starten'}" Click="OnTestSetup"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'Einrichtung speichert'}" Hint="{local:T 'An: Auswahl und Clip werden wirklich gespeichert. Aus: alles nur gespielt.'}">
+                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'Einrichtung speichert'}" Hint="{local:T 'An: Deine Auswahl gilt danach wirklich. Aus: Es ändert sich nichts.'}">
                   <CheckBox x:Name="TestSetupSave" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
                 <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" Hint="{local:T 'Bis WrenClip schließt. Mitternacht zeigt die Galerie.'}">
@@ -2788,7 +2788,6 @@
 
     <!-- First start (MainWindow.Setup.cs): lies on the empty main area instead of the gallery -->
     <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Margin="10,0,10,10" Visibility="Collapsed"/>
-    <Canvas x:Name="FlightLayer" Grid.RowSpan="3" Panel.ZIndex="600" IsHitTestVisible="False"/>
 
     <!-- Layer for dialogs (see AppDialog): lies above everything and covers exactly the window -->
     <Grid x:Name="DialogHost" Grid.RowSpan="3" Panel.ZIndex="1000" Visibility="Collapsed"/>

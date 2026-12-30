@@ -15,22 +15,17 @@ namespace WrenClip.Settings;
 /// <summary>What the setup needs from the window around it (MainWindow.Setup.cs).</summary>
 internal interface ISetupHost
 {
-    CoreStatus Status { get; }
-    /// <summary>Saves the choice and starts the replay for the practice clip. practice = record this screen instead of the chosen source.</summary>
-    void StartPractice(Screen? practice);
     int GameCount { get; }
-    void SaveClip();
-    /// <summary>Null = the combination is saved and free, otherwise the reason why not.</summary>
-    Task<string?> SetKeyAsync(string value);
-    void SetLength(int seconds);
+    /// <summary>Null = the combination is free, otherwise the reason why not.</summary>
+    string? KeyProblem(string value);
     double Gigabytes(int seconds);
-    /// <summary>picture = where the saved clip flies off from, null = without a clip.</summary>
-    void Finish(string? clip, ImageSource? picture, FrameworkElement? from);
+    /// <summary>Saves the choice. Nothing is saved before.</summary>
+    void Finish();
     void Cancel();
 }
 
 /// <summary>
-/// Setup of the first start in three steps: picture, sound, first clip. The stage on the right shows the clip taking shape.
+/// Setup of the first start in three steps: picture, sound, keys. The stage on the right shows the clip taking shape.
 /// Everything only runs while the view is open: previews and level meters end with Close.
 /// </summary>
 public partial class SetupView : UserControl
@@ -63,7 +58,6 @@ public partial class SetupView : UserControl
     private readonly List<ScreenPart> _screens = [];
     private readonly List<WindowPart> _windows = [];
     private readonly HashSet<UIElement> _shown = [];
-    private readonly List<(Border Face, TextBlock Text, string Key)> _caps = [];
     private ISetupHost? _host;
     private AudioMeters? _meters;
     private NoiseFloor _noise = new();
@@ -71,9 +65,8 @@ public partial class SetupView : UserControl
     private Screen? _screen;
     private WindowEntry? _absent;  // chosen, but not open right now
     private string _exe = "", _key = "", _pcId = "", _micId = "";
-    private int _step, _ticks, _pressedUntil, _seconds = 120;
-    private long _practiceSince;
-    private bool _first, _filling, _spoken, _cutting, _hasMic = true;
+    private int _step, _ticks, _seconds = 120;
+    private bool _first, _filling, _spoken, _hasMic = true;
 
     public SetupView()
     {
@@ -82,10 +75,10 @@ public partial class SetupView : UserControl
         MicWave.Wave = _mic;
         _tick.Tick += (_, _) => Tick();
         KeyBox.Rejected += (_, message) => ShowKeyError(message);
-        KeyBox.TextChanged += async (_, _) =>
+        KeyBox.TextChanged += (_, _) =>
         {
             if (_filling || KeyBox.Value.Length == 0 || KeyBox.Value == _key) return;
-            await TakeKeyAsync(KeyBox.Value);
+            TakeKey(KeyBox.Value);
         };
         KeyBox.LostKeyboardFocus += (_, _) => CloseKeyBox();
         foreach (string name in new[] { L.T("Aufnahme"), L.T("Ton"), "Clip" })
@@ -94,7 +87,7 @@ public partial class SetupView : UserControl
             var ticks = new TickScale { Pitch = 9, Height = 22, Margin = new Thickness(0, 0, 0, 6) };
             var button = new Button { Style = (Style)Resources["Quiet"], FontSize = 14, HorizontalContentAlignment = HorizontalAlignment.Left, Content = new StackPanel { Children = { ticks, new TextBlock { Text = name } } } };
             AutomationProperties.SetName(button, name);
-            button.Click += (_, _) => { if (step < _step && !_cutting) Go(step); };
+            button.Click += (_, _) => { if (step < _step) Go(step); };
             Progress.Children.Add(button);
         }
         foreach (int value in LengthChoices)
@@ -110,7 +103,6 @@ public partial class SetupView : UserControl
                 if (_filling) return;
                 _seconds = value;
                 ShowLength();
-                _host?.SetLength(value);
             };
             Lengths.Children.Add(button);
         }
@@ -171,14 +163,13 @@ public partial class SetupView : UserControl
         if (GamePicture.ImageSource == null) GamePicture.ImageSource = LoadGame();
         _filling = false;
 
-        (_spoken, _cutting) = (false, false);
+        _spoken = false;
         _noise = new NoiseFloor();
         ShowKey(key);
         ShowKeyError(null);
         CloseKeyBox();
-        Cut.Visibility = Visibility.Collapsed;
         _shown.Clear();
-        foreach (FrameworkElement part in new FrameworkElement[] { WindowScroll, GameView, WindowView, Practice, PcLane, MicLane, Buffer }) Hide(part);
+        foreach (FrameworkElement part in new FrameworkElement[] { WindowScroll, GameView, WindowView, PcLane, MicLane, Buffer }) Hide(part);
         BuildScreens(all);
         Go(0, animate: false);
         _tick.Start();
@@ -196,7 +187,6 @@ public partial class SetupView : UserControl
         Windows.Children.Clear();
         DropScreens();
         GamePicture.ImageSource = null;
-        CutPicture.ImageSource = null;
         _host = null;
     }
 
@@ -251,21 +241,19 @@ public partial class SetupView : UserControl
 
     private void OnNext(object sender, RoutedEventArgs e)
     {
-        if (_cutting) return;
         if (_step < 2) Go(_step + 1);
-        else _host?.Finish(null, null, null);
+        else _host?.Finish();
     }
 
     private void OnBack(object sender, RoutedEventArgs e)
     {
-        if (!_cutting && _step > 0) Go(_step - 1);
+        if (_step > 0) Go(_step - 1);
     }
 
     private void OnSkip(object sender, RoutedEventArgs e) => _host?.Cancel();
 
     private void Go(int step, bool animate = true)
     {
-        int before = _step;
         _step = step;
         DebugLog.Write("VIEW", $"Setup, step {step + 1}");
         StackPanel[] texts = [Say0, Say1, Say2];
@@ -279,11 +267,9 @@ public partial class SetupView : UserControl
             button.IsHitTestVisible = button.Focusable = i < step;
         }
         Back.Visibility = step > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Skip.Visibility = step < 2 ? Visibility.Visible : Visibility.Collapsed;
+        Skip.Visibility = step < 2 || !_first ? Visibility.Visible : Visibility.Collapsed;
         Skip.Content = _first ? L.T("Überspringen") : L.T("Schließen");
-        Next.Content = step < 2 ? L.T("Weiter") : L.T("Ohne Probeclip fertig");
-        Next.Style = (Style)FindResource(step < 2 ? "BtnPrimary" : "Btn");
-        Next.IsDefault = step < 2;  // in the last step Enter could end it by accident
+        Next.Content = step < 2 ? L.T("Weiter") : L.T("Fertig");
         CloseKeyBox();
 
         if (step > 0 && _meters == null) _meters = new AudioMeters();
@@ -292,22 +278,15 @@ public partial class SetupView : UserControl
             _meters?.Dispose();
             _meters = null;
         }
-        if (step == 2 && before != 2)
+        if (step == 2)
         {
-            _practiceSince = Environment.TickCount64;
-            BufferTicks.Filled = 0;
-            Kept.Text = L.T("Replay startet …");
-            _host?.StartPractice(PracticeScreen);
             ShowLength();
+            ShowKeyError(_host?.KeyProblem(_key));
         }
         RefreshWindows();
         Arrange(animate);
         ShowNext();
     }
-
-    /// <summary>For practice the screen: with source "game" nothing would be recorded now, and a closed program has no picture.</summary>
-    private Screen? PracticeScreen =>
-        PickGame.IsChecked == true || PickApp.IsChecked == true && Chosen() == null ? _screens.FirstOrDefault(s => s.Screen.Primary)?.Screen ?? _screens.FirstOrDefault()?.Screen : null;
 
     private void ShowNext() => Next.IsEnabled = _step != 0 || PickApp.IsChecked != true || _exe.Length > 0;
 
@@ -328,8 +307,7 @@ public partial class SetupView : UserControl
         Why.Text = game ? L.F("WrenClip kennt {0} Spiele. Läuft keins davon, nimmt es nichts auf. Fehlt deins, nimm Bildschirm oder Programm.", _host?.GameCount ?? 0)
             : app ? L.T("Klick rechts auf das Programm. Fehlt es, öffne es kurz, dann taucht es hier auf.") : L.T("Klick rechts auf den Bildschirm, auf dem du spielst.");
         Rect box = _step == 2 ? new Rect(72, 28, 630, 354) : new Rect(52, 28, 670, 377);
-        Screen? practice = _step == 2 ? PracticeScreen : null;
-        Screen? shown = practice ?? (game || app ? null : _screen);
+        Screen? shown = game || app ? null : _screen;
         foreach (var part in _screens)
         {
             bool mine = ReferenceEquals(part.Screen, shown);
@@ -340,14 +318,11 @@ public partial class SetupView : UserControl
             Show(part.Button, visible, animate);
         }
         Put(GameView, _step == 0 ? new Rect(52, 95, 670, 377) : box, animate && _shown.Contains(GameView));
-        Show(GameView, game && _step < 2, animate);
+        Show(GameView, game, animate);
         Show(WindowScroll, app && _step == 0, animate);
         NoWindows.Visibility = app && _step == 0 && _windows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Put(WindowView, box, animate && _shown.Contains(WindowView));
-        Show(WindowView, app && _step > 0 && practice == null, animate);
-        PracticeText.Text = game ? L.T("Zum Üben dein Bildschirm, später nur dein Spiel") : L.T("Zum Üben dein Bildschirm, später nur das Programm");
-        Show(Practice, practice != null, animate);
-        Put(Cut, box, false);
+        Show(WindowView, app && _step > 0, animate);
 
         bool glide = animate && _shown.Contains(PcLane);
         Put(PcLane, _step == 2 ? new Rect(72, 396, 630, 42) : new Rect(52, 421, 670, 56), glide);
@@ -461,7 +436,7 @@ public partial class SetupView : UserControl
                 live.PictureChanged += () => part.Picture.ImageSource = live.Picture;
             }
             part.Live.Resize(width, height);
-            part.Live.MaxFps = on && awake && !_cutting ? 30 : 0;
+            part.Live.MaxFps = on && awake ? 30 : 0;
         }
     }
 
@@ -534,7 +509,7 @@ public partial class SetupView : UserControl
     private void ShowWindow()
     {
         var entry = _shown.Contains(WindowView) ? Chosen() ?? _absent : null;
-        WindowLive.Source = entry == null || _cutting || entry.Handle == IntPtr.Zero || OpenWindows.IsMinimized(entry.Handle) ? IntPtr.Zero : entry.Handle;
+        WindowLive.Source = entry == null || entry.Handle == IntPtr.Zero || OpenWindows.IsMinimized(entry.Handle) ? IntPtr.Zero : entry.Handle;
         WindowIcon.Source = entry?.Icon;
         WindowName.Text = entry?.Title ?? "";
     }
@@ -583,7 +558,7 @@ public partial class SetupView : UserControl
         ShowSpeak();
     }
 
-    // ------------------------------------------------------------------ first clip
+    // ------------------------------------------------------------------ keys
 
     private void ShowKey(string key)
     {
@@ -592,50 +567,17 @@ public partial class SetupView : UserControl
         KeyBox.Value = key;
         _filling = false;
         CapRow.Children.Clear();
-        _caps.Clear();
         foreach (string part in key.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
             var text = new TextBlock { Text = HotkeyBox.Display(part), FontSize = 21, FontWeight = FontWeights.SemiBold };
             text.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var face = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 7), Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = text, Margin = new Thickness(8, 0, 8, 0) }, RenderTransform = new TranslateTransform() };
+            var face = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 7), Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = text, Margin = new Thickness(8, 0, 8, 0) } };
             face.SetResourceReference(Border.BackgroundProperty, "SurfaceRaisedBrush");
             var foot = new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromRgb(0x2C, 0x2D, 0x32)), Margin = new Thickness(0, 7, 0, 0) };
             CapRow.Children.Add(new Grid { Margin = new Thickness(5, 0, 5, 0), Children = { foot, face } });
-            _caps.Add((face, text, part));
         }
-        Caps.Visibility = _caps.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>The drawn keys follow the real ones. The last key belongs to the recorder's hotkey and never arrives here: it goes down with the saving.</summary>
-    private void ShowPressed()
-    {
-        bool all = _cutting || Environment.TickCount < _pressedUntil || Caps.IsPressed || _host?.Status.Saving == true;
-        bool front = _window?.IsActive == true;
-        foreach (var (face, text, key) in _caps)
-        {
-            bool down = all || front && key switch
-            {
-                "Ctrl" => Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
-                "Alt" => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
-                "Shift" => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-                "Win" => Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin),
-                _ => false,
-            };
-            var move = (TranslateTransform)face.RenderTransform;
-            if (down == (face.Tag != null)) continue;
-            face.Tag = down ? "down" : null;
-            face.SetResourceReference(Border.BackgroundProperty, down ? "AccentBrush" : "SurfaceRaisedBrush");
-            text.SetResourceReference(TextBlock.ForegroundProperty, down ? "OnAccentBrush" : "TextBrush");
-            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(down ? 6 : 0, Motion.Enabled ? TimeSpan.FromMilliseconds(80) : TimeSpan.Zero));
-        }
-    }
-
-    private void OnCaps(object sender, RoutedEventArgs e)
-    {
-        if (_cutting || _host is not { Status: { Replay: true, Saving: false } }) return;
-        _pressedUntil = Environment.TickCount + 260;
-        _host.SaveClip();
+        CapRow.Visibility = CapRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnOtherKeys(object sender, RoutedEventArgs e)
@@ -652,11 +594,10 @@ public partial class SetupView : UserControl
         OtherKeys.Visibility = Visibility.Visible;
     }
 
-    private async Task TakeKeyAsync(string value)
+    private void TakeKey(string value)
     {
         if (_host == null) return;
-        string? problem = await _host.SetKeyAsync(value);
-        if (_host == null) return;
+        string? problem = _host.KeyProblem(value);
         ShowKeyError(problem);
         if (problem != null)
         {
@@ -681,46 +622,11 @@ public partial class SetupView : UserControl
         Far.Text = _seconds < 60 ? L.F("vor {0} s", _seconds) : L.F("vor {0} Min.", MainWindow.Minutes(_seconds));
     }
 
-    private void ShowBuffer()
-    {
-        if (_host == null || _cutting) return;
-        var s = _host.Status;
-        BufferTicks.Filled = s.Replay && s.Total > 0 ? Math.Clamp((int)Math.Ceiling(81.0 * s.Buffered / s.Total), 1, 81) : 0;
-        Kept.Text = s.Replay ? L.F("{0} gemerkt", MainWindow.Clock(s.Buffered))
-            : Environment.TickCount64 - _practiceSince < 10_000 ? L.T("Replay startet …") : L.T("Replay startet gerade nicht. Du kannst trotzdem fertig werden.");
-    }
-
-    /// <summary>The recorder has written a clip: freeze the picture, show the message, then off to the gallery. Null = only played, there is no file.</summary>
-    internal async Task ClipSavedAsync(string? path)
-    {
-        if (_step != 2 || _cutting || _host == null) return;
-        _cutting = true;
-        // The length from the file: the buffer starts over with every clip
-        var (picture, length) = path == null ? (null, TimeSpan.FromSeconds(_host.Status.Buffered)) : await Task.Run(() => (ShellThumbnail.TryGet(path, 960, 540), Mp4Info.TryGetDuration(path)));
-        if (_host == null) return;
-        ToastText.Text = length is { } time ? L.F("{0} lang", MainWindow.Clock(Math.Max(1, (int)Math.Round(time.TotalSeconds)))) : "";
-        CutPicture.ImageSource = picture ?? _screens.FirstOrDefault(s => _shown.Contains(s.Button))?.Picture.ImageSource ?? GamePicture.ImageSource;
-        RunScreens();
-        ShowWindow();
-        Show(Practice, false, true);
-        Cut.Visibility = Visibility.Visible;
-        if (Motion.Enabled)
-        {
-            var slide = new TranslateTransform();
-            Toast.RenderTransform = slide;
-            slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-30, 0, TimeSpan.FromMilliseconds(280)) { EasingFunction = Motion.OutStrong });
-        }
-        await Task.Delay(1500);
-        _host?.Finish(path, CutPicture.ImageSource, Cut);
-    }
-
     private void Tick()
     {
         if (_window?.WindowState == WindowState.Minimized) return;
         Measure();
-        if (_step == 2) ShowPressed();
-        if (++_ticks % 5 == 0 && _step == 2) ShowBuffer();
-        if (_ticks % 20 != 0 || _cutting) return;
+        if (++_ticks % 20 != 0) return;
         if (PickApp.IsChecked == true)
         {
             RefreshWindows();

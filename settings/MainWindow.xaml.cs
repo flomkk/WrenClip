@@ -1296,7 +1296,6 @@ public partial class MainWindow : Window, IDialogHost
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (_setupTest && SetupTestKey(e)) return;
         if (AppDialog.IsOpen || TagPickerOpen || _setupOpen) return;  // while a dialog or the tag popup is open, the keys belong to it
         if (Keyboard.FocusedElement is HotkeyBox) return;  // there every key is part of a combination, including Ctrl+F or Ctrl+K
         if (_saving)  // during the storage check: operate nothing, Alt+F4 keeps working

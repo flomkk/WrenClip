@@ -14,7 +14,7 @@ Everything WrenClip can do, in detail. For the overview, building and installing
 
 ## Starting and using
 
-**First start:** On a new installation a short setup opens in three steps: what to record (game, screen or program), which sound (PC and microphone, with live levels), and the first clip with the real keys. The replay only starts with the third step. For practice the setup records the main screen if the chosen source is “Game” or the chosen program is closed; afterwards the real choice applies. Skipping keeps what was already confirmed. An update never shows it. It can be opened again under Settings, General, Setup.
+**First start:** On a new installation a short setup opens in three steps: what to record (game, screen or program), which sound (PC and microphone, with live levels), and the keys and length for clips. The choice is saved and the replay starts when the setup is finished. Skipping keeps what was already confirmed. An update never shows it. It can be opened again under Settings, General, Setup.
 
 Start `wrenclip.exe` → icon in the notification area (click ^ to show it if needed).
 
@@ -248,7 +248,7 @@ Line format: `HH:mm:ss.fff T<Thread>  [CATEGORY] Text`, always in English. Categ
 
 The “Debug” page is hidden, along with “Testing” and the debug window. It appears at the bottom left of the settings as soon as
 `%APPDATA%\WrenClip\debug.json` contains `"debug": true` (WrenClip creates the file with `false`; it is enough to return to the window afterwards).
-“Testing” is then turned on on the “Debug” page. The log keeps running regardless. “Testing” can also start the setup of the first start. As long as “Setup saves” is off there, it is only played: no settings and no clip are saved.
+“Testing” is then turned on on the “Debug” page. The log keeps running regardless. “Testing” can also start the setup of the first start. As long as “Setup saves” is off there, nothing is saved.
 
 On the “Debug” page you can show a “WrenClip debug log” window (off for new installations, takes no focus). It is
 separate from the core log `wrenclip.log` and logs, among other things: system data and installed fonts, window sizes,
