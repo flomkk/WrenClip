@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace WrenClip.Settings;
 
-// Size of the window when it opens: it follows the screen it appears on, a fixed size looks lost on a big one
+// Size of the window when it opens: always on the main screen and in a size that fits it, a fixed size looks lost on a big one
 public partial class MainWindow
 {
     protected override void OnSourceInitialized(EventArgs e)
@@ -14,7 +14,9 @@ public partial class MainWindow
         base.OnSourceInitialized(e);
         if (WindowStartupLocation != WindowStartupLocation.CenterScreen) return;  // started again at its old place (--bounds)
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(new WindowInteropHelper(this).Handle, 2), ref info)) return;
+        if (!GetMonitorInfo(MonitorFromPoint(0, 1), ref info)) return;  // the main screen contains the point 0,0
+        // Windows creates the window where the mouse is. Move it over first: the main screen may have a different scaling
+        SetWindowPos(new WindowInteropHelper(this).Handle, IntPtr.Zero, info.Work.Left, info.Work.Top, 0, 0, 0x0001 | 0x0004 | 0x0010);  // NOSIZE, NOZORDER, NOACTIVATE
         double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var work = new Rect(info.Work.Left / dpi, info.Work.Top / dpi, (info.Work.Right - info.Work.Left) / dpi, (info.Work.Bottom - info.Work.Top) / dpi);
         Rect start = StartBounds(work);
@@ -44,6 +46,7 @@ public partial class MainWindow
         public int Flags;
     }
 
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, int flags);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(long point, int flags);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 }
