@@ -119,7 +119,7 @@ class App {
 
   void ShowTrayMenu();
   std::vector<TrayMenuEntry> TrayMenuEntries() const;
-  static std::vector<TrayMenuEntry> TrayMenuEntriesFor(const Config& config, bool recording, bool replay, int seconds);
+  static std::vector<TrayMenuEntry> TrayMenuEntriesFor(const Config& config, bool recording, bool replay, int seconds, bool waiting = false);
   void RunTrayCommand(UINT cmd);
   void RefreshTrayMenu();  // update check marks and labels while the menu is open
   void UpdateTray();
@@ -152,6 +152,7 @@ class App {
   bool StartReplay(bool notify, bool automatic = false);  // automatic: restart attempt after a fault
   void StopReplay();
   void ScheduleReplayRestart();
+  bool WaitingForGame() const { return replayWanted_ && !replayActive_ && targetMissing_ && config_.capture.source == "game"; }
   void StartReplayOrRetry();  // without a notification; if it fails, try again later
   void CleanLeftovers();  // leftovers of a crash or power failure  // next attempt with growing delay, gives up at some point
   void CheckReplay();            // periodic: write errors in the buffer
@@ -252,7 +253,7 @@ class App {
   UINT msgTestNotice_ = 0;
   std::optional<TargetSnapshot> sessionTarget_;
   std::pair<HWND, int64_t> windowSeen_{}, windowRestart_{};  // window and area: last seen, restarted for it
-  bool targetMissing_ = false;  // window capture: the window being looked for is missing
+  bool targetMissing_ = false;  // window or game capture: the window being looked for is missing
   std::filesystem::path recordingFile_;
   // reported audio devices, per (capture device, ID)
   struct AudioNotice {

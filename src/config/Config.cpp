@@ -226,7 +226,7 @@ std::vector<std::string> Config::Validate() {
     f.push_back("general.accentColor: invalid value \"" + general.accentColor + "\", using \"#FCAF17\"");
     general.accentColor = "#FCAF17";
   }
-  OneOf(f, "capture.source", capture.source, {"monitor", "window"}, "monitor");
+  OneOf(f, "capture.source", capture.source, {"monitor", "window", "game"}, "monitor");
   Clamp(f, "capture.monitorIndex", capture.monitorIndex, 0, 15);
   if (capture.monitorId.size() > 1024) {
     f.push_back("capture.monitorId: too long, ignored");
@@ -333,6 +333,7 @@ std::string Config::PipelineKey() const {
   if (window) {
     c["title"] = capture.windowTitle;
     c["exe"] = capture.windowExe;
+  } else if (capture.source == "game") {  // the monitor doesn't count then
   } else if (!capture.monitorId.empty()) {
     c["id"] = capture.monitorId;  // the index doesn't count then
   } else {

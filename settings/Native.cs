@@ -82,6 +82,8 @@ internal readonly record struct CoreStatus(bool Running, bool Recording, bool Re
 {
     /// <summary>The core is running but not responding right now. What it is doing is then unknown.</summary>
     public bool Hung { get; init; }
+    /// <summary>Source "game": Replay is on, but no game is running, so nothing is being recorded.</summary>
+    public bool Waiting { get; init; }
 }
 
 /// <summary>Actions of the core, values like HotkeyAction in src/app/Hotkeys.h.</summary>
@@ -104,7 +106,7 @@ internal static class CoreWindow
         string backend = ((v >> 8) & 15) switch { 1 => "NVENC", 2 => "AMF", 3 => "Quick Sync", 4 => "x264", 5 => "SVT-AV1", _ => "" };
         string codec = ((v >> 12) & 15) switch { 1 => "H.264", 2 => "HEVC", 3 => "AV1", _ => "" };
         return new CoreStatus(true, (v & 1) != 0, (v & 2) != 0, (v & 4) != 0, (int)(v >> 16 & 0x3FFF), (int)(v >> 30 & 0x3FFF),
-                              (int)(v >> 44 & 0x7FFFF), backend.Length > 0 ? $"{backend}, {codec}" : "");
+                              (int)(v >> 44 & 0x7FFFF), backend.Length > 0 ? $"{backend}, {codec}" : "") { Waiting = v < 0 };
     }
 
     /// <summary>Triggers the same action in the core as the corresponding hotkey.</summary>

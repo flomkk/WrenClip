@@ -38,7 +38,7 @@ WrenClip keeps the last minutes of your screen at all times. When something happ
 | Feature | What it does |
 |---|---|
 | **Replay** | Keeps the last 30 seconds to 2 hours and saves them with one key |
-| **Recording** | Whole screen or a single window, up to 120 fps, in H.264, HEVC or AV1 |
+| **Recording** | Only your game, the whole screen or a single window, up to 120 fps, in H.264, HEVC or AV1 |
 | **Separate audio tracks** | Game, voice chat and microphone each on a track of their own |
 | **Gallery** | All clips with preview, search, favorites, names and your own tags |
 | **Editor** | Cut, speed, color, titles, audio mixer, export for Discord, YouTube, portrait video or GIF |

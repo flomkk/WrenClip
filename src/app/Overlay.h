@@ -26,6 +26,7 @@ struct OverlayInfo {
   bool replayActive = false;
   int replayBufferedSeconds = 0;
   int replaySeconds = 0;
+  bool waitingForGame = false;    // source "game", but none is running
   std::string saveHotkey;         // hotkey for saving a clip (e.g. "Ctrl+Alt+F10")
 };
 

@@ -106,9 +106,11 @@ public partial class MainWindow
 
     private void OnSourceChanged(object sender, RoutedEventArgs e)
     {
-        if (WindowPicker == null || ScreenMap == null || TitleRow == null) return;
-        bool window = SrcWindow.IsChecked == true;
-        ScreenMap.Visibility = window ? Visibility.Collapsed : Visibility.Visible;
+        if (WindowPicker == null || ScreenMap == null || TitleRow == null || GameStage == null) return;
+        bool window = SrcWindow.IsChecked == true, game = SrcGame.IsChecked == true;
+        ScreenMap.Visibility = window || game ? Visibility.Collapsed : Visibility.Visible;
+        GameStage.Visibility = game ? Visibility.Visible : Visibility.Collapsed;
+        ShowGameStage();
         WindowPicker.Visibility = window ? Visibility.Visible : Visibility.Collapsed;
         TitleRow.Visibility = window ? Visibility.Visible : Visibility.Collapsed;
         SourceRow.Error = "";
@@ -118,6 +120,15 @@ public partial class MainWindow
         if (!window) LivePreview.Source = IntPtr.Zero;
         NameOriginal();
         if (!_loading) UpdatePresets();
+    }
+
+    /// <summary>Source "game": there is nothing to choose, so the panel says what happens.</summary>
+    private void ShowGameStage()
+    {
+        if (GameStage?.Visibility != Visibility.Visible) return;
+        GameStageTitle.Text = _status.Waiting ? L.T("Warte auf Spiel") : L.T("Erkennt dein Spiel von selbst");
+        GameStageHint.Text = (_status.Waiting ? L.T("Gerade läuft keins, deshalb wird nichts aufgenommen.") + " " : "")
+            + L.F("WrenClip kennt {0} Spiele. Fehlt deins, nimm den ganzen Bildschirm oder ein einzelnes Fenster.", Games.All.Count);
     }
 
     private void UpdateSourceHint()
@@ -130,6 +141,11 @@ public partial class MainWindow
             SourceRow.Hint = _windowExe.Length == 0 && title.Length == 0 ? L.T("Klick das Fenster an, das du aufnehmen willst")
                 : match != null ? L.F("Nur {0}, auch wenn etwas davor liegt", Shorten(match.Title))
                 : _windowExe.Length > 0 ? L.F("{0}, gerade nicht geöffnet", _windowExe) : L.F("{0}, gerade nicht geöffnet", title);
+            return;
+        }
+        if (SrcGame.IsChecked == true)
+        {
+            SourceRow.Hint = L.T("Nur solange ein Spiel läuft. Desktop und andere Programme sind nie zu sehen.");
             return;
         }
         var screen = ChosenScreen();
@@ -234,7 +250,7 @@ public partial class MainWindow
     /// <summary>Starts, throttles or pauses the live frames, depending on what is currently visible.</summary>
     private void RunScreens()
     {
-        bool show = _sourceTimer.IsEnabled && SrcWindow.IsChecked != true;
+        bool show = _sourceTimer.IsEnabled && SrcMonitor.IsChecked == true;
         int fps = show && !_sourcePaused ? 60 : 0;
         double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         foreach (var tile in _tiles)

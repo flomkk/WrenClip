@@ -295,7 +295,7 @@ In the database as `settings.<key>`. To edit them by hand, export the settings a
 
 | Key | Values | Meaning |
 |---|---|---|
-| `capture.source` | `monitor` / `window` | monitor (`monitorIndex`, 0 = primary) or window (`windowTitle` and/or `windowExe`) |
+| `capture.source` | `monitor` / `window` / `game` | monitor (`monitorIndex`, 0 = primary), window (`windowTitle` and/or `windowExe`) or game: only while a game from the list is running, otherwise WrenClip shows “Waiting for game” and records nothing |
 | `video.codec` | `h264` / `hevc` / `av1` | AV1 without a hardware encoder → HEVC live + conversion |
 | `video.encoder` | `auto` / `nvenc` / `amf` / `qsv` / `x264` | `auto` uses the encoder of the GPU the monitor is connected to |
 | `video.fps` | 30 / 60 / 120 | constant frame rate |

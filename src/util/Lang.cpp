@@ -109,6 +109,12 @@ constexpr Entry kTexts[] = {
 
     // notifications: Replay and clips
     LC_TEXT("Replay ist aus", "Replay is off"),
+    LC_TEXT("Warte auf Spiel", "Waiting for game"),
+    LC_TEXT("Das Replay startet von selbst, sobald ein Spiel läuft.", "Replay starts by itself as soon as a game is running."),
+    LC_TEXT("Clips gibt es nur, solange ein Spiel läuft.", "Clips are only available while a game is running."),
+    LC_TEXT("Replay startet mit dem Spiel", "Replay starts with the game"),
+    LC_TEXT("Es läuft kein Spiel", "No game is running"),
+    LC_TEXT("Das Spiel wurde beendet.", "The game was closed."),
     LC_TEXT("Es wird nichts mehr mitgeschnitten.", "Nothing is being kept anymore."),
     LC_TEXT("Die letzten {} werden mitgeschnitten.", "Keeping the last {}."),
     LC_TEXT("Replay nicht möglich", "Replay can't start"),

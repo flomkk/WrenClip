@@ -59,6 +59,11 @@ class GameList {
 // The list first, then the data of the launchers on the disk: they know the name under which the list has the game
 GameList::Hit IdentifyGame(const GameList& list, const std::wstring& path);
 
+// For the source "game": whether this program is a game from the list or one the user has assigned to a game. Remembers
+// the answers, so it can be asked again and again. From any thread.
+bool IsGameProgram(const std::wstring& path);
+void ForgetGamePrograms();  // there is a new list
+
 // Recognizes in the background and notes the game with the clip.
 class Games {
  public:

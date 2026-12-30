@@ -256,7 +256,7 @@ Model BuildModel(const OverlayConfig& c, const OverlayInfo& info, const Readings
       model.status = {FormatDuration(info.replayBufferedSeconds), L"/" + FormatDuration(info.replaySeconds)};
     } else {
       model.statusName = L"WrenClip";
-      model.status = {Tr(L"Bereit")};
+      model.status = {Tr(info.waitingForGame ? L"Warte auf Spiel" : L"Bereit")};
     }
   }
   // only useful while the Replay buffer is running

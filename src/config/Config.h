@@ -32,7 +32,7 @@ struct GeneralConfig {
 };
 
 struct CaptureConfig {
-  std::string source = "monitor";    // monitor | window
+  std::string source = "monitor";    // monitor | window | game (only while a game from the list is running)
   int monitorIndex = 0;              // 0 = primary monitor
   std::string monitorId;             // fixed device path of the monitor; empty = monitorIndex. If it is missing: main monitor
   std::string windowTitle;           // substring of the window title; with windowExe only to choose among its windows

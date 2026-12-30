@@ -7,10 +7,14 @@
 #include <format>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <set>
 
 #include "util/FileIdentity.h"
 #include "util/Log.h"
+#include "util/Paths.h"
 #include "util/Strings.h"
 
 namespace wrenclip {
@@ -433,6 +437,50 @@ void Games::Refresh(db::Database& db, const GameList& list) {
 
 // --- background -------------------------------------------------------------------------------------------
 
+namespace {
+
+struct KnownPrograms {
+  std::mutex mutex;
+  std::optional<GameList> list;
+  std::unique_ptr<db::Database> db;
+  std::map<std::wstring, std::pair<bool, ULONGLONG>> seen;  // path → game?, when it was looked up
+};
+KnownPrograms g_known;
+
+}  // namespace
+
+bool IsGameProgram(const std::wstring& path) {
+  // "no" only holds for a while: the user may assign the program to a game in the meantime
+  constexpr ULONGLONG kAskAgain = 5 * 60'000;
+  if (path.empty()) return false;
+  std::lock_guard lock(g_known.mutex);
+  const ULONGLONG now = GetTickCount64();
+  if (const auto it = g_known.seen.find(path); it != g_known.seen.end() && (it->second.first || now - it->second.second < kAskAgain)) return it->second.first;
+  bool game = false;
+  try {
+    if (!g_known.db) {
+      try {
+        g_known.db = std::make_unique<db::Database>(paths::DatabaseFile());
+      } catch (const std::exception& e) {
+        log::Debug("Game check without the database: {}", e.what());
+      }
+    }
+    if (!g_known.list) g_known.list = GameList::Load(g_known.db.get());
+    game = (g_known.db ? Games::Recognize(*g_known.db, *g_known.list, path) : IdentifyGame(*g_known.list, path)).kind == GameList::Kind::Game;
+  } catch (const std::exception& e) {
+    log::Debug("Game check: {}", e.what());
+    g_known.db.reset();
+  }
+  g_known.seen[path] = {game, now};
+  return game;
+}
+
+void ForgetGamePrograms() {
+  std::lock_guard lock(g_known.mutex);
+  g_known.list.reset();
+  g_known.seen.clear();
+}
+
 void Games::Start() {
   if (thread_.joinable()) return;
   stop_ = false;
@@ -469,6 +517,7 @@ void Games::Run() {
       if (list.Version() != refreshed) {
         Refresh(*db, list);
         refreshed = list.Version();
+        ForgetGamePrograms();
         log::Debug("Game list {}: {} games", list.Version(), list.Size());
       }
       for (;;) {

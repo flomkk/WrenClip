@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <tuple>
 
+#include "app/Games.h"
 #include "util/Lang.h"
 #include "util/Strings.h"
 
@@ -193,6 +194,32 @@ int64_t WindowArea(HWND hwnd) {
 }
 
 std::optional<CaptureTarget> ResolveTarget(const CaptureConfig& cfg, std::string& error) {
+  if (cfg.source == "game") {
+    // Several games open: the one in front counts, otherwise the largest window. Reads only window and file name.
+    const std::vector<WindowInfo> windows = EnumerateWindows();
+    const HWND front = GetForegroundWindow();
+    const WindowInfo* best = nullptr;
+    std::tuple<bool, bool, int64_t> bestRank;
+    for (const auto& w : windows) {
+      if (!IsGameProgram(ExePathOfWindow(w.handle))) continue;
+      const std::tuple<bool, bool, int64_t> rank{!IsIconic(w.handle), w.handle == front, WindowArea(w.handle)};
+      if (!best || rank > bestRank) {
+        best = &w;
+        bestRank = rank;
+      }
+    }
+    if (!best) {
+      error = Tr("Es läuft kein Spiel");
+      return std::nullopt;
+    }
+    if (IsIconic(best->handle)) {
+      error = Tr("Das Fenster ist minimiert");
+      return std::nullopt;
+    }
+    CaptureTarget t{nullptr, best->handle, best->title, ProgramNameFromExe(best->exeName)};
+    t.hdr = IsHdrMonitor(t.HostMonitor());
+    return t;
+  }
   if (cfg.source == "window") {
     std::wstring wantTitle = Lower(Utf8ToWide(cfg.windowTitle));
     std::wstring wantExe = Lower(Utf8ToWide(cfg.windowExe));

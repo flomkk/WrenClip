@@ -1,8 +1,10 @@
 {
   "de": [
+    "Neue Quelle „Spiel“: WrenClip nimmt nur auf, solange ein Spiel läuft, sonst steht oben „Warte auf Spiel“",
     "Das Fenster öffnet sich immer auf dem Hauptbildschirm"
   ],
   "en": [
+    "New source “Game”: WrenClip only records while a game is running, otherwise it says “Waiting for game” at the top",
     "The window always opens on the main screen"
   ]
 }

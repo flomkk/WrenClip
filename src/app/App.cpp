@@ -509,7 +509,7 @@ void App::UpdateTray() {
   else if (replayActive_)
     tip += std::format(L"Replay {}/{}", FormatDuration(static_cast<int>(replay_.BufferedSeconds())),
                        FormatDuration(replay_.Seconds()));
-  else tip += Tr(L"Bereit");
+  else tip += Tr(WaitingForGame() ? L"Warte auf Spiel" : L"Bereit");
   if (std::wstring up = post_.StatusText(); !up.empty()) tip += L"\n" + up;
   if (std::wstring up = uploader_.StatusText(); !up.empty()) tip += L"\n" + up;
   tray_.SetState(state, tip);
@@ -549,6 +549,7 @@ OverlayInfo App::MakeOverlayInfo() {
   info.recording = recording_;
   if (recording_) info.recordingSeconds = static_cast<int>(recorder_.DurationSec());
   info.replayActive = replayActive_;
+  info.waitingForGame = WaitingForGame();
   if (replayActive_) {
     info.replayBufferedSeconds = static_cast<int>(replay_.BufferedSeconds());
     info.replaySeconds = replay_.Seconds();
@@ -646,29 +647,29 @@ void App::PollPicture() {
 
 std::vector<TrayMenuEntry> App::TrayMenuEntries() const {
   const int seconds = static_cast<int>(recording_ ? recorder_.DurationSec() : replayActive_ ? replay_.BufferedSeconds() : 0);
-  return TrayMenuEntriesFor(config_, recording_, replayActive_, seconds);
+  return TrayMenuEntriesFor(config_, recording_, replayActive_, seconds, WaitingForGame());
 }
 
 int App::MenuStill(const std::wstring& outFile, const std::wstring& state, int downs) {
   Config config;
   config.general.autostart = state != L"idle";
-  return TrayMenuPainter::Still(outFile, TrayMenuEntriesFor(config, state == L"recording", state != L"idle", state == L"recording" ? 754 : 95), downs);
+  return TrayMenuPainter::Still(outFile, TrayMenuEntriesFor(config, state == L"recording", state != L"idle" && state != L"waiting", state == L"recording" ? 754 : 95, state == L"waiting"), downs);
 }
 
-std::vector<TrayMenuEntry> App::TrayMenuEntriesFor(const Config& config, bool recording, bool replay, int seconds) {
+std::vector<TrayMenuEntry> App::TrayMenuEntriesFor(const Config& config, bool recording, bool replay, int seconds, bool waiting) {
   const auto& hk = config.hotkeys;
   std::vector<TrayMenuEntry> entries;
   using Kind = TrayMenuEntry::Kind;
 
   TrayMenuEntry status;
   status.kind = Kind::Status;
-  status.text = Tr(recording ? L"Aufnahme läuft" : replay ? L"Replay läuft" : L"Bereit");
+  status.text = Tr(recording ? L"Aufnahme läuft" : replay ? L"Replay läuft" : waiting ? L"Warte auf Spiel" : L"Bereit");
   if (recording)
     status.detail = TrFormat(L"Dauer {}", FormatDuration(seconds));
   else if (replay)
     status.detail = TrFormat(L"Letzte {} verfügbar", FormatDuration(seconds));
   else
-    status.detail = Tr(L"Keine Aufnahme aktiv");
+    status.detail = Tr(waiting ? L"Replay startet mit dem Spiel" : L"Keine Aufnahme aktiv");
   status.dot = recording || replay ? theme::kLive : theme::kMuted;
   entries.push_back(status);
 
@@ -696,7 +697,7 @@ std::vector<TrayMenuEntry> App::TrayMenuEntriesFor(const Config& config, bool re
 
   command(ID_TOGGLE_RECORDING, recording ? 0xE71A : 0xE7C8, recording ? L"Aufnahme stoppen" : L"Aufnahme starten",
           hk.toggleRecording);
-  command(ID_TOGGLE_REPLAY, 0xE81C, replay ? L"Replay ausschalten" : L"Replay einschalten",
+  command(ID_TOGGLE_REPLAY, 0xE81C, replay || waiting ? L"Replay ausschalten" : L"Replay einschalten",
           hk.toggleReplay);
   command(ID_SAVE_REPLAY, 0xE74E, L"Clip speichern", hk.saveReplay, /*enabled=*/replay);
   command(ID_SCREENSHOT, 0xE722, L"Screenshot aufnehmen", hk.screenshot);
@@ -882,7 +883,8 @@ void App::OnForegroundChanged() {
 // many games are in front before their window is visible and has a title: a few attempts
 void App::CheckForeground() {
   KillTimer(hwnd_, kTimerForeground);
-  if (!targetMissing_ || !replayWanted_ || replayActive_ || config_.capture.source != "window") return;
+  if (!targetMissing_ || !replayWanted_ || replayActive_ || config_.capture.source == "monitor") return;
+  if (config_.capture.source == "game" && !IsGameProgram(ExePathOfWindow(GetForegroundWindow()))) return;  // the next change comes by itself
   std::string error;
   const auto target = ResolveTarget(config_.capture, error);
   if (!target || target->window != GetForegroundWindow()) {
@@ -958,9 +960,11 @@ void App::TakeScreenshot() {
   }
   const bool running = session_ && session_->Running();
   NameContext name = MakeNameContext(L"Screenshot");
+  CaptureConfig capture = config_.capture;
   if (!running) {
     std::string error;
-    if (const auto target = ResolveTarget(config_.capture, error)) {
+    if (capture.source == "game" && !ResolveTarget(capture, error)) capture.source = "monitor";  // screenshots also work without a game
+    if (const auto target = ResolveTarget(capture, error)) {
       name.source = target->name;
       if (!target->program.empty()) name.program = target->program;
     }
@@ -982,7 +986,7 @@ void App::TakeScreenshot() {
   };
   cancelScreenshot_ = [done] { done({}, 0, 0, Tr("Es kam kein Bild an.")); };  // no effect if it is already there
   if (running) session_->RequestScreenshot(done);
-  screenshotThread_ = std::thread([this, shot, done, name, running, capture = config_.capture,
+  screenshotThread_ = std::thread([this, shot, done, name, running, capture,
                                    dir = paths::ScreenshotDir(), pattern = config_.output.fileNamePattern] {
     ShotResult result;
     try {
@@ -1288,9 +1292,18 @@ void App::Shutdown() {
 bool App::StartReplay(bool notify, bool automatic) {
   replayWanted_ = true;
   if (replayActive_) return true;
+  if (config_.capture.source == "game" && !(session_ && session_->Running())) {
+    std::string error;
+    if (!ResolveTarget(config_.capture, error)) {  // no game is running: normal, not an error
+      if (!std::exchange(targetMissing_, true)) log::Info("Replay is waiting for a game");
+      if (notify && !automatic) Notify(Tr(L"Warte auf Spiel"), Tr(L"Das Replay startet von selbst, sobald ein Spiel läuft."), false, ToastKind::ReplayOn);
+      UpdateTray();
+      return false;
+    }
+  }
   if (!EnsureSession(automatic)) {
     std::string error;
-    targetMissing_ = config_.capture.source == "window" && !ResolveTarget(config_.capture, error);
+    targetMissing_ = config_.capture.source != "monitor" && !ResolveTarget(config_.capture, error);
     UpdateTray();
     return false;
   }
@@ -1430,6 +1443,17 @@ void App::CheckWindowSize() {
   std::string error;
   const auto target = ResolveTarget(config_.capture, error);
   if (!target || !target->window) return;
+  // another game is in front now: the clips should show that one
+  if (config_.capture.source == "game" && target->program != session_->Program()) {
+    if (target->window != GetForegroundWindow()) return;
+    windowSeen_ = {target->window, -1};
+    if (before != windowSeen_) return;  // not while just switching through the windows
+    log::Info("Another game is in front now -> restarting replay");
+    StopReplay();
+    replayRestartTries_ = 0;
+    if (!StartReplay(/*notify=*/false, /*automatic=*/true)) ScheduleReplayRestart();
+    return;
+  }
   const int64_t area = WindowArea(target->window);
   int64_t current = WindowArea(session_->Window());
   if (target->window == session_->Window()) {
@@ -1525,7 +1549,7 @@ void App::ToggleRecording() {
 }
 
 void App::ToggleReplay() {
-  if (replayActive_) {
+  if (replayActive_ || WaitingForGame()) {
     replayWanted_ = false;
     StopReplay();
     Notify(Tr(L"Replay ist aus"), Tr(L"Es wird nichts mehr mitgeschnitten."), false, ToastKind::ReplayOff);
@@ -1538,6 +1562,10 @@ void App::ToggleReplay() {
 
 void App::SaveReplay() {
   const DWORD pressed = static_cast<DWORD>(GetMessageTime());
+  if (WaitingForGame()) {
+    Notify(Tr(L"Warte auf Spiel"), Tr(L"Clips gibt es nur, solange ein Spiel läuft."), false, ToastKind::ReplayOff);
+    return;
+  }
   if (!replayActive_) {
     Notify(Tr(L"Clip nicht gespeichert"), Tr(L"Das Replay ist aus."), true);
     return;
@@ -1615,7 +1643,7 @@ void App::OpenOutputFolder() {
 
 // bits 0–7: 1 = recording, 2 = Replay, 4 = clip is being saved, 8 = always set (answer valid)
 // bits 8–11: encoder + 1 (0 = no session), 12–15: codec + 1, 16–29: buffer fill (s),
-// bits 30–43: buffer length (s), 44–62: recording duration (s)
+// bits 30–43: buffer length (s), 44–62: recording duration (s), 63: Replay is waiting for a game
 LRESULT App::QueryStatus() {
   auto field = [](double seconds, int bits) {
     const uint64_t limit = (1ull << bits) - 1;
@@ -1625,6 +1653,7 @@ LRESULT App::QueryStatus() {
   if (recording_) v |= 1 | field(recorder_.DurationSec(), 19) << 44;
   if (replayActive_) v |= 2 | field(replay_.BufferedSeconds(), 14) << 16 | field(replay_.Seconds(), 14) << 30;
   if (savingClip_) v |= 4;
+  if (WaitingForGame()) v |= 1ull << 63;
   if (session_ && session_->Running()) {
     const EncoderChoice& choice = session_->Video().Choice();
     v |= (static_cast<uint64_t>(choice.backend) + 1) << 8;
@@ -1860,14 +1889,19 @@ LRESULT App::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_SOURCE_CLOSED: {
       if (!sourceClosed_.exchange(false)) return 0;
-      const std::wstring what = session_ && session_->CapturesWindow()
+      const bool game = config_.capture.source == "game" && session_ && session_->CapturesWindow();
+      const std::wstring what = game ? Tr(L"Das Spiel wurde beendet.") : session_ && session_->CapturesWindow()
                                     ? Tr(L"Das aufgenommene Fenster wurde geschlossen.")
                                     : Tr(L"Der aufgenommene Monitor ist nicht mehr verfügbar.");
       if (recording_) StopRecording(what);
       const bool restart = replayActive_;
       if (replayActive_) {
         StopReplay();
-        Notify(Tr(L"Replay unterbrochen"), what + Tr(L"\nWrenClip versucht, es neu zu starten."), true);
+        if (game) {
+          log::Info("The game has ended, replay is waiting for the next one");
+          targetMissing_ = true;
+          replayRestartTries_ = 0;
+        } else Notify(Tr(L"Replay unterbrochen"), what + Tr(L"\nWrenClip versucht, es neu zu starten."), true);
       }
       if (session_) {
         session_->Stop();

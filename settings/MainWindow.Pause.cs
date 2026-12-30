@@ -67,7 +67,7 @@ public partial class MainWindow
         WindowPauseIcon.Source = _pausedWindow?.Icon;
         WindowPauseIcon.Visibility = _pausedWindow?.Icon == null ? Visibility.Collapsed : Visibility.Visible;
         PlacePauseNote();
-        PauseNote.Visibility = SrcWindow.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        PauseNote.Visibility = SrcMonitor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UpdatePauseHint();
     }
 

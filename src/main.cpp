@@ -113,7 +113,7 @@ int RunCommand(const std::vector<std::wstring>& args) {
     if (args.size() >= 5) theme::SetAccent(WideToUtf8(args[4]));
     rc = RunToastStill(args[2], args.size() >= 6 ? args[5] : std::wstring(), arg(6));
   } else if (cmd == L"--menu-still" && args.size() >= 3) {
-    // <out.bmp> [de|en] [#RRGGBB] [idle|replay|recording] [entries further down with the arrow key]
+    // <out.bmp> [de|en] [#RRGGBB] [idle|waiting|replay|recording] [entries further down with the arrow key]
     if (args.size() >= 4) lang::Set(WideToUtf8(args[3]));
     if (args.size() >= 5) theme::SetAccent(WideToUtf8(args[4]));
     rc = App::MenuStill(args[2], args.size() >= 6 ? args[5] : L"idle", _wtoi(arg(6).c_str()));

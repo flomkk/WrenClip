@@ -192,9 +192,8 @@ public partial class MainWindow : Window, IDialogHost
         var ov = cfg.Section("overlay");
 
         // Recording
-        bool window = capture.Get("source", "monitor") == "window";
-        SrcMonitor.IsChecked = !window;
-        SrcWindow.IsChecked = window;
+        string source = capture.Get("source", "monitor");
+        (source == "window" ? SrcWindow : source == "game" ? SrcGame : SrcMonitor).IsChecked = true;
         WindowTitle.Text = capture.Get("windowTitle", "");
         _windowExe = capture.Get("windowExe", "").Trim();
         CaptureCursor.IsChecked = capture.Get("captureCursor", true);
@@ -348,7 +347,7 @@ public partial class MainWindow : Window, IDialogHost
         general["festiveMotion"] = FestiveMoves.IsChecked == true;
         general["logLevel"] = TagOf(LogLevel, "info");
 
-        capture["source"] = SrcWindow.IsChecked == true ? "window" : "monitor";
+        capture["source"] = SrcWindow.IsChecked == true ? "window" : SrcGame.IsChecked == true ? "game" : "monitor";
         capture["monitorIndex"] = _monitor.Index;
         capture["monitorId"] = _monitor.Id;
         capture["windowTitle"] = WindowTitle.Text.Trim();

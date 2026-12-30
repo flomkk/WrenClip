@@ -97,7 +97,7 @@ public partial class MainWindow
         bool live = s.Running && (s.Recording || s.Replay);
         string state = s.Hung ? L.T("WrenClip antwortet nicht") : !s.Running ? L.T("WrenClip läuft nicht")
             : s.Recording ? L.F("Aufnahme läuft, {0}", Clock(s.RecordingSeconds))
-            : s.Replay ? L.T("Replay läuft") : L.T("Replay ist aus");
+            : s.Replay ? L.T("Replay läuft") : s.Waiting ? L.T("Warte auf Spiel") : L.T("Replay ist aus");
         StatusPillText.Text = s.Running && s.Recording ? L.F("Aufnahme {0}", Clock(s.RecordingSeconds)) : state;
         StatusPill.Tag = live ? "live" : null;
 
@@ -108,26 +108,27 @@ public partial class MainWindow
         LiveDot.Fill = live ? Brushes.White : Brushes.Transparent;
         LiveDot.Stroke = live ? null : (Brush)FindResource("MutedBrush");
         LiveFrame.Visibility = s.Recording ? Visibility.Visible : Visibility.Collapsed;
-        _shownReplay = s.Replay;
-        ReplaySwitch.IsChecked = s.Replay;
+        _shownReplay = s.Replay || s.Waiting;
+        ReplaySwitch.IsChecked = _shownReplay;
         ReplaySwitch.IsEnabled = s.Running;
         _live = live;
         UpdatePulse();
         UpdateStatusPill();  // also when starting directly in the settings (--tab)
 
         UpdatePauseHint();
+        ShowGameStage();
         EncoderText.Text = string.IsNullOrEmpty(s.Encoder) ? "" : L.F("Nimmt mit {0} auf", s.Encoder);
         RingValue.Text = s.Replay ? buffered : "0:00";
         RingValue.Foreground = (Brush)FindResource(s.Replay ? "TextBrush" : "MutedBrush");
-        RingTotal.Text = s.Hung ? L.T("einen Moment warten") : !s.Running ? L.T("WrenClip zuerst starten") : !s.Replay ? s.Recording ? L.T("Replay ist aus") : L.T("nichts wird gesichert")
+        RingTotal.Text = s.Hung ? L.T("einen Moment warten") : !s.Running ? L.T("WrenClip zuerst starten") : s.Waiting && !s.Recording ? L.T("startet mit dem Spiel") : !s.Replay ? s.Recording ? L.T("Replay ist aus") : L.T("nichts wird gesichert")
             : s.Buffered >= s.Total ? L.T("bereit zum Speichern") : L.F("von {0}", total);
         RulerStart.Text = s.Total > 0 ? L.F("vor {0}", Words(s.Total)) : "";
         Ruler.Show(s.Replay && s.Total > 0 ? Math.Clamp((double)s.Buffered / s.Total, 0, 1) : 0, s.Replay, IsLoaded);
 
-        SaveClipText.Text = s.Saving ? L.T("Wird gespeichert …") : !s.Running ? L.T("WrenClip starten") : s.Replay ? L.T("Clip speichern") : L.T("Replay einschalten");
-        SaveClipKey.Text = !s.Running ? "" : HotkeyBox.Display(s.Replay ? HkSave.Value : HkReplay.Value);
+        SaveClipText.Text = s.Saving ? L.T("Wird gespeichert …") : !s.Running ? L.T("WrenClip starten") : s.Replay || s.Waiting ? L.T("Clip speichern") : L.T("Replay einschalten");
+        SaveClipKey.Text = !s.Running || s.Waiting ? "" : HotkeyBox.Display(s.Replay ? HkSave.Value : HkReplay.Value);
         SaveClipChip.Visibility = SaveClipKey.Text.Length > 0 && !s.Saving ? Visibility.Visible : Visibility.Collapsed;
-        SaveClipButton.IsEnabled = !s.Saving && !s.Hung && !_startingCore;
+        SaveClipButton.IsEnabled = !s.Saving && !s.Hung && !s.Waiting && !_startingCore;
         RecordText.Text = s.Recording ? L.F("Aufnahme stoppen, {0}", Clock(s.RecordingSeconds)) : L.T("Aufnahme starten");
         RecordButton.Style = (Style)FindResource(s.Recording ? "BtnDanger" : "Btn");
         RecordSign.CornerRadius = new CornerRadius(s.Recording ? 2 : 5);

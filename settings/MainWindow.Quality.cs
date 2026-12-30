@@ -15,7 +15,7 @@ public partial class MainWindow
     /// <summary>Dimensions of the recorded monitor (for window recording, of the primary screen).</summary>
     private (int Width, int Height) MonitorSize()
     {
-        var screen = (SrcWindow.IsChecked == true ? null : ChosenScreen()) ?? _screens.FirstOrDefault();  // the first one is the primary screen
+        var screen = (SrcMonitor.IsChecked != true ? null : ChosenScreen()) ?? _screens.FirstOrDefault();  // the first one is the primary screen
         return screen is { Bounds: { Width: > 0, Height: > 0 } bounds } ? (bounds.Width, bounds.Height) : (1920, 1080);
     }
 
@@ -45,7 +45,7 @@ public partial class MainWindow
     {
         var (width, height) = MonitorSize();
         if (Resolution.Items[0] is ComboBoxItem source)
-            source.Content = SrcWindow.IsChecked == true ? L.T("Wie die Quelle") : L.F("Original, {0} × {1}", width, height);
+            source.Content = SrcMonitor.IsChecked != true ? L.T("Wie die Quelle") : L.F("Original, {0} × {1}", width, height);
     }
 
     private void OnMonitorPicked()

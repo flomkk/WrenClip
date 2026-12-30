@@ -1704,6 +1704,11 @@
                   </StackPanel>
                 </StackPanel>
               </Border>
+              <StackPanel x:Name="GameStage" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed">
+                <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="44" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                <TextBlock x:Name="GameStageTitle" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextAlignment="Center"/>
+                <TextBlock x:Name="GameStageHint" FontSize="14" LineHeight="21" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460" Margin="0,6,0,0"/>
+              </StackPanel>
               <Grid x:Name="WindowPicker" Margin="10" Visibility="Collapsed">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
@@ -1789,6 +1794,7 @@
                 <local:SettingRow x:Name="SourceRow" Icon="{StaticResource IconRecording}" Title="{local:T 'Quelle'}" local:SettingRow.Keywords="{local:T 'Monitor Fenster Programm Spiel'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
+                      <RadioButton x:Name="SrcGame" GroupName="src" Style="{StaticResource Seg}" Content="{local:T 'Spiel'}" Checked="OnSourceChanged"/>
                       <RadioButton x:Name="SrcMonitor" GroupName="src" Style="{StaticResource Seg}" Content="{local:T 'Ganzer Bildschirm'}" Checked="OnSourceChanged"/>
                       <RadioButton x:Name="SrcWindow" GroupName="src" Style="{StaticResource Seg}" Content="{local:T 'Einzelnes Fenster'}" Checked="OnSourceChanged"/>
                     </StackPanel>
