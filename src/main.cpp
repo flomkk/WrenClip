@@ -145,6 +145,8 @@ int RunCommand(const std::vector<std::wstring>& args) {
     for (const std::string& note : notes) PrintLine(note);
   } else if (cmd == L"--test-games") {
     rc = RunGamesSelfTest();
+  } else if (cmd == L"--test-discord") {
+    rc = RunDiscordSelfTest();
   } else if (cmd == L"--identify" && args.size() >= 3) {
     rc = RunIdentify(args[2]);
   } else if (cmd == L"--test-database") {

@@ -308,6 +308,7 @@ public partial class MainWindow : Window, IDialogHost
         FestiveOn.IsChecked = general.Get("festive", true);
         FestiveMoves.IsChecked = general.Get("festiveMotion", true);
         ShowFestive();
+        DiscordOn.IsChecked = general.Get("discordPresence", true);
         Notifications.IsChecked = notif.Get("enabled", true);
         NotificationSound.IsChecked = notif.Get("sound", false);
         SelectTag(LogLevel, general.Get("logLevel", "info"));
@@ -349,6 +350,7 @@ public partial class MainWindow : Window, IDialogHost
         general["startMinimized"] = StartMinimized.IsChecked == true;
         general["festive"] = FestiveOn.IsChecked == true;
         general["festiveMotion"] = FestiveMoves.IsChecked == true;
+        general["discordPresence"] = DiscordOn.IsChecked == true;
         general["logLevel"] = TagOf(LogLevel, "info");
 
         capture["source"] = SrcWindow.IsChecked == true ? "window" : SrcGame.IsChecked == true ? "game" : "monitor";

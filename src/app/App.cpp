@@ -524,7 +524,23 @@ void App::UpdateTray() {
   if (std::wstring up = uploader_.StatusText(); !up.empty()) tip += L"\n" + up;
   tray_.SetState(state, tip);
   RefreshTrayMenu();
+  ShowInDiscord();
   ReportState();
+}
+
+// Only what WrenClip is doing. No name of the game, a clip or a window: everyone who sees the profile can read it.
+void App::ShowInDiscord() {
+  if (quitting_) return;
+  if (discordSince_ == 0 || discordRecording_ != recording_) {
+    discordSince_ = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    discordRecording_ = recording_;
+  }
+  if (!config_.general.discordPresence) return discord_.Set(std::nullopt);
+  const std::wstring text = recording_         ? Tr(L"Aufnahme läuft")
+                            : replayActive_    ? Tr(L"Replay läuft")
+                            : WaitingForGame() ? Tr(L"Warte auf Spiel")
+                                               : Tr(L"Bereit");
+  discord_.Set(DiscordPresence::Activity{WideToUtf8(text), discordSince_});
 }
 
 int App::State() const { return (recording_ ? kStateRecording : 0) | (replayWanted_ ? kStateReplay : 0); }
@@ -1292,6 +1308,7 @@ void App::Shutdown() {
     session_->Stop();
     session_.reset();
   }
+  discord_.Stop();
   games_.Stop();
   storage_.Stop();
   post_.Stop();      // aborts a running AV1 conversion (the original is kept), the rest on the next start

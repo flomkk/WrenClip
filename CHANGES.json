@@ -2,12 +2,14 @@
   "de": [
     "Einrichtung beim ersten Start: Quelle, Ton, Tasten und Länge der Clips wählen. Später unter Allgemein wieder zu öffnen",
     "Neue Quelle „Spiel“: WrenClip nimmt nur auf, solange ein Spiel läuft, sonst steht oben „Warte auf Spiel“",
+    "Discord zeigt in deinem Profil, dass WrenClip läuft. Abschalten unter Allgemein, „In Discord anzeigen“",
     "Das Fenster öffnet sich immer auf dem Hauptbildschirm",
     "Leere Ansichten sagen jetzt freundlicher, wie du sie füllst"
   ],
   "en": [
     "Setup at the first start: choose source, sound, keys and clip length. Open it again later under General",
     "New source “Game”: WrenClip only records while a game is running, otherwise it says “Waiting for game” at the top",
+    "Discord shows in your profile that WrenClip is running. Turn it off under General, “Show in Discord”",
     "The window always opens on the main screen",
     "Empty views now tell you in a friendlier way how to fill them"
   ]

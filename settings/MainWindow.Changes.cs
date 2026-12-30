@@ -124,6 +124,7 @@ public partial class MainWindow
         ("general", "startMinimized") => L.T("Minimiert starten"),
         ("general", "festive") => L.T("Festliche Deko"),
         ("general", "festiveMotion") => L.T("Schnee und Feuerwerk bewegen"),
+        ("general", "discordPresence") => L.T("In Discord anzeigen"),
         ("general", "logLevel") => L.T("Protokoll"),
         ("capture", "captureCursor") => L.T("Mauszeiger aufnehmen"),
         ("capture", _) => L.T("Quelle"),
@@ -228,7 +229,7 @@ public partial class MainWindow
         : page == OverlayTab ? [("overlay", null)]
         : page == ScreenshotsTab ? [("screenshots", ["edit", "save", "copyImage", "upload", "copyLink", "openLink", "showCursor"])]
         : page == HotkeysTab ? [("hotkeys", null)]
-        : page == GeneralTab ? [("general", ["language", "autostart", "startMinimized", "logLevel", "accentColor", "festive", "festiveMotion"]), ("notifications", null)]
+        : page == GeneralTab ? [("general", ["language", "autostart", "startMinimized", "logLevel", "accentColor", "festive", "festiveMotion", "discordPresence"]), ("notifications", null)]
         : page == UpdatesTab ? [("updates", null)]
         : page == DebugTab ? [("debug", null)]
         : [];

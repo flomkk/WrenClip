@@ -4,7 +4,7 @@ title: Privacy Policy
 
 # Privacy policy for WrenClip
 
-Last updated: December 24, 2026
+Last updated: December 30, 2026
 
 WrenClip is an open-source program for Windows that runs entirely on your PC. This
 policy describes which data WrenClip processes, where it is stored and when it leaves
@@ -20,6 +20,7 @@ your PC.
     temperature, it also asks GitHub and the vulnerability database NVD about its driver. You can turn it off.
   - **YouTube upload:** only if you set it up, through your own Google Cloud project.
   - **Your own uploaders:** only if you add one, and only to the address you entered.
+- If Discord is running on your PC, WrenClip tells it that WrenClip is running, and Discord shows that in your profile. You can turn it off.
 
 ## Data on your PC
 
@@ -54,6 +55,18 @@ service for the CPU temperature is set up, it also checks for new versions and k
 
 What GitHub does with these requests is governed by the
 [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement).
+
+## Discord status
+
+If the Discord program is running on the same PC, WrenClip hands it a short status over a local connection. WrenClip
+itself does not contact a server for this. Discord then shows the status to the people who can see your profile.
+
+- **Data handed over:** that WrenClip is running, one of the states ready, Replay, recording or waiting for a game, the time
+  since when, and the process number. Never the name of a game, window, file or clip.
+- **Data received:** Discord answers with your Discord name. WrenClip neither uses, stores nor logs it.
+- **Turning it off:** under Settings → General → “Show in Discord”.
+
+What Discord does with the status is governed by the [Discord Privacy Policy](https://discord.com/privacy).
 
 ## Your own uploaders
 

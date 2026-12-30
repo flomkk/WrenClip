@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "audio/WasapiSource.h"
+#include "app/DiscordPresence.h"
 #include "app/ForegroundTracker.h"
 #include "app/Games.h"
 #include "app/Hotkeys.h"
@@ -123,6 +124,7 @@ class App {
   void RunTrayCommand(UINT cmd);
   void RefreshTrayMenu();  // update check marks and labels while the menu is open
   void UpdateTray();
+  void ShowInDiscord();
   void ReportState();     // report to the main process what should run again after a failure
   int State() const;  // kStateRecording, kStateReplay
   void CheckSupervisor();  // if the main process is missing, start one again
@@ -223,6 +225,9 @@ class App {
   std::unique_ptr<Hotkeys> hotkeys_;
   Toast toast_;
   Updates updates_;
+  DiscordPresence discord_;
+  int64_t discordSince_ = 0;  // start of the program or of the running recording
+  bool discordRecording_ = false;
   HMENU trayMenu_ = nullptr;  // only while the menu is open
   std::unique_ptr<TrayMenuPainter> menuPainter_;  // draws the tray menu while it is shown
   Overlay overlay_;               // statistics overlay (with fullscreen games or permanently)

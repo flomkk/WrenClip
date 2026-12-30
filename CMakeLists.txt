@@ -36,6 +36,7 @@ add_executable(wrenclip WIN32
   src/app/ToastSound.cpp
   src/app/Temperatures.cpp
   src/app/Updates.cpp
+  src/app/DiscordPresence.cpp
   src/config/Config.cpp
   src/capture/GpuDevice.cpp
   src/capture/CaptureTarget.cpp
@@ -78,6 +79,7 @@ add_executable(wrenclip WIN32
   src/tools/StorageTest.cpp
   src/tools/DatabaseTest.cpp
   src/tools/GamesTest.cpp
+  src/tools/DiscordTest.cpp
   src/tools/HdrTest.cpp
   src/util/Lang.cpp
   src/util/Log.cpp

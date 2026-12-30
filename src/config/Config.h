@@ -29,6 +29,7 @@ struct GeneralConfig {
   std::string accentColor = "#FCAF17";  // "#RRGGBB", accent color of UI, banner, overlay and tray menu
   bool festive = true;               // decoration at Christmas and New Year's Eve (app/Festive.h)
   bool festiveMotion = true;         // with falling snow and fireworks
+  bool discordPresence = true;       // status in the Discord profile (app/DiscordPresence.h)
 };
 
 struct CaptureConfig {
