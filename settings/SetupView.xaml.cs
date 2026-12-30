@@ -139,6 +139,7 @@ public partial class SetupView : UserControl
     internal int Seconds => _seconds;
     internal bool First => _first;
     internal int Step => _step;
+    internal string SaveKey => _key;
 
     private static string NameOf(ComboBox box) => box.SelectedItem is Device { Id.Length: > 0 } device ? device.Name : "";
 
@@ -689,16 +690,16 @@ public partial class SetupView : UserControl
             : Environment.TickCount64 - _practiceSince < 10_000 ? L.T("Replay startet …") : L.T("Replay startet gerade nicht. Du kannst trotzdem fertig werden.");
     }
 
-    /// <summary>The recorder has written a clip: freeze the picture, show the message, then off to the gallery.</summary>
-    internal async Task ClipSavedAsync(string path)
+    /// <summary>The recorder has written a clip: freeze the picture, show the message, then off to the gallery. Null = only played, there is no file.</summary>
+    internal async Task ClipSavedAsync(string? path)
     {
         if (_step != 2 || _cutting || _host == null) return;
         _cutting = true;
         // The length from the file: the buffer starts over with every clip
-        var (picture, length) = await Task.Run(() => (ShellThumbnail.TryGet(path, 960, 540), Mp4Info.TryGetDuration(path)));
+        var (picture, length) = path == null ? (null, TimeSpan.FromSeconds(_host.Status.Buffered)) : await Task.Run(() => (ShellThumbnail.TryGet(path, 960, 540), Mp4Info.TryGetDuration(path)));
         if (_host == null) return;
         ToastText.Text = length is { } time ? L.F("{0} lang", MainWindow.Clock(Math.Max(1, (int)Math.Round(time.TotalSeconds)))) : "";
-        CutPicture.ImageSource = picture ?? _screens.FirstOrDefault(s => _shown.Contains(s.Button))?.Picture.ImageSource;
+        CutPicture.ImageSource = picture ?? _screens.FirstOrDefault(s => _shown.Contains(s.Button))?.Picture.ImageSource ?? GamePicture.ImageSource;
         RunScreens();
         ShowWindow();
         Show(Practice, false, true);

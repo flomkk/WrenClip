@@ -248,7 +248,7 @@ Line format: `HH:mm:ss.fff T<Thread>  [CATEGORY] Text`, always in English. Categ
 
 The “Debug” page is hidden, along with “Testing” and the debug window. It appears at the bottom left of the settings as soon as
 `%APPDATA%\WrenClip\debug.json` contains `"debug": true` (WrenClip creates the file with `false`; it is enough to return to the window afterwards).
-“Testing” is then turned on on the “Debug” page. The log keeps running regardless.
+“Testing” is then turned on on the “Debug” page. The log keeps running regardless. “Testing” can also start the setup of the first start. As long as “Setup saves” is off there, it is only played: no settings and no clip are saved.
 
 On the “Debug” page you can show a “WrenClip debug log” window (off for new installations, takes no focus). It is
 separate from the core log `wrenclip.log` and logs, among other things: system data and installed fonts, window sizes,

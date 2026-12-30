@@ -20,7 +20,7 @@ public partial class MainWindow : ISetupHost
     private JsonObject? _setupCapture;  // real source while the practice clip records the screen
     private bool _setupOpen;
 
-    CoreStatus ISetupHost.Status => _status;
+    CoreStatus ISetupHost.Status => _setupTest ? TestStatus() : _status;
     int ISetupHost.GameCount => Games.All.Count;
 
     private static bool SetupIsOpen()
@@ -38,20 +38,22 @@ public partial class MainWindow : ISetupHost
 
     private void OnOpenSetup(object sender, RoutedEventArgs e) => Leave(() => BeginSetup(again: true));
 
-    private void BeginSetup(bool again = false)
+    /// <summary>again = from the settings; test = like on a new installation, but only played (MainWindow.Test.cs).</summary>
+    private void BeginSetup(bool again = false, bool test = false)
     {
         if (_setupOpen) return;
-        DebugLog.Write("ACTION", again ? "Setup opened from the settings" : "First start: setup opened");
-        var capture = (JsonObject)_cfg.Section("capture").DeepClone();
+        DebugLog.Write("ACTION", test ? "Setup opened as a test, nothing is saved" : again ? "Setup opened from the settings" : "First start: setup opened");
+        _setupTest = test;
+        var capture = test ? new JsonObject() : (JsonObject)_cfg.Section("capture").DeepClone();
         // Ended in the middle of the practice clip: the real choice is in the row
-        if (!again && Db.Get(SetupRow) is { } row && ParseObject(row) is { } chosen)
+        if (!again && !test && Db.Get(SetupRow) is { } row && ParseObject(row) is { } chosen)
             foreach (var (key, value) in chosen) capture[key] = value?.DeepClone();
         _setupOpen = true;
         SearchBox.Clear();
         foreach (var view in new UIElement[] { GalleryRoot, SettingsRoot, UploadsView, ScreenshotsView }) view.Visibility = Visibility.Collapsed;
         ShowSetupFrame(true);
         Setup.Visibility = Visibility.Visible;
-        Setup.Open(this, !again, capture, CollectFromUi().Section("audio")["sources"] as JsonArray, _replaySeconds, HkSave.Value);
+        Setup.Open(this, !again, capture, test ? null : CollectFromUi().Section("audio")["sources"] as JsonArray, test ? 120 : _replaySeconds, HkSave.Value.Length == 0 && test ? "Ctrl+Alt+F10" : HkSave.Value);
         if (_devices != null) Setup.SetDevices(_devices);
         Motion.Enter(Setup, 0, 240);
     }
@@ -106,6 +108,11 @@ public partial class MainWindow : ISetupHost
 
     async void ISetupHost.StartPractice(Screen? practice)
     {
+        if (_setupTest)
+        {
+            StartTestPractice();
+            return;
+        }
         WatchSetupFolder();
         _setupStatus ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => _ = PollStatusAsync(), Dispatcher);
         _setupStatus.Start();
@@ -137,9 +144,16 @@ public partial class MainWindow : ISetupHost
         return true;
     }
 
-    void ISetupHost.SaveClip() => SendAction(CoreAction.SaveReplay);
+    void ISetupHost.SaveClip()
+    {
+        if (_setupTest) _ = Setup.ClipSavedAsync(null);
+        else SendAction(CoreAction.SaveReplay);
+    }
 
-    void ISetupHost.SetLength(int seconds) => StoreReset(new JsonObject { ["replay"] = new JsonObject { ["seconds"] = seconds } });
+    void ISetupHost.SetLength(int seconds)
+    {
+        if (!_setupTest) StoreReset(new JsonObject { ["replay"] = new JsonObject { ["seconds"] = seconds } });
+    }
 
     double ISetupHost.Gigabytes(int seconds) => ReplayBytes(seconds) / 1073741824;
 
@@ -147,6 +161,7 @@ public partial class MainWindow : ISetupHost
     {
         var twin = HotkeyRows.FirstOrDefault(r => r.Action != CoreAction.SaveReplay && r.Box.Value == value);
         if (twin.Box != null) return L.F("Diese Kombination hat schon „{0}“.", twin.Row.Title);
+        if (_setupTest) return null;
         string before = HkSave.Value;
         if (!StoreReset(Key(value))) return L.T("Speichern fehlgeschlagen");
         if (await HeldKeyAsync() is not { } problem) return null;
@@ -193,22 +208,24 @@ public partial class MainWindow : ISetupHost
     void ISetupHost.Cancel()
     {
         // From the settings: nothing was changed. At the first start: what was already confirmed counts, the rest keeps its default
-        if (Setup.First) _ = StartAfterSetupAsync(Setup.Step > 0 ? new JsonObject { ["capture"] = Setup.Capture } : null);
+        if (Setup.First && !_setupTest) _ = StartAfterSetupAsync(Setup.Step > 0 ? new JsonObject { ["capture"] = Setup.Capture } : null);
+        bool test = _setupTest;
         LeaveSetup();
         ShowView(false);
+        if (test) ShowTestEnd();
     }
 
     async void ISetupHost.Finish(string? clip, ImageSource? picture, FrameworkElement? from)
     {
-        bool first = Setup.First;
-        if (clip != null && first) _clipNames.Set(clip, L.T("Dein erster Clip"));
+        bool first = Setup.First, test = _setupTest;
+        if (clip != null && first && !test) _clipNames.Set(clip, L.T("Dein erster Clip"));
         // Read the position before the view goes
         Rect start = from == null ? default : from.TransformToAncestor(FlightLayer.Parent as Visual ?? this).TransformBounds(new Rect(from.RenderSize));
-        _ = StartAfterSetupAsync(new JsonObject { ["capture"] = (_setupCapture ?? Setup.Capture).DeepClone() });
+        if (!test) _ = StartAfterSetupAsync(new JsonObject { ["capture"] = (_setupCapture ?? Setup.Capture).DeepClone() });
         LeaveSetup();
         ShowView(false);
-        if (clip == null || picture == null || !Motion.Enabled) return;
-        await FlyInAsync(picture, start);
+        if (from != null && picture != null && Motion.Enabled) await FlyInAsync(picture, start);
+        if (test) ShowTestEnd();
     }
 
     /// <summary>The real source instead of the practice one, the setup is over, the replay is on.</summary>
@@ -236,6 +253,7 @@ public partial class MainWindow : ISetupHost
     {
         DebugLog.Write("ACTION", $"Setup closed at step {Setup.Step + 1}");
         _setupOpen = false;
+        EndSetupTest();
         _setupCapture = null;
         _setupStatus?.Stop();
         _setupWatcher?.Dispose();
@@ -283,6 +301,7 @@ public partial class MainWindow : ISetupHost
             StoreReset(new JsonObject { ["capture"] = _setupCapture.DeepClone() });
             EndSetupRow();
         }
+        EndSetupTest();
         Setup.Close();
         _setupWatcher?.Dispose();
     }

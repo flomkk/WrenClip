@@ -238,11 +238,6 @@ public sealed class HotkeyBox : TextBox
             return;
         }
 
-        var parts = new List<string>();
-        if (mods.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
-        if (mods.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
-        if (mods.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
-        if (mods.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
         // A hotkey applies in every program: alone, with Shift or with only Ctrl the key would be missing when typing and copying
         bool special = (name.StartsWith('F') && name.Length > 1) || name is "PrintScreen" or "Pause" or "ScrollLock";
         if (!special && (mods is ModifierKeys.None or ModifierKeys.Shift or ModifierKeys.Control))
@@ -250,9 +245,22 @@ public sealed class HotkeyBox : TextBox
             Rejected?.Invoke(this, L.T("Nimm mindestens Alt oder zwei Zusatztasten dazu, sonst fehlt die Taste in anderen Programmen."));
             return;
         }
-        parts.Add(name);
-        Value = string.Join("+", parts);
+        Value = Combination(name, mods);
         Finish();
+    }
+
+    /// <summary>What is being pressed, in the format of Value. Null = not a key for hotkeys.</summary>
+    internal static string? Pressed(KeyEventArgs e) => KeyName(e.Key == Key.System ? e.SystemKey : e.Key) is { } name ? Combination(name, Keyboard.Modifiers) : null;
+
+    private static string Combination(string name, ModifierKeys mods)
+    {
+        var parts = new List<string>();
+        if (mods.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
+        if (mods.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
+        if (mods.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
+        if (mods.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
+        parts.Add(name);
+        return string.Join("+", parts);
     }
 
     /// <summary>Key names exactly as in the C++ parser (app/Hotkeys.cpp).</summary>

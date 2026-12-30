@@ -2724,6 +2724,12 @@
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Fehler'}" Click="OnTestFailed"/>
                   </StackPanel>
                 </local:SettingRow>
+                <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung beim ersten Start'}" Hint="{local:T 'Startet sie sofort, wie nach einer neuen Installation'}">
+                  <Button x:Name="TestSetupButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Starten'}" Click="OnTestSetup"/>
+                </local:SettingRow>
+                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'Einrichtung speichert'}" Hint="{local:T 'An: Auswahl und Clip werden wirklich gespeichert. Aus: alles nur gespielt.'}">
+                  <CheckBox x:Name="TestSetupSave" Style="{StaticResource Switch}"/>
+                </local:SettingRow>
                 <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" Hint="{local:T 'Bis WrenClip schließt. Mitternacht zeigt die Galerie.'}">
                   <StackPanel Orientation="Horizontal">
                     <ComboBox x:Name="TestFestiveBox" Width="220" SelectedIndex="0" Margin="0,0,8,0" SelectionChanged="OnTestFestive">

@@ -1636,5 +1636,11 @@
   "Wird nicht aufgenommen": "Not recorded",
   "etwa {0:0.0} GB Platz": "about {0:0.0} GB of space",
   "{0} gemerkt": "{0} remembered",
-  "Replay startet gerade nicht. Du kannst trotzdem fertig werden.": "Replay isn't starting right now. You can still finish."
+  "Replay startet gerade nicht. Du kannst trotzdem fertig werden.": "Replay isn't starting right now. You can still finish.",
+  "Einrichtung beim ersten Start": "Setup at the first start",
+  "Startet sie sofort, wie nach einer neuen Installation": "Starts it right away, as on a new installation",
+  "Starten": "Start",
+  "Einrichtung speichert": "Setup saves",
+  "An: Auswahl und Clip werden wirklich gespeichert. Aus: alles nur gespielt.": "On: your choice and the clip are really saved. Off: everything is only played.",
+  "Test beendet, nichts wurde gespeichert": "Test finished, nothing was saved"
 }

@@ -1,12 +1,14 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace WrenClip.Settings;
 
 // "Debug" and "Testing" pages at the bottom of the sidebar. Both exist only with "debug": true in debug.json (DebugMode), "Testing"
 // also only once it is switched on in the "Debug" tab (debug.testTab). "Testing" triggers hints, notifications and dialogs to
-// try them out. None of it changes clips, settings or the saved update state.
+// try them out. None of it changes clips, settings or the saved update state, except the setup with "save the choice" switched on.
 public partial class MainWindow
 {
     private UpdateState? _testUpdates;  // simulated state, null = the real one applies
@@ -57,6 +59,59 @@ public partial class MainWindow
         if (ReferenceEquals(Tabs.SelectedItem, TestTab)) Tabs.SelectedItem = debug ? DebugTab : RecordingTab;
         TestUpdateOff.IsChecked = true;  // without the page a simulated update could no longer be switched off
     }
+
+    // ------------------------------------------------------------------ setup of the first start
+
+    private bool _setupTest;  // the setup is only played: no settings, no clip, no state in the database
+    private long _setupTestSince;
+    private DispatcherTimer? _setupTestKeys;
+
+    private void OnTestSetup(object sender, RoutedEventArgs e)
+    {
+        bool save = TestSetupSave.IsChecked == true;
+        Leave(() => BeginSetup(test: !save));
+    }
+
+    /// <summary>A replay that fills up in real time.</summary>
+    private CoreStatus TestStatus()
+    {
+        int passed = _setupTestSince == 0 ? 0 : (int)((Environment.TickCount64 - _setupTestSince) / 1000);
+        return new CoreStatus(true, false, passed > 0, false, Math.Min(passed, Setup.Seconds), Setup.Seconds, 0, "");
+    }
+
+    /// <summary>In front the real hotkeys rest, otherwise the recorder would save a real clip. It lifts that by itself after 3 s.</summary>
+    private void StartTestPractice()
+    {
+        _setupTestSince = Environment.TickCount64;
+        _setupTestKeys ??= new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Normal, (_, _) => HoldKeys(), Dispatcher);
+        _setupTestKeys.Start();
+        HoldKeys();
+
+        void HoldKeys()
+        {
+            if (IsActive && Setup.Step == 2) CoreWindow.SuspendHotkeys();
+        }
+    }
+
+    private bool SetupTestKey(KeyEventArgs e)
+    {
+        if (e.IsRepeat || Setup.Step != 2 || Keyboard.FocusedElement is HotkeyBox || Setup.SaveKey.Length == 0 || HotkeyBox.Pressed(e) != Setup.SaveKey) return false;
+        e.Handled = true;
+        if (TestStatus().Replay) ((ISetupHost)this).SaveClip();
+        return true;
+    }
+
+    private void EndSetupTest()
+    {
+        if (!_setupTest) return;
+        _setupTest = false;
+        _setupTestSince = 0;
+        if (_setupTestKeys?.IsEnabled != true) return;
+        _setupTestKeys.Stop();
+        CoreWindow.ResumeHotkeys();
+    }
+
+    private void ShowTestEnd() => Okay(L.T("Test beendet, nichts wurde gespeichert"));
 
     // ------------------------------------------------------------------ updates
 
