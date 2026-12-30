@@ -565,7 +565,7 @@ void App::ShowInDiscord() {
   else activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
   activity.second = Tr("mit WrenClip");
   activity.game = game->name;
-  if (game->key == kDesktop) activity.picture = "desktop";  // name of the picture stored with the application at Discord
+  if (game->key == kDesktop) activity.picture = "https://cdn.discordapp.com/app-assets/1587827268296904829/1587834405500485743.png?size=512";  // stored with the application at Discord as "desktop"
   else if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
   activity.button = Tr("WrenClip herunterladen");
   activity.since = discordSince_;

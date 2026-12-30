@@ -24,7 +24,7 @@ class DiscordPresence {
     std::string second;   // line below it
     std::string title;    // instead of "WrenClip"
     std::string game;     // shown over the picture
-    std::string picture;  // address, Discord loads it, or name of a picture stored there. Empty: the logo of WrenClip
+    std::string picture;  // address, Discord loads it. Empty: the logo of WrenClip
     std::string button;   // label, leads to the project page
     int64_t since = 0;    // Unix time, Discord counts up from there
     bool operator==(const Activity&) const = default;
