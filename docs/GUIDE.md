@@ -29,6 +29,7 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 
 - **Right-click** the icon → menu · **Double-click** → settings. The menu stays open when toggling (recording, Replay,
   save clip, autostart); it only closes when an entry opens something or quits WrenClip.
+- **Window size:** the window opens centered at 72 % of the screen width (at least 1280 × 800); on small screens it leaves an edge free
 - Icon colors: gray = ready, red = Replay or a recording is running (the tooltip and menu say which)
 - Tooltip: Replay fill level, recording duration/size, upload progress
 - “Start with Windows” in the menu or in the settings
