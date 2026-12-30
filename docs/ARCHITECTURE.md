@@ -45,6 +45,7 @@ src/
                          UploadQueue    – persistent queue (survives restarts)
   util/                  Log, Errors, ComPtr helpers
 settings/                WPF project (separate process)
+tools/discord-icons.mjs  writes src/app/DiscordIcons.h (Discord's own pictures of the games, for the Discord status)
 tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, banner and tray menu)
 ```
 

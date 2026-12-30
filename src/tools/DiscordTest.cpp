@@ -85,13 +85,15 @@ class FakeDiscord {
     Check(Read(f) && f.op == 0 && f.body["v"] == 1 && f.body["client_id"] == "42", "handshake");
     Write(1, R"({"cmd":"DISPATCH","evt":"READY","data":{"v":1,"user":{"username":"somebody"}}})");
   }
+  json last;
   std::string Activity(DWORD ms = 3000) {
     Frame f;
     if (!Read(f, ms)) return {};
     Check(f.op == 1 && f.body["cmd"] == "SET_ACTIVITY" && f.body["args"]["pid"] == GetCurrentProcessId() && f.body["nonce"].is_string(), "activity: " + f.body.dump());
     Check(f.body["args"]["activity"]["timestamps"]["start"] == 1000, "start time");
     const json& a = f.body["args"]["activity"];
-    return a["details"].get<std::string>() + (a.contains("state") ? "|" + a["state"].get<std::string>() : "");
+    last = a;
+    return a["details"].get<std::string>();
   }
 
  private:
@@ -137,7 +139,7 @@ int RunDiscordSelfTest() {
       Print(std::format("FAILED  {}: {}", name, e.what()));
     }
   };
-  const auto show = [](const char* text) { return DiscordPresence::Activity{text, {}, 1000}; };
+  const auto show = [](const char* text) { return DiscordPresence::Activity{.text = text, .since = 1000}; };
 
   run("application ID is set", [&] { Check(std::strlen(DiscordPresence::kApplicationId) >= 17, "kApplicationId in app/DiscordPresence.h is empty"); });
   run("connects and shows the status", [&] {
@@ -149,14 +151,19 @@ int RunDiscordSelfTest() {
     p.Set(show("status with \xC3\xA9"));
     Check(discord.Activity(500).empty(), "sent again without a change");
   });
-  run("with a game: its name first, then the status", [&] {
+  run("with a game: title, second line, pictures and button", [&] {
     FakeDiscord discord(base + L"0");
     DiscordPresence p("42", base, quick);
-    p.Set(DiscordPresence::Activity{"Replay", "Call of Duty", 1000});
+    p.Set(DiscordPresence::Activity{"Clipping Game", "with WrenClip", "Game with WrenClip", "Game", "https://example.com/a.png", "Get it", 1000});
     discord.Greet();
-    Check(discord.Activity() == "Call of Duty|Replay", "with the game");
-    p.Set(show("Replay"));
-    Check(discord.Activity() == "Replay", "without it again");
+    Check(discord.Activity() == "Clipping Game", "text");
+    const json with = discord.last;
+    Check(with["state"] == "with WrenClip" && with["name"] == "Game with WrenClip", "lines: " + with.dump());
+    Check(with["assets"]["large_image"] == "https://example.com/a.png" && with["assets"]["large_text"] == "Game" && with["assets"]["small_image"] == DiscordPresence::kLogo, "pictures: " + with.dump());
+    Check(with["buttons"].size() == 1 && with["buttons"][0]["label"] == "Get it" && with["buttons"][0]["url"] == DiscordPresence::kPage, "button: " + with.dump());
+    p.Set(show("Ready"));
+    Check(discord.Activity() == "Ready", "without a game again");
+    Check(!discord.last.contains("name") && !discord.last.contains("state") && !discord.last.contains("assets") && !discord.last.contains("buttons"), "leftovers: " + discord.last.dump());
   });
   run("quick changes: only the last one is sent", [&] {
     FakeDiscord discord(base + L"0");

@@ -19,11 +19,19 @@ class DiscordPresence {
   static constexpr char kApplicationId[] = "1587827268296904829";
 
   struct Activity {
-    std::string text;   // UTF-8, what WrenClip is doing
-    std::string game;   // UTF-8, empty = none
-    int64_t since = 0;  // Unix time, Discord counts up from there
+    // UTF-8; everything except text may be empty
+    std::string text;     // what WrenClip is doing
+    std::string second;   // line below it
+    std::string title;    // instead of "WrenClip"
+    std::string game;     // shown over the picture
+    std::string picture;  // address, Discord loads it. Empty: the logo of WrenClip
+    std::string button;   // label, leads to the project page
+    int64_t since = 0;    // Unix time, Discord counts up from there
     bool operator==(const Activity&) const = default;
   };
+
+  static constexpr char kLogo[] = "https://cdn.discordapp.com/app-icons/1587827268296904829/8bbece3363638dee890adc787d6d263e.png";
+  static constexpr char kPage[] = "https://github.com/flomkk/WrenClip";
 
   struct Timing {
     std::chrono::milliseconds retry{15'000};      // look for Discord again

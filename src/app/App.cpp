@@ -1,5 +1,6 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 #include "app/App.h"
+#include "app/DiscordIcons.h"
 
 #include "app/Festive.h"
 #include "app/Theme.h"
@@ -530,33 +531,45 @@ void App::UpdateTray() {
 
 // The game being clipped, only from the own list. Never the name of another program, a window or a clip: everyone who sees
 // the profile can read it.
-std::string App::GameForDiscord() {
+std::optional<Game> App::GameForDiscord() {
   constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment
-  if (!recording_ && !replayActive_) return {};
+  if (!recording_ && !replayActive_) return std::nullopt;
   const ULONGLONG now = GetTickCount64();
   for (const std::wstring& path : SeenPrograms()) {
-    if (std::string name = GameNameOfProgram(path); !name.empty()) {
+    if (auto game = GameOfProgram(path)) {
       discordGameSeen_ = now;
-      return name;
+      return game;
     }
   }
-  return now - discordGameSeen_ < kKeep ? discordGame_ : std::string{};
+  return now - discordGameSeen_ < kKeep ? discordGame_ : std::nullopt;
 }
 
 void App::ShowInDiscord() {
   if (quitting_) return;
   if (!config_.general.discordPresence) return discord_.Set(std::nullopt);
-  std::string game = GameForDiscord();
-  if (discordSince_ == 0 || discordRecording_ != recording_ || discordGame_ != game) {
+  const std::optional<Game> game = GameForDiscord();
+  const auto key = [](const std::optional<Game>& g) { return g ? g->key : std::string{}; };
+  if (discordSince_ == 0 || discordRecording_ != recording_ || key(discordGame_) != key(game)) {
     discordSince_ = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     discordRecording_ = recording_;
-    discordGame_ = std::move(game);
   }
-  const std::wstring text = recording_         ? Tr(L"Aufnahme läuft")
-                            : replayActive_    ? Tr(L"Replay läuft")
-                            : WaitingForGame() ? Tr(L"Warte auf Spiel")
-                                               : Tr(L"Bereit");
-  discord_.Set(DiscordPresence::Activity{WideToUtf8(text), discordGame_, discordSince_});
+  discordGame_ = game;
+  DiscordPresence::Activity activity;
+  activity.since = discordSince_;
+  activity.button = Tr("WrenClip herunterladen");
+  if (game) {
+    activity.title = TrFormat("{} mit WrenClip", game->name);
+    activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
+    activity.second = Tr("mit WrenClip");
+    activity.game = game->name;
+    if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
+  } else {
+    activity.text = WideToUtf8(recording_         ? Tr(L"Aufnahme läuft")
+                               : replayActive_    ? Tr(L"Replay läuft")
+                               : WaitingForGame() ? Tr(L"Warte auf Spiel")
+                                                  : Tr(L"Bereit"));
+  }
+  discord_.Set(std::move(activity));
 }
 
 int App::State() const { return (recording_ ? kStateRecording : 0) | (replayWanted_ ? kStateReplay : 0); }

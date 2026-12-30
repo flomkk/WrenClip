@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 // Developers only, not translated
 // launcher/main.cpp is the standalone main process: it does not know the table and picks its two texts itself
-const skipFiles = ['launcher/main.cpp', 'util/Lang.cpp', 'tools/SelfTest.cpp', 'tools/StorageTest.cpp', 'tools/DatabaseTest.cpp', 'tools/HdrTest.cpp'];
+const skipFiles = ['launcher/main.cpp', 'util/Lang.cpp', 'app/DiscordIcons.h', 'tools/SelfTest.cpp', 'tools/StorageTest.cpp', 'tools/DatabaseTest.cpp', 'tools/HdrTest.cpp'];
 // Calls that translate their text argument themselves
 const translators = new Set(['Tr', 'TrFormat', 'AvCheck', 'Check', 'Fail', 'ThrowNet', 'handleError', 'command']);
 // Only ends up in the log or is part of the key name table, plus comparison values of the configuration

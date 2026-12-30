@@ -110,6 +110,11 @@ constexpr Entry kTexts[] = {
     // notifications: Replay and clips
     LC_TEXT("Replay ist aus", "Replay is off"),
     LC_TEXT("Warte auf Spiel", "Waiting for game"),
+    LC_TEXT("WrenClip herunterladen", "Get WrenClip"),
+    LC_TEXT("{} mit WrenClip", "{} with WrenClip"),
+    LC_TEXT("Nimmt {} auf", "Recording {}"),
+    LC_TEXT("Clippt {}", "Clipping {}"),
+    LC_TEXT("mit WrenClip", "with WrenClip"),
     LC_TEXT("Das Replay startet von selbst, sobald ein Spiel läuft.", "Replay starts by itself as soon as a game is running."),
     LC_TEXT("Clips gibt es nur, solange ein Spiel läuft.", "Clips are only available while a game is running."),
     LC_TEXT("Replay startet mit dem Spiel", "Replay starts with the game"),

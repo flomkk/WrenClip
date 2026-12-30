@@ -443,22 +443,22 @@ struct KnownPrograms {
   std::mutex mutex;
   std::optional<GameList> list;
   std::unique_ptr<db::Database> db;
-  std::map<std::wstring, std::pair<std::string, ULONGLONG>> seen;  // path → name of the game (empty: none), when it was looked up
+  std::map<std::wstring, std::pair<std::optional<Game>, ULONGLONG>> seen;  // path → game, when it was looked up
 };
 KnownPrograms g_known;
 
 }  // namespace
 
-bool IsGameProgram(const std::wstring& path) { return !GameNameOfProgram(path).empty(); }
+bool IsGameProgram(const std::wstring& path) { return GameOfProgram(path).has_value(); }
 
-std::string GameNameOfProgram(const std::wstring& path) {
+std::optional<Game> GameOfProgram(const std::wstring& path) {
   // "no" only holds for a while: the user may assign the program to a game in the meantime
   constexpr ULONGLONG kAskAgain = 5 * 60'000;
   if (path.empty()) return {};
   std::lock_guard lock(g_known.mutex);
   const ULONGLONG now = GetTickCount64();
-  if (const auto it = g_known.seen.find(path); it != g_known.seen.end() && (!it->second.first.empty() || now - it->second.second < kAskAgain)) return it->second.first;
-  std::string game;
+  if (const auto it = g_known.seen.find(path); it != g_known.seen.end() && (it->second.first || now - it->second.second < kAskAgain)) return it->second.first;
+  std::optional<Game> game;
   try {
     if (!g_known.db) {
       try {
@@ -469,7 +469,7 @@ std::string GameNameOfProgram(const std::wstring& path) {
     }
     if (!g_known.list) g_known.list = GameList::Load(g_known.db.get());
     const GameList::Hit hit = g_known.db ? Games::Recognize(*g_known.db, *g_known.list, path) : IdentifyGame(*g_known.list, path);
-    if (hit.kind == GameList::Kind::Game) game = hit.game.name;
+    if (hit.kind == GameList::Kind::Game) game = hit.game;
   } catch (const std::exception& e) {
     log::Debug("Game check: {}", e.what());
     g_known.db.reset();

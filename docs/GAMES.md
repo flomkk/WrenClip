@@ -1,5 +1,7 @@
 # Game detection
 
+<!-- After adding a game: node tools/discord-icons.mjs fetches its picture for the Discord status -->
+
 WrenClip notes with every clip and every recording which game it belongs to. The list of games is our own: `games/games.txt`.
 Only games from this list count. Nothing is guessed: a clip of any other program has no game.
 

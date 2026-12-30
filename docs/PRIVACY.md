@@ -63,7 +63,8 @@ itself does not contact a server for this. Discord then shows the status to the 
 
 - **Data handed over:** that WrenClip is running, one of the states ready, Replay, recording or waiting for a game, the time
   since when, and the process number. While Replay or a recording is running, also the name of the game, if it is in
-  WrenClip's own game list. Never the name of another program, a window, a file or a clip.
+  WrenClip's own game list, the address of its picture on Discord's own server (Discord loads it, WrenClip does not), and
+  a button that leads to the WrenClip page on GitHub. Never the name of another program, a window, a file or a clip.
 - **Data received:** Discord answers with your Discord name. WrenClip neither uses, stores nor logs it.
 - **Turning it off:** under Settings → General → “Show in Discord”.
 
