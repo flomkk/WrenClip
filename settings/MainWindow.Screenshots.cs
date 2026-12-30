@@ -27,8 +27,8 @@ public partial class MainWindow
     {
         string key = HotkeyBox.Display(HkScreenshot.Value);
         ShotsHead.Text = key.Length > 0 ? L.F("Mit {0} aufgenommene Bilder, dazu Standbilder und GIFs aus deinen Clips.", key) : L.T("Aufgenommene Bilder, dazu Standbilder und GIFs aus deinen Clips.");
-        ShotsEmptyHint.Text = key.Length > 0 ? L.F("Noch keine Screenshots.\nDrück {0}, um den Bildschirm festzuhalten.", key)
-            : L.T("Noch keine Screenshots.\nLeg in den Einstellungen unter „Hotkeys“ eine Taste für Screenshots fest.");
+        ShotsEmptyHint.Text = key.Length > 0 ? L.F("Drück {0}, um den Bildschirm festzuhalten.", key)
+            : L.T("Leg in den Einstellungen unter „Hotkeys“ eine Taste für Screenshots fest.");
         ScreenshotsScroll.ScrollToTop();
         WatchScreenshots();
         _ = RefreshScreenshotsAsync();

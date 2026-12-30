@@ -901,8 +901,8 @@ public partial class MainWindow : Window, IDialogHost
         if (UploadList.ItemsSource is not List<UploadRow> old || rows == null || !old.SequenceEqual(rows)) UploadList.ItemsSource = rows;
         UploadsEmpty.Visibility = rows is { Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
         UploadsEmptyHint.Text = Credentials.Exists(Credentials.RefreshToken)
-            ? L.T("Noch nichts hochgeladen.\nMit „Teilen“ → „Auf YouTube hochladen“ landet ein Clip hier.")
-            : L.T("Noch nichts hochgeladen.\nVerbinde WrenClip mit deinem YouTube-Konto, um Clips hochzuladen.");
+            ? L.T("Mit „Teilen“ → „Auf YouTube hochladen“ landet ein Clip hier.")
+            : L.T("Verbinde WrenClip mit deinem YouTube-Konto, um Clips hochzuladen.");
     }
 
     private void RefreshUploads()
@@ -1535,13 +1535,13 @@ public partial class MainWindow : Window, IDialogHost
         EmptyKeys.Visibility = none && HkSave.Value.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (EmptyKeys.IsVisible || none) HotkeyBox.ShowCaps(EmptyKeys, HkSave.Value, "");
         EmptyText.Text = _allRecordings.Count == 0
-            ? L.T("Noch keine Aufnahmen in diesem Ordner.\nSpeichere mit dem Hotkey einen Clip oder starte eine Aufnahme.")
+            ? L.T("Speichere mit dem Hotkey einen Clip oder starte eine Aufnahme.")
             : _tagFilter.Count > 0 && query.Length > 0 ? L.F("Keine Treffer für „{0}“ mit den gewählten Tags.", query)
             : query.Length > 0 ? L.F("Keine Treffer für „{0}“.", query)
             : _tagFilter.Count > 1 ? L.T("Kein Video hat alle gewählten Tags.\nWähle oben ein Tag ab, um mehr zu sehen.")
             : _tagFilter.Count == 1 ? L.F("Hier gibt es kein Video mit dem Tag „{0}“.", _tags.ById(_tagFilter.First())?.Name)
             : _gameFilter is { Length: > 0 } game ? L.F("Hier gibt es kein Video zu „{0}“.", Games.ByKey(game)?.Name)
-            : favoritesOnly ? L.T("Noch keine Favoriten.\nFahr über einen Clip und klick oben rechts auf den Stern.")
+            : noStars ? L.T("Fahr über einen Clip und klick oben rechts auf den Stern.")
             : L.T("Keine Treffer für diese Auswahl.");
 
         // The header area belongs to the gallery itself; with favorites and search results the matches are on top
