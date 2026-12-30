@@ -160,6 +160,17 @@ public partial class MainWindow
         return (part.Published.Length > 10 ? L.F("Erschienen {0}.", DayAndTime(time)) : L.F("Erschienen am {0}.", Lang.Date(time))) + " ";
     }
 
+    /// <summary>"Installiert ist 2.1.0, erschienen am 12.02.2026.", without the date if it is unknown.</summary>
+    private static string InstalledText(string version, UpdatePart part) =>
+        SinceDate(part) is { } date ? L.F("Installiert ist {0}, erschienen am {1}.", version, date) : L.F("Installiert ist {0}.", version);
+
+    /// <summary>Adds the day on which the installed version came out, if it is known.</summary>
+    private static string WithSince(string text, UpdatePart? part) =>
+        SinceDate(part) is { } date ? L.F("{0}, erschienen am {1}", text, date) : text;
+
+    private static string? SinceDate(UpdatePart? part) =>
+        DateTime.TryParse(part?.Since, System.Globalization.CultureInfo.InvariantCulture, out DateTime time) ? Lang.Date(time) : null;
+
     /// <summary>Icon on the left: check mark in accent color if everything is current, green for an update, otherwise faint.</summary>
     private static void ShowRowState(SettingRow row, bool current, bool update, string otherwise)
     {
@@ -187,8 +198,7 @@ public partial class MainWindow
         {
             UpdatePart app = state!.App;
             UpdAppRow.Title = gap ? "WrenClip " + state.Offered : app.Beta ? L.F("Version {0} (Beta) ist verfügbar", app.Available) : L.F("Version {0} ist verfügbar", app.Available);
-            UpdAppRow.Hint = ReleasedText(app) + (app.Size > 0 ? L.F("Installiert ist {0}. Download {1}.", state.AppInstalled, Size(app.Size))
-                : L.F("Installiert ist {0}.", state.AppInstalled));
+            UpdAppRow.Hint = ReleasedText(app) + InstalledText(state.AppInstalled, app) + (app.Size > 0 ? " " + L.F("Download {0}.", Size(app.Size)) : "");
             foreach (string note in app.Notes.Take(5))
                 UpdAppExtra.Children.Add(Body("• " + note, new Thickness(2, 2, 0, 0)));
             if (IsWeb(app.Page))
@@ -197,15 +207,16 @@ public partial class MainWindow
         else if (waits)
         {
             UpdAppRow.Title = L.F("Version {0} ist verfügbar", state!.App.Stable);
-            UpdAppRow.Hint = L.F("Installiert ist {0}.", state.AppInstalled) + " " + L.T("Nach dem Speichern kannst du sie installieren.");
+            UpdAppRow.Hint = InstalledText(state.AppInstalled, state.App) + " " + L.T("Nach dem Speichern kannst du sie installieren.");
         }
         else
         {
             UpdAppRow.Title = "WrenClip";
-            UpdAppRow.Hint = current && state!.IsBeta && state.TakesBeta ? L.F("Version {0} (Beta) ist aktuell", AppInfo.Version)
+            UpdAppRow.Hint = current && state!.IsBeta && state.TakesBeta ? WithSince(L.F("Version {0} (Beta) ist aktuell", AppInfo.Version), state.App)
                 : current && state!.IsBeta ? L.F("Version {0} ist noch eine Beta, die nächste fertige Version löst sie ab", AppInfo.Version)
-                : current ? L.F("Version {0} ist aktuell", AppInfo.Version)
-                : L.F("Version {0}", AppInfo.Version) + (UpdatesPaused ? "" : ". " + (state == null ? L.T("Noch nicht geprüft.") : L.T("Für WrenClip ist noch keine Update-Quelle hinterlegt")));
+                    + (SinceDate(state.App) is { } date ? ". " + L.F("Erschienen am {0}", date) : "")
+                : current ? WithSince(L.F("Version {0} ist aktuell", AppInfo.Version), state!.App)
+                : WithSince(L.F("Version {0}", AppInfo.Version), state?.App) + (UpdatesPaused ? "" : ". " + (state == null ? L.T("Noch nicht geprüft.") : L.T("Für WrenClip ist noch keine Update-Quelle hinterlegt")));
         }
         ShowExtra(UpdAppExtra);
     }
@@ -235,12 +246,12 @@ public partial class MainWindow
 
         bool paused = state?.Paused == true && gaps.Count > 0;
         row.Hint = gaps.Count > 0
-            ? (update ? ReleasedText(part!) : "") + L.F("Installiert ist {0}.", installed) + (paused ? " " + (update ? L.T("Die CPU-Temperatur pausiert bis zum Update.")
+            ? (update ? ReleasedText(part!) : "") + InstalledText(installed, part!) + (paused ? " " + (update ? L.T("Die CPU-Temperatur pausiert bis zum Update.")
                 : L.T("Die CPU-Temperatur pausiert, bis es eine neue Version gibt.")) : update ? "" : " " + L.T("Noch gibt es keine neuere Version."))
-            : update ? ReleasedText(part!) + L.F("Installiert ist {0}.", installed) + " " + purpose
-            : current ? L.F("{0}, aktuell", purpose)
+            : update ? ReleasedText(part!) + InstalledText(installed, part!) + " " + purpose
+            : current ? WithSince(L.F("{0}, aktuell", purpose), part)
             : state != null && installed.Length == 0 ? L.F("{0}, nicht eingerichtet", purpose)
-            : purpose;
+            : WithSince(purpose, part);
         ShowRowState(row, current, update && gaps.Count == 0, gaps.Count > 0 ? "\uE7BA" : update ? "\uE896" : "\uE946");
 
         button.Visibility = update ? Visibility.Visible : Visibility.Collapsed;

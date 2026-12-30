@@ -13,6 +13,7 @@ internal sealed class UpdatePart
 {
     public string Fixed = "";  // WrenClip: newest version that closes a security vulnerability
     public string Installed = "", Available = "", Url = "", Sha256 = "", Signature = "", Page = "", Published = "";
+    public string Since = "";  // when the installed version came out
     public long Size;
     public bool HasSource;
     public bool Beta;  // WrenClip: a version that is still being tested
@@ -65,7 +66,7 @@ internal sealed class UpdateState
         long seconds = o.Get("checked", 0L);
         DateTime? Wait(string host) => (o["wait"] as JsonObject)?.Get(host, 0L) is > 0 and < 253402300800 and var until ? DateTimeOffset.FromUnixTimeSeconds(until).LocalDateTime : null;
         DateTime? api = Wait("api.github.com"), nvd = Wait("services.nvd.nist.gov");
-        return new UpdateState
+        var state = new UpdateState
         {
             AskAgain = Wait("github.com"),
             PartsAgain = api > nvd || nvd == null ? api : nvd,
@@ -76,6 +77,14 @@ internal sealed class UpdateState
             Driver = UpdatePart.From(o["driver"]),
             Modules = UpdatePart.From(o["modules"]),
         };
+        // The date only counts for the version it belongs to: right after an update the state is still from before it
+        string Since(string key, UpdatePart part, string installed) =>
+            (o["released"] as JsonObject)?[key] is JsonObject known && installed.Length > 0 && known.Get("version", "") == installed ? known.Get("date", "")
+            : installed.Length > 0 && part.Available == installed ? part.Published : "";
+        state.App.Since = Since("app", state.App, AppInfo.Version);
+        state.Driver.Since = Since("driver", state.Driver, state.Driver.Installed);
+        state.Modules.Since = Since("modules", state.Modules, state.Modules.Installed);
+        return state;
     }
 
     /// <summary>After an update the file may still name the old state: then the running version counts.</summary>

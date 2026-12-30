@@ -46,7 +46,8 @@ service for the CPU temperature is set up, it also checks for new versions and k
 
 - **Connections:** `github.com` and the download servers of GitHub (`*.githubusercontent.com`) for WrenClip. For the
   driver also `api.github.com` and `services.nvd.nist.gov` (National Vulnerability Database of the US agency NIST);
-  without the service for the CPU temperature, these two are not contacted.
+  without the service for the CPU temperature, these two are not contacted. One exception: if your version of WrenClip
+  is not the newest one, the public list of all versions is fetched once from `api.github.com`, to show when yours came out.
 - **Data transmitted:** only the query itself, with the fixed identifier `update-check`. Your installed
   versions are compared on your PC and not sent. As with any internet connection, the servers see
   your IP address.

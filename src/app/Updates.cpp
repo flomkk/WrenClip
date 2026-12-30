@@ -115,6 +115,7 @@ std::string ReadFileLimited(const fs::path& file) {
 // For tests only: WRENCLIP_UPDATE_MOCK=<folder> replaces GitHub, NVD and the installed versions with files.
 // Harmless: the contents go through the same checks, and whoever can set the variable can also write the database.
 std::string MockName(const std::string& url) {
+  if (url.find("/releases?") != std::string::npos) return url.find("Modules") != std::string::npos ? "list-modules.json" : url.find("PawnIO") != std::string::npos ? "list-driver.json" : "list-app.json";
   for (const char* repo : {"PawnIO.Setup", "PawnIO.Modules", "PawnIO"}) {
     const std::string base = std::string("https://api.github.com/repos/namazso/") + repo + "/";
     if (url == base + "releases/latest") return std::string(repo) == "PawnIO.Setup" ? "driver.json" : "modules.json";
@@ -357,6 +358,25 @@ json Release(const json& j, bool isDriver) {
     break;
   }
   return out;
+}
+
+// When the installed version came out: {"version", "date"}. From what is known already, otherwise from one of the answers,
+// if that is the installed version. null = has to be asked for
+json ReleasedOf(const json& known, const std::string& installed, std::initializer_list<const json*> answers) {
+  if (installed.empty()) return nullptr;
+  if (Str(known, "version") == installed && !Str(known, "date").empty()) return known;
+  for (const json* answer : answers)
+    if (answer && Str(*answer, "available") == installed && !Str(*answer, "published").empty())
+      return {{"version", installed}, {"date", Str(*answer, "published", 20)}};
+  return nullptr;
+}
+
+// The same from the list of all releases. The whole list is fetched, so that the installed version is not told to anybody
+json ReleasedIn(const json& list, const std::string& installed) {
+  for (const json& release : Items(list))
+    if (const std::string date = Str(release, "published_at", 20); !date.empty() && version::Clean(Str(release, "tag_name")) == installed)
+      return {{"version", installed}, {"date", date}};
+  return nullptr;
 }
 
 // If the changelog of a newer version speaks of a gap, it counts as a security update
@@ -613,10 +633,30 @@ bool Check(const std::atomic<bool>* stop, bool securityOnly) noexcept {
       modulesComplete &= ok;
     }
     if (!parts) driverComplete = modulesComplete = false;  // keep what is known
+    // When the installed versions came out. An older one is asked for once; without an answer the window just shows no date
+    json released = json::object();
+    const auto cameOut = [&](const char* key, const std::string& have, std::initializer_list<const json*> answers, const std::string& repo) {
+      json found = ReleasedOf(At(At(before, "released"), key), have, answers);
+      if (found.is_null() && !have.empty() && http && answered > 0 && !wait.contains("api.github.com") && !(stop && *stop)) {
+        try {
+          found = ReleasedIn(Parse(Download(*http, "https://api.github.com/repos/" + repo + "/releases?per_page=100")), have);
+        } catch (const RateLimited& e) {
+          wait[e.host] = e.until;
+        } catch (const std::exception& e) {
+          log::Info("Updates: release date of {} {} is not known: {}", key, have, e.what());
+        }
+      }
+      if (!found.is_null()) released[key] = std::move(found);
+    };
+    const auto answer = [](const std::optional<json>& j) { return j ? &*j : nullptr; };
+    cameOut("app", WRENCLIP_VERSION, {answer(ready), answer(beta)}, "flomkk/WrenClip");
+    cameOut("driver", installed.driver, {answer(driver)}, "namazso/PawnIO.Setup");
+    cameOut("modules", installed.modules, {answer(modules)}, "namazso/PawnIO.Modules");
     if (stop && *stop) return false;
 
     const StateLock lock;
     json state = ReadState();
+    state["released"] = std::move(released);
     const bool reached = answered > 0 || asked == 0;
     if (reached) state["checked"] = static_cast<int64_t>(std::time(nullptr));
     else if (!state.contains("checked")) state["checked"] = 0;
@@ -944,6 +984,12 @@ int RunUpdatesSelfTest() {
   test("security warnings off: still a normal update", kinds(secure, noSecurity) == "uu");
   test("fix came earlier: a later normal version still counts", kinds(make(app("99.2.0", "99.1.0"), false, false), paused) == "S");
   test("fix already installed: a normal update", kinds(make(app("99.2.0", "0.0.1"), false, false), paused).empty());
+  const json out{{"available", "2.2.0"}, {"published", "2026-03-15T15:49:08Z"}}, kept{{"version", "2.1.0"}, {"date", "2026-02-12T23:09:15Z"}};
+  test("release date: from the answer, if it is the installed version", Str(ReleasedOf({}, "2.2.0", {nullptr, &out}), "date") == "2026-03-15T15:49:08Z");
+  test("release date: an older version keeps what is known", ReleasedOf(kept, "2.1.0", {&out}) == kept);
+  test("release date: never the one of another version", ReleasedOf(kept, "2.0.1", {&out}).is_null() && ReleasedOf(kept, "", {&out}).is_null());
+  const json list = json::array({{{"tag_name", "v2.2.0"}, {"published_at", "2026-03-15T15:49:08Z"}}, {{"tag_name", "v2.1.0"}, {"published_at", "2026-02-12T23:09:15Z"}}});
+  test("release date: found in the list of releases", ReleasedIn(list, "2.1.0") == kept && ReleasedIn(list, "2.0.0").is_null() && ReleasedIn({}, "2.1.0").is_null());
   test("address: a long signed redirect is allowed", IsHttps("https://x/" + std::string(1200, 'a'), kMaxRedirect) && !IsHttps("https://x/" + std::string(1200, 'a')));
   test("address: only https after a redirect", !IsHttps("http://x/", kMaxRedirect) && !IsHttps("file:///c:/x", kMaxRedirect));
   test("fix newer than the offered version: not a security update", !ClosesAppGap(app("99.1.0", "99.2.0")));

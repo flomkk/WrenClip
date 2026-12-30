@@ -31,6 +31,7 @@ daily, independently of `paused`, `check` and `notify`; normal new versions do n
                "security": [ { "id": "CVE-…", "severity": "high", "summary": "…", "affected": "<= 2.2.0", "fixed": "2.2.1", "url": "https://…" } ] },
   "modules": { "installed": "0.2.12", "available": "0.2.12", "url": "https://github.com/…/release_0_2_12.zip", "...": "like driver" },
   "parts": { "asked": 1798000000, "driver": "2.2.0", "modules": "0.2.12", "complete": true },
+  "released": { "app": { "version": "0.1.0", "date": "2026-03-15T18:20:00Z" }, "driver": { "...": "same" }, "modules": { "...": "same" } },
   "wait": { "api.github.com": 1798000900 },
   "paused": false,
   "notified": { "app": "0.2.0", "driver": "2.2.1", "modules": "" }
@@ -39,6 +40,8 @@ daily, independently of `paused`, `check` and `notify`; normal new versions do n
 `installed` empty = not set up; driver and modules are then not reported. `available` = newest stable version, even if
 it equals the installed one. `security` only contains vulnerabilities that affect the **installed** version, even without an available update.
 `app.beta` = true: the available version is a beta; `app.stable` is the newest finished version. If the installed one is newer than that, it is a beta itself.
+`released` = when the **installed** versions came out, shown on the “Updates” page. Usually the answers above contain it already; for an older version
+the list `releases?per_page=100` of the project is fetched once and searched on the PC. Missing = unknown, then the page shows no date.
 `paused` = true: a vulnerability is known and `pauseOnVulnerability` is on; the core then does not query the CPU temperature.
 
 Sources: GitHub API `repos/namazso/PawnIO.Setup/releases/latest` and `PawnIO.Modules/releases/latest` (sha256 = `assets[].digest`),
