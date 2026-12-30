@@ -1,20 +1,18 @@
 {
-    "version":  "0.6.33",
+    "version":  "0.6.34",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.33/WrenClip-Update.exe",
-    "size":  66639360,
-    "sha256":  "0db5d47fcb3009d43867756c4cf09c4dba1e376ef1885ec06199c7d5983aba9c",
-    "signature":  "IUiHn91v2FnUBlgiu/mtJepSwKQGRte/1AyEBBJc5FN7kaSfcrpSUpFFC3Fu7IDWy/HbeqsqMl5RTIAWER3qLA==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.6.34/WrenClip-Update.exe",
+    "size":  66639872,
+    "sha256":  "9b8f535e727cecf608f32d1eb7c502453bd96200729f60ea3e08380d3c965126",
+    "signature":  "1bAwDY08GdL8PLeZgO4Kj/EZsnQAXT222MWxvqerL1fvbb9KdMTRTiALQ9pLrx1uFlLYCn1QUo71sJBog3seWQ==",
     "notes":  {
                   "de":  [
-                             "Updates zeigt jetzt, wann die installierten Versionen von WrenClip, PawnIO und den Sensor-Modulen erschienen sind",
-                             "Die Anzeige in Discord ist immer auf Englisch, egal welche Sprache WrenClip hat"
+                             "Schließt du ein Spiel, wechselt die Anzeige in Discord nach wenigen Sekunden zurück, vorher dauerte es zwei Minuten"
                          ],
                   "en":  [
-                             "Updates now shows when the installed versions of WrenClip, PawnIO and the sensor modules came out",
-                             "The status in Discord is always in English, whatever the language of WrenClip"
+                             "When you close a game, the status in Discord switches back within seconds, before it took two minutes"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.33",
-    "published":  "2026-12-30T14:27:18Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.6.34",
+    "published":  "2026-12-30T15:14:14Z"
 }
