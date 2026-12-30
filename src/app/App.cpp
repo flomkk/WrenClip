@@ -545,10 +545,11 @@ std::optional<Game> App::GameForDiscord() {
   }
   if (discordGame_ && discordGame_->key != kDesktop && now - discordGameSeen_ < kKeep) return discordGame_;
   // A whole screen is captured: without a game that is the desktop. A single window is not mentioned
-  if (config_.capture.source == "monitor") return Game{kDesktop, Tr("Bildschirmaufnahme")};
+  if (config_.capture.source == "monitor") return Game{kDesktop, "Screen recording"};
   return std::nullopt;
 }
 
+// Always in English, whatever the language of WrenClip: other people read it.
 // Nothing at all while WrenClip only waits for a game or neither Replay nor a recording is running.
 void App::ShowInDiscord() {
   if (quitting_) return;
@@ -560,14 +561,14 @@ void App::ShowInDiscord() {
   discordGame_ = game;
   if (!game) return discord_.Set(std::nullopt);
   DiscordPresence::Activity activity;
-  activity.title = TrFormat("{} mit WrenClip", game->name);
-  if (game->key == kDesktop) activity.text = recording_ ? Tr("Nimmt den Desktop auf") : Tr("Clippt den Desktop");
-  else activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
-  activity.second = Tr("mit WrenClip");
+  activity.title = std::format("{} with WrenClip", game->name);
+  if (game->key == kDesktop) activity.text = recording_ ? "Recording the desktop" : "Clipping the desktop";
+  else activity.text = recording_ ? std::format("Recording {}", game->name) : std::format("Clipping {}", game->name);
+  activity.second = "with WrenClip";
   activity.game = game->name;
   if (game->key == kDesktop) activity.picture = "https://cdn.discordapp.com/app-assets/1587827268296904829/1587834405500485743.png?size=512";  // stored with the application at Discord as "desktop"
   else if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
-  activity.button = Tr("WrenClip herunterladen");
+  activity.button = "Get WrenClip";
   activity.since = discordSince_;
   discord_.Set(std::move(activity));
 }
