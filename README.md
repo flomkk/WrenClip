@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/flomkk/WrenClip/releases/download/v0.6.31/WrenClip-Setup-0.6.31.exe"><b>Download</b></a> &nbsp;|&nbsp;
+  <a href="https://github.com/flomkk/WrenClip/releases/download/v0.6.32/WrenClip-Setup-0.6.32.exe"><b>Download</b></a> &nbsp;|&nbsp;
   <a href="#install-it">Install it</a> &nbsp;|&nbsp;
   <a href="#save-your-first-clip">First clip</a> &nbsp;|&nbsp;
   <a href="#build-it-yourself">Build it</a> &nbsp;|&nbsp;
@@ -42,6 +42,7 @@ WrenClip keeps the last minutes of your screen at all times. When something happ
 | **Separate audio tracks** | Game, voice chat and microphone each on a track of their own |
 | **Gallery** | All clips with preview, search, favorites, names and your own tags |
 | **Editor** | Cut, speed, color, titles, audio mixer, export for Discord, YouTube, portrait video or GIF |
+| **Discord** | Your profile shows which game you are clipping, can be turned off |
 | **Screenshots** | Whole screen or a region, with drawing tools and an image editor |
 | **Overlay** | CPU, GPU, memory and temperatures on top of the game |
 | **Sharing** | Upload to YouTube or to a server of your own, if you want to |
@@ -91,7 +92,7 @@ until you decide otherwise.
 
 ## Install it
 
-1. Download **[WrenClip-Setup-0.6.31.exe](https://github.com/flomkk/WrenClip/releases/download/v0.6.31/WrenClip-Setup-0.6.31.exe)**.
+1. Download **[WrenClip-Setup-0.6.32.exe](https://github.com/flomkk/WrenClip/releases/download/v0.6.32/WrenClip-Setup-0.6.32.exe)**.
 2. Start it and click through the four steps. No administrator rights are needed.
 3. That's it, WrenClip opens by itself.
 
