@@ -62,6 +62,7 @@ GameList::Hit IdentifyGame(const GameList& list, const std::wstring& path);
 // For the source "game": whether this program is a game from the list or one the user has assigned to a game. Remembers
 // the answers, so it can be asked again and again. From any thread.
 bool IsGameProgram(const std::wstring& path);
+std::string GameNameOfProgram(const std::wstring& path);  // UTF-8, empty = no game
 void ForgetGamePrograms();  // there is a new list
 
 // Recognizes in the background and notes the game with the clip.

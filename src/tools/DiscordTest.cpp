@@ -90,7 +90,8 @@ class FakeDiscord {
     if (!Read(f, ms)) return {};
     Check(f.op == 1 && f.body["cmd"] == "SET_ACTIVITY" && f.body["args"]["pid"] == GetCurrentProcessId() && f.body["nonce"].is_string(), "activity: " + f.body.dump());
     Check(f.body["args"]["activity"]["timestamps"]["start"] == 1000, "start time");
-    return f.body["args"]["activity"]["details"].get<std::string>();
+    const json& a = f.body["args"]["activity"];
+    return a["details"].get<std::string>() + (a.contains("state") ? "|" + a["state"].get<std::string>() : "");
   }
 
  private:
@@ -136,7 +137,7 @@ int RunDiscordSelfTest() {
       Print(std::format("FAILED  {}: {}", name, e.what()));
     }
   };
-  const auto show = [](const char* text) { return DiscordPresence::Activity{text, 1000}; };
+  const auto show = [](const char* text) { return DiscordPresence::Activity{text, {}, 1000}; };
 
   run("application ID is set", [&] { Check(std::strlen(DiscordPresence::kApplicationId) >= 17, "kApplicationId in app/DiscordPresence.h is empty"); });
   run("connects and shows the status", [&] {
@@ -147,6 +148,15 @@ int RunDiscordSelfTest() {
     Check(discord.Activity() == "status with \xC3\xA9", "text");
     p.Set(show("status with \xC3\xA9"));
     Check(discord.Activity(500).empty(), "sent again without a change");
+  });
+  run("with a game: its name first, then the status", [&] {
+    FakeDiscord discord(base + L"0");
+    DiscordPresence p("42", base, quick);
+    p.Set(DiscordPresence::Activity{"Replay", "Call of Duty", 1000});
+    discord.Greet();
+    Check(discord.Activity() == "Call of Duty|Replay", "with the game");
+    p.Set(show("Replay"));
+    Check(discord.Activity() == "Replay", "without it again");
   });
   run("quick changes: only the last one is sent", [&] {
     FakeDiscord discord(base + L"0");

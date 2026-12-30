@@ -217,6 +217,12 @@ internal static class Db
         _watch.Start();
     }
 
+    /// <summary>While the window is hidden. A change in between is noticed right after resuming.</summary>
+    public static void PauseWatching(bool on)
+    {
+        if (_watch != null) _watch.IsEnabled = !on;
+    }
+
     /// <summary>Changes as soon as another process has written; -1 if the database is currently not reachable.</summary>
     public static long Version()
     {

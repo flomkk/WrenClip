@@ -10,7 +10,8 @@ Measured **while a GPU-limited game was running (GPU load 98%)**.
 | Tray, no Replay | 0.0% | 12 MB | 11 MB |
 | Replay running (120 s) | **0.18%** | **90 MB** | 144 MB |
 | Recording (+ audio) | 0.2–0.5% | 90 MB | 150 MB |
-| Settings GUI open (separate process) | – | ~130 MB | – (0 MB once closed) |
+| Settings GUI open (separate process) | – | ~130 MB | – (0 MB until it is opened for the first time) |
+| Settings GUI closed (hidden, opens at once) | < 0.1% | 10–30 MB | 260–430 MB (paged out by Windows when needed) |
 | AV1 conversion (own child process, idle priority) | 2 cores | – | ~540 MB (only during it) |
 
 - Frame clock: 60.0 fps, **0 skipped frames** despite 98% GPU load from the game.

@@ -528,19 +528,35 @@ void App::UpdateTray() {
   ReportState();
 }
 
-// Only what WrenClip is doing. No name of the game, a clip or a window: everyone who sees the profile can read it.
+// The game being clipped, only from the own list. Never the name of another program, a window or a clip: everyone who sees
+// the profile can read it.
+std::string App::GameForDiscord() {
+  constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment
+  if (!recording_ && !replayActive_) return {};
+  const ULONGLONG now = GetTickCount64();
+  for (const std::wstring& path : SeenPrograms()) {
+    if (std::string name = GameNameOfProgram(path); !name.empty()) {
+      discordGameSeen_ = now;
+      return name;
+    }
+  }
+  return now - discordGameSeen_ < kKeep ? discordGame_ : std::string{};
+}
+
 void App::ShowInDiscord() {
   if (quitting_) return;
-  if (discordSince_ == 0 || discordRecording_ != recording_) {
+  if (!config_.general.discordPresence) return discord_.Set(std::nullopt);
+  std::string game = GameForDiscord();
+  if (discordSince_ == 0 || discordRecording_ != recording_ || discordGame_ != game) {
     discordSince_ = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     discordRecording_ = recording_;
+    discordGame_ = std::move(game);
   }
-  if (!config_.general.discordPresence) return discord_.Set(std::nullopt);
   const std::wstring text = recording_         ? Tr(L"Aufnahme läuft")
                             : replayActive_    ? Tr(L"Replay läuft")
                             : WaitingForGame() ? Tr(L"Warte auf Spiel")
                                                : Tr(L"Bereit");
-  discord_.Set(DiscordPresence::Activity{WideToUtf8(text), discordSince_});
+  discord_.Set(DiscordPresence::Activity{WideToUtf8(text), discordGame_, discordSince_});
 }
 
 int App::State() const { return (recording_ ? kStateRecording : 0) | (replayWanted_ ? kStateReplay : 0); }
@@ -1767,6 +1783,16 @@ bool App::ReopenSettings(const COPYDATASTRUCT* data) {
 }
 
 bool App::OpenSettings(const wchar_t* arguments) {
+  // The closed window is only hidden. Waking it directly takes no time, starting its program first would
+  const std::wstring_view wanted = arguments ? arguments : L"";
+  if (wanted.empty() || wanted == L"--page updates") {
+    if (const HANDLE show = OpenEventW(EVENT_MODIFY_STATE, FALSE, wanted.empty() ? L"Local\\WrenClip.Settings.Show" : L"Local\\WrenClip.Settings.Show.Updates")) {
+      AllowSetForegroundWindow(ASFW_ANY);
+      const bool told = SetEvent(show) != FALSE;
+      CloseHandle(show);
+      if (told) return true;
+    }
+  }
   // The main process opens it: Task Manager only combines processes into one group if file name and
   // ancestry match, and this way it stays in the group even after a restart of the recorder.
   AllowSetForegroundWindow(ASFW_ANY);
@@ -1779,7 +1805,7 @@ bool App::OpenSettings(const wchar_t* arguments) {
   std::error_code ec;
   const fs::path gui = paths::AppDir() / L"settings" / L"wrenclip.exe";
   if (fs::exists(gui, ec)) {
-    // The GUI is its own process: it only takes up resources while it is open.
+    // The GUI is its own process: it only takes up resources once it has been opened.
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", gui.c_str(), arguments, nullptr, SW_SHOWNORMAL)) > 32;
   }
   log::Error("The window is missing: {}", WideToUtf8(gui.wstring()));

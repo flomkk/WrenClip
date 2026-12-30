@@ -8,7 +8,7 @@ Targets: < 3% CPU, < 150 MB RAM in idle/Replay mode.
 | Part | Choice | Reason |
 |---|---|---|
 | Core (`recorder\WrenClipEncoder.exe`) | **C++20**, Win32, C++/WinRT | Direct access to D3D11, Windows.Graphics.Capture, WASAPI and the FFmpeg C API without an interop layer, without a garbage collector and without a runtime environment. Base RAM of a Win32 process ≈ 5–10 MB (for comparison: .NET ≈ 30–60 MB). Rust would be about as fast, but the bindings for WinRT and FFmpeg hardware frames bring more friction than benefit. |
-| Settings GUI (`settings\wrenclip.exe`) | **C# / WPF (.NET 9, Fluent theme)**, **separate process** | Modern look with little effort. The GUI only runs while the window is open; then the process is ended → **0 MB / 0% CPU** in the background. The core stays free of GUI frameworks. |
+| Settings GUI (`settings\wrenclip.exe`) | **C# / WPF (.NET 9, Fluent theme)**, **separate process** | Modern look with little effort. The GUI only starts when the window is opened for the first time. Closing hides it: all timers and previews stop and the memory is given back, so the next click on the tray icon shows it at once. It ends together with WrenClip. The core stays free of GUI frameworks. |
 | Encoding/muxing | FFmpeg (libavcodec/libavformat/libswresample) via vcpkg | NVENC, AMF, QSV and libx264 through one uniform API; MP4/MKV muxers. |
 | Build | CMake + vcpkg (manifest mode), Visual Studio 2022 | Already installed. |
 

@@ -304,6 +304,7 @@ public partial class MainWindow
 
     private void QueueFolderRefresh()
     {
+        if (_asleep) return;  // everything is read again when the window comes back
         _folderTimer.Stop();
         _folderTimer.Start();
     }

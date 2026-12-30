@@ -19,7 +19,8 @@ class DiscordPresence {
   static constexpr char kApplicationId[] = "1587827268296904829";
 
   struct Activity {
-    std::string text;   // UTF-8
+    std::string text;   // UTF-8, what WrenClip is doing
+    std::string game;   // UTF-8, empty = none
     int64_t since = 0;  // Unix time, Discord counts up from there
     bool operator==(const Activity&) const = default;
   };

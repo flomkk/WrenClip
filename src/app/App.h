@@ -125,6 +125,7 @@ class App {
   void RefreshTrayMenu();  // update check marks and labels while the menu is open
   void UpdateTray();
   void ShowInDiscord();
+  std::string GameForDiscord();
   void ReportState();     // report to the main process what should run again after a failure
   int State() const;  // kStateRecording, kStateReplay
   void CheckSupervisor();  // if the main process is missing, start one again
@@ -226,7 +227,9 @@ class App {
   Toast toast_;
   Updates updates_;
   DiscordPresence discord_;
-  int64_t discordSince_ = 0;  // start of the program or of the running recording
+  int64_t discordSince_ = 0;  // start of the program, of the running recording or of the game
+  std::string discordGame_;
+  ULONGLONG discordGameSeen_ = 0;
   bool discordRecording_ = false;
   HMENU trayMenu_ = nullptr;  // only while the menu is open
   std::unique_ptr<TrayMenuPainter> menuPainter_;  // draws the tray menu while it is shown

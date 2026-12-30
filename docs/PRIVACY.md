@@ -20,7 +20,7 @@ your PC.
     temperature, it also asks GitHub and the vulnerability database NVD about its driver. You can turn it off.
   - **YouTube upload:** only if you set it up, through your own Google Cloud project.
   - **Your own uploaders:** only if you add one, and only to the address you entered.
-- If Discord is running on your PC, WrenClip tells it that WrenClip is running, and Discord shows that in your profile. You can turn it off.
+- If Discord is running on your PC, WrenClip tells it what WrenClip is doing and which game you are clipping, and Discord shows that in your profile. You can turn it off.
 
 ## Data on your PC
 
@@ -62,7 +62,8 @@ If the Discord program is running on the same PC, WrenClip hands it a short stat
 itself does not contact a server for this. Discord then shows the status to the people who can see your profile.
 
 - **Data handed over:** that WrenClip is running, one of the states ready, Replay, recording or waiting for a game, the time
-  since when, and the process number. Never the name of a game, window, file or clip.
+  since when, and the process number. While Replay or a recording is running, also the name of the game, if it is in
+  WrenClip's own game list. Never the name of another program, a window, a file or a clip.
 - **Data received:** Discord answers with your Discord name. WrenClip neither uses, stores nor logs it.
 - **Turning it off:** under Settings → General → “Show in Discord”.
 

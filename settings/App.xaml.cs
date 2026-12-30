@@ -134,10 +134,11 @@ public partial class App : Application
         return at >= 0 && at + 1 < args.Length && string.Equals(args[at + 1], "updates", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Restores the main window and brings it to the foreground.</summary>
+    /// <summary>Restores the main window, also a hidden one, and brings it to the foreground.</summary>
     private void ShowMainWindow()
     {
         if (MainWindow is not Window window) return;
+        (window as MainWindow)?.WakeUp();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Show();
         window.Activate();

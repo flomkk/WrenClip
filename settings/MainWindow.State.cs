@@ -84,8 +84,15 @@ public partial class MainWindow
 
     private void OnClosingGuard(object? sender, CancelEventArgs e)
     {
+        if (_closeConfirmed || _asleep) return;
         bool settings = _uiState.Count > 0 && IsDirty;
-        if (_closeConfirmed || !settings && !(Editing && EditDirty)) return;
+        if (!settings && !(Editing && EditDirty))
+        {
+            if (!CanHide()) return;
+            e.Cancel = true;
+            Dispatcher.BeginInvoke(HideWindow);
+            return;
+        }
         e.Cancel = true;
         if (_asking || _askingEdit || _saving || AppDialog.IsOpen) return;
         // Only after this event: during it the window must be neither shown nor closed
@@ -94,6 +101,11 @@ public partial class MainWindow
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             if (!LeaveEditor() || settings && !await ResolveChangesAsync()) return;
+            if (CanHide())
+            {
+                HideWindow();
+                return;
+            }
             _closeConfirmed = true;
             Close();
         });

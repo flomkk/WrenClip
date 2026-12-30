@@ -30,6 +30,7 @@ public partial class MainWindow : Window, IDialogHost
     public MainWindow()
     {
         InitializeComponent();
+        _openSize = new Size(Width, Height);
         Closing += OnClosingGuard;  // first of all: the other cleanups only run if the window really closes
         RestoreBoundsFromArguments();
         SetPlaying(false);  // Set the play icon

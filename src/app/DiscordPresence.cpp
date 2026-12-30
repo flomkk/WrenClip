@@ -196,9 +196,16 @@ bool DiscordPresence::Send(uint32_t op, const std::string& body) {
 }
 
 bool DiscordPresence::SendActivity(const Activity& activity) {
+  json shown = {{"timestamps", {{"start", activity.since}}}};
+  if (activity.game.empty()) {
+    shown["details"] = activity.text;
+  } else {  // the game in the first line, below it what WrenClip is doing
+    shown["details"] = activity.game;
+    shown["state"] = activity.text;
+  }
   const json message = {
       {"cmd", "SET_ACTIVITY"},
-      {"args", {{"pid", GetCurrentProcessId()}, {"activity", {{"details", activity.text}, {"timestamps", {{"start", activity.since}}}}}}},
+      {"args", {{"pid", GetCurrentProcessId()}, {"activity", shown}}},
       {"nonce", std::to_string(++nonce_)},
   };
   return Send(kFrame, Dump(message));

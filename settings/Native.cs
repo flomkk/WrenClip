@@ -94,6 +94,13 @@ internal static class CoreWindow
 {
     public static bool IsRunning => FindWindow("WrenClipCoreWindow", null) != IntPtr.Zero;
 
+    /// <summary>wrenclip.exe in the program folder, which keeps the recorder alive; 0 = not running.</summary>
+    public static int MainProcessId()
+    {
+        IntPtr h = FindWindow("WrenClipMainWindow", null);
+        return h != IntPtr.Zero && GetWindowThreadProcessId(h, out int id) != 0 ? id : 0;
+    }
+
     /// <summary>Live status of the core; layout of the 64 bits see App::QueryStatus (src/app/App.cpp).</summary>
     public static CoreStatus Query()
     {
@@ -223,6 +230,7 @@ internal static class CoreWindow
 
     [DllImport("user32.dll", EntryPoint = "FindWindowW", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string? cls, string? title);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out int pid);
 
     [DllImport("user32.dll")]
     private static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);

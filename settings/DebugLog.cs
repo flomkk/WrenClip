@@ -343,7 +343,10 @@ internal static class DebugLog
         main.Activated += (_, _) => Write("WINDOW", "Main window activated");
         main.Deactivated += (_, _) => Write("WINDOW", "Main window deactivated");
         main.DpiChanged += (_, e) => Write("WINDOW", $"DPI changed: {e.OldDpi.DpiScaleX:0.00} -> {e.NewDpi.DpiScaleX:0.00}");
-        main.Closing += (_, _) => Write("WINDOW", "Main window closing");
+        main.Closing += (_, e) =>
+        {
+            if (!e.Cancel) Write("WINDOW", "Main window closing");
+        };
 
         StartCoreTail();
         StartHeartbeat();
@@ -362,11 +365,22 @@ internal static class DebugLog
         Write("START", $"Main window ready: {main.ActualWidth:0}x{main.ActualHeight:0}, DPI factor {VisualTreeHelper.GetDpi(main).DpiScaleX:0.00}");
     }
 
+    private static bool _asleep;
+    private static readonly List<DispatcherTimer> Clocks = [];
+
+    /// <summary>The main window is hidden: the debug window goes with it and nothing is measured or read.</summary>
+    public static void Sleep(bool on)
+    {
+        _asleep = on;
+        foreach (var timer in Clocks) timer.IsEnabled = !on;
+        ApplyWindowSettings();
+    }
+
     /// <summary>Shows/hides the debug window and applies its appearance according to the settings.</summary>
     public static void ApplyWindowSettings()
     {
         DebugSettings s = DebugSettings.Current;
-        if (s.ShowWindow && DebugMode.On && !_shuttingDown)
+        if (s.ShowWindow && DebugMode.On && !_shuttingDown && !_asleep)
         {
             if (_window is { IsVisible: false })
             {
@@ -707,6 +721,7 @@ internal static class DebugLog
                 // process data briefly not readable
             }
         };
+        Clocks.Add(timer);
         timer.Start();
 
         // UI hang watchdog: a background thread posts a task to the UI thread every 500 ms and measures the response time
@@ -1155,6 +1170,7 @@ internal static class DebugLog
                 // file currently locked: again on the next tick
             }
         };
+        Clocks.Add(timer);
         timer.Start();
     }
 }
