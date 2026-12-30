@@ -16,7 +16,7 @@ namespace wrenclip {
 class DiscordPresence {
  public:
   // Public number of the application "WrenClip" at discord.com/developers, not a secret
-  static constexpr char kApplicationId[] = "";
+  static constexpr char kApplicationId[] = "1587827268296904829";
 
   struct Activity {
     std::string text;   // UTF-8
