@@ -286,6 +286,8 @@ bool App::Init() {
               : replayActive_ ? L"Er ist unerwartet ausgefallen. Das Replay läuft wieder und füllt sich neu."
                               : L"Er ist unerwartet ausgefallen und ist jetzt wieder bereit."),
            true);
+  } else if (SetupOpen()) {
+    log::Info("First start: the replay begins with the last step of the setup");
   } else if (config_.general.startReplayOnLaunch) {
     StartReplayOrRetry();
   }
@@ -295,6 +297,14 @@ bool App::Init() {
   // tray icon chooses "Start minimized". A second start of wrenclip.exe opens it too.
   if (!config_.general.startMinimized && !start_.recovered) OpenSettings();
   return true;
+}
+
+bool App::SetupOpen() const {
+  try {
+    return db::Shared().Get(datastore::kSetup).has_value();
+  } catch (const std::exception&) {
+    return false;
+  }
 }
 
 int App::Run() {

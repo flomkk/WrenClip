@@ -24,6 +24,9 @@ namespace wrenclip::datastore {
 
 inline constexpr int kVersion = 3;
 
+// Row in key_values while the setup of the first start is not finished; the UI removes it (MainWindow.Setup.cs)
+inline constexpr char kSetup[] = "setup";
+
 struct Places {
   std::filesystem::path database;   // …\wrenclip.db
   std::filesystem::path roaming;    // config.json and uploaders.json were here

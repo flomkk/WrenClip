@@ -40,10 +40,10 @@ public partial class MainWindow
         }
     }
 
-    private static string Minutes(int seconds) => (seconds / 60.0).ToString("0.##", Lang.Culture);
+    internal static string Minutes(int seconds) => (seconds / 60.0).ToString("0.##", Lang.Culture);
 
     /// <summary>"30 seconds", "1 minute", "10 minutes".</summary>
-    private static string SpanText(int seconds) =>
+    internal static string SpanText(int seconds) =>
         seconds < 60 ? L.F("{0} Sekunden", seconds) : seconds == 60 ? L.T("1 Minute") : L.F("{0} Minuten", Minutes(seconds));
 
     /// <summary>Sentence and time marks above the bar.</summary>
@@ -89,10 +89,7 @@ public partial class MainWindow
             ReplayLengthRow.Hint = L.T("Die Replay-Länge muss zwischen 0,5 und 120 Minuten liegen.");
             return;
         }
-        // Same estimate as the core (ReplayBuffer::Start)
-        double mbps = TagOf(RateControl, "vbr") == "cqp" ? 50 : Bitrate.Value;
-        int audioKbps = AudioKbps * DistinctAudioTracks;
-        double bytes = (mbps * 1000 * 1.5 + audioKbps) * 1000 / 8 * (s + 3) * 1.25 + 32 * 1048576;
+        double bytes = ReplayBytes(s);
         // Index in RAM: about 48 bytes per packet (video frames + AAC packets per track)
         double ramMb = 48.0 * (FpsValue + 46.9 * DistinctAudioTracks) * s / 1e6;
 
@@ -101,6 +98,14 @@ public partial class MainWindow
         if (free is double f && f < bytes + 1e9)
             text += "\n" + L.F("⚠ Auf dem Laufwerk der Replay-Datei sind nur {0:0.0} GB frei, Replay startet dann nicht.", f / 1073741824);
         ReplayLengthRow.Hint = text;
+    }
+
+    /// <summary>Same estimate as the core (ReplayBuffer::Start).</summary>
+    private double ReplayBytes(int seconds)
+    {
+        double mbps = TagOf(RateControl, "vbr") == "cqp" ? 50 : Bitrate.Value;
+        int audioKbps = AudioKbps * DistinctAudioTracks;
+        return (mbps * 1000 * 1.5 + audioKbps) * 1000 / 8 * (seconds + 3) * 1.25 + 32 * 1048576;
     }
 
     private double? ReplayDriveFreeBytes()

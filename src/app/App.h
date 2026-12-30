@@ -152,6 +152,7 @@ class App {
   bool StartReplay(bool notify, bool automatic = false);  // automatic: restart attempt after a fault
   void StopReplay();
   void ScheduleReplayRestart();
+  bool SetupOpen() const;  // first start: the user is still choosing what to record
   bool WaitingForGame() const { return replayWanted_ && !replayActive_ && targetMissing_ && config_.capture.source == "game"; }
   void StartReplayOrRetry();  // without a notification; if it fails, try again later
   void CleanLeftovers();  // leftovers of a crash or power failure  // next attempt with growing delay, gives up at some point

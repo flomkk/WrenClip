@@ -500,6 +500,16 @@ bool Restore(const Places& places, std::vector<std::string>& notes) {
   return false;
 }
 
+// Nothing from an earlier version: at most the config.json in which the installer notes "start with Windows"
+bool IsNewInstallation(const Places& places) {
+  const std::vector<fs::path> old = OldFiles(places);
+  if (std::any_of(old.begin() + 1, old.end(), Exists)) return false;
+  if (!Exists(old.front())) return true;
+  const auto text = ReadOld(old.front());
+  const json j = text ? json::parse(*text, nullptr, false, true) : json();
+  return j.is_object() && j.size() == 1 && j.contains("general") && j["general"].is_object() && j["general"].size() == 1 && j["general"].contains("autostart");
+}
+
 void Upgrade(db::Database& db, const Places& places, std::vector<std::string>& notes) {
   std::vector<fs::path> old;
   {
@@ -509,6 +519,7 @@ void Upgrade(db::Database& db, const Places& places, std::vector<std::string>& n
     if (version < 1) {
       db.Exec(kSchema1);
       db.Set("databaseId", '"' + NewGuid() + '"');
+      if (IsNewInstallation(places)) db.Set(kSetup, "\"open\"");
       old = Import(db, places, notes).Run();
     }
     if (version < 2) db.Exec("ALTER TABLE contents ADD COLUMN edited_at INTEGER");  // last overwritten in the editor, Unix ms

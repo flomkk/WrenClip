@@ -6,9 +6,9 @@ using System.Text.Json.Nodes;
 namespace WrenClip.Settings;
 
 /// <summary>History of a level for the waveform (0 to 1 per tick, newest last).</summary>
-public sealed class Waveform
+public sealed class Waveform(int capacity = 120)
 {
-    private readonly float[] _values = new float[120];
+    private readonly float[] _values = new float[capacity];
     private int _next;
 
     public int Count { get; private set; }

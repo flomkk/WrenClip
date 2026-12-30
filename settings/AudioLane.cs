@@ -28,6 +28,9 @@ public sealed class AudioLane : FrameworkElement
     /// <summary>Draw nothing (muted, off).</summary>
     public bool Blank { get => (bool)GetValue(BlankProperty); set => SetValue(BlankProperty, value); }
 
+    /// <summary>Without its own dark background.</summary>
+    public bool Plain { get; set; }
+
     public AudioLane()
     {
         Loaded += (_, _) => Listen(Wave);
@@ -59,7 +62,7 @@ public sealed class AudioLane : FrameworkElement
         double width = ActualWidth, height = ActualHeight;
         if (width <= 0 || height <= 0) return;
         // Without clipping and with one geometry per color: several lanes, 20 times per second, would otherwise cost a third of a processor core
-        dc.DrawRoundedRectangle((Brush)FindResource("InnerBrush"), null, new Rect(0, 0, width, height), 8, 8);
+        if (!Plain) dc.DrawRoundedRectangle((Brush)FindResource("InnerBrush"), null, new Rect(0, 0, width, height), 8, 8);
         if (!Blank && Wave is { } wave)
         {
             int shown = Math.Min(wave.Count, (int)(width / Step));

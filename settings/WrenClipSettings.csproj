@@ -43,6 +43,8 @@
     <Resource Include="WrenClipIcons.ttf"/>
     <!-- Game pictures of the overlay preview (OverlayScene.cs), player names are removed -->
     <Resource Include="OverlayScenes/*.jpg"/>
+    <!-- Game picture of the setup (SetupView.xaml.cs), names of other players are removed -->
+    <Resource Include="SetupGame.jpg"/>
   </ItemGroup>
 
   <ItemGroup>

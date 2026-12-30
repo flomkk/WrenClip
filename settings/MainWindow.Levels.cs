@@ -115,7 +115,7 @@ public partial class MainWindow
     }
 
     /// <summary>−60 … 0 dB to 0 … 1.</summary>
-    private static double Position(double amplitude) => amplitude > 0 ? Math.Clamp((20 * Math.Log10(amplitude) + 60) / 60, 0, 1) : 0;
+    internal static double Position(double amplitude) => amplitude > 0 ? Math.Clamp((20 * Math.Log10(amplitude) + 60) / 60, 0, 1) : 0;
 
     // _devicesLoadedAt = 0: the first query at startup is still running
     private bool CanReloadDevices => !_reloadingDevices && _devicesLoadedAt != 0 && Environment.TickCount64 - _devicesLoadedAt >= 3000;

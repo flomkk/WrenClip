@@ -35,7 +35,7 @@ public partial class MainWindow
     private void WireMotion()
     {
         Motion.WireExtras();
-        Motion.FadeOnShow(EmptyText, HeroEmpty, UploadsEmpty, SettingsNoHits);
+        Motion.FadeOnShow(EmptyPanel, HeroEmpty, UploadsEmpty, SettingsNoHits);
     }
 
     /// <summary>New tile in the gallery: the first ones fade in staggered, all later ones (search, filter) right away.</summary>

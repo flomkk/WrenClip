@@ -14,6 +14,8 @@ Everything WrenClip can do, in detail. For the overview, building and installing
 
 ## Starting and using
 
+**First start:** On a new installation a short setup opens in three steps: what to record (game, screen or program), which sound (PC and microphone, with live levels), and the first clip with the real keys. The replay only starts with the third step. For practice the setup records the main screen if the chosen source is “Game” or the chosen program is closed; afterwards the real choice applies. Skipping keeps what was already confirmed. An update never shows it. It can be opened again under Settings, General, Setup.
+
 Start `wrenclip.exe` → icon in the notification area (click ^ to show it if needed).
 
 | Default hotkey | Action |

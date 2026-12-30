@@ -1,10 +1,14 @@
 {
   "de": [
+    "Einrichtung beim ersten Start: Quelle, Ton und Tasten wählen und gleich den ersten Clip speichern. Später unter Allgemein wieder zu öffnen",
     "Neue Quelle „Spiel“: WrenClip nimmt nur auf, solange ein Spiel läuft, sonst steht oben „Warte auf Spiel“",
-    "Das Fenster öffnet sich immer auf dem Hauptbildschirm"
+    "Das Fenster öffnet sich immer auf dem Hauptbildschirm",
+    "Leere Ansichten sagen jetzt freundlicher, wie du sie füllst"
   ],
   "en": [
+    "Setup at the first start: choose source, sound and keys and save your first clip right away. Open it again later under General",
     "New source “Game”: WrenClip only records while a game is running, otherwise it says “Waiting for game” at the top",
-    "The window always opens on the main screen"
+    "The window always opens on the main screen",
+    "Empty views now tell you in a friendlier way how to fill them"
   ]
 }

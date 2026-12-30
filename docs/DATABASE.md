@@ -10,7 +10,7 @@ meant to be changed by hand.
 
 | Table | Contents |
 |---|---|
-| `key_values` | one value per row, always JSON. `settings.<section>.<name>` are the settings. Also `player`, `annotation` (image editor), `lastRegion`, `updates`, `uploads` (YouTube queue), `uploadHistory`, `postprocess`, `uploaders` (encrypted with DPAPI), `gameList` (the newest game list from GitHub), `databaseId` |
+| `key_values` | one value per row, always JSON. `settings.<section>.<name>` are the settings. Also `player`, `annotation` (image editor), `lastRegion`, `updates`, `uploads` (YouTube queue), `uploadHistory`, `postprocess`, `uploaders` (encrypted with DPAPI), `gameList` (the newest game list from GitHub), `databaseId`, `setup` (only after a new installation, until the setup of the first start is finished) |
 | `contents` | one entry per clip: fixed key, path, file ID, size, modification time, own name, favorite. `saved` is set if the clip counts toward the storage limit, `edited_at` if it comes from the editor (newly exported or overwritten). `game_id` is the game: missing = never looked, empty = no game. `game_program` is the program it was recognized by, `game_fixed` = 1 if you chose the game yourself |
 | `games` | games that occur in the clips: name, last known program file, icon (PNG as Base64). See [GAMES.md](GAMES.md) |
 | `game_programs` | what you decided for a program (`folder/game.exe`): its game, empty = not a game |

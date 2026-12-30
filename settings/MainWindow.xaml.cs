@@ -58,7 +58,9 @@ public partial class MainWindow : Window, IDialogHost
         WireFestive();
         Closing += (_, e) =>
         {
-            if (!e.Cancel) ReleasePlayer();
+            if (e.Cancel) return;
+            CloseSetup();
+            ReleasePlayer();
         };
         PreviewKeyDown += OnWindowKeyDown;
         // The slider handles clicks beside the thumb itself ("jump to the click position") and marks them as handled;
@@ -99,6 +101,7 @@ public partial class MainWindow : Window, IDialogHost
             openSettings = true;
         }
         ShowView(openSettings);
+        if (t < 0 && SetupIsOpen()) BeginSetup();
         // Restart after a language change: the message only appears here, in the new language
         if (args.Contains("--saved")) Okay(L.T("Einstellungen gespeichert"));
         else if (args.Contains("--reset-all")) Okay(L.T("Alle Tabs auf Standard zurückgesetzt"));
@@ -122,6 +125,7 @@ public partial class MainWindow : Window, IDialogHost
         }
         _devicesLoadedAt = Environment.TickCount64;
         RebaseDevices(FillDeviceLists);
+        if (_setupOpen) Setup.SetDevices(_devices);
         MarkMissingEncoders();
         UpdateReplayHint();
         UpdateEncoderHints();
@@ -897,8 +901,8 @@ public partial class MainWindow : Window, IDialogHost
         if (UploadList.ItemsSource is not List<UploadRow> old || rows == null || !old.SequenceEqual(rows)) UploadList.ItemsSource = rows;
         UploadsEmpty.Visibility = rows is { Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
         UploadsEmptyHint.Text = Credentials.Exists(Credentials.RefreshToken)
-            ? L.T("Mit „Teilen“ → „Auf YouTube hochladen“ landet ein Clip hier.")
-            : L.T("Verbinde WrenClip mit deinem YouTube-Konto, um Clips hochzuladen.");
+            ? L.T("Noch nichts hochgeladen.\nMit „Teilen“ → „Auf YouTube hochladen“ landet ein Clip hier.")
+            : L.T("Noch nichts hochgeladen.\nVerbinde WrenClip mit deinem YouTube-Konto, um Clips hochzuladen.");
     }
 
     private void RefreshUploads()
@@ -1254,7 +1258,7 @@ public partial class MainWindow : Window, IDialogHost
     /// <summary>Switches the view. Without an argument: gallery, or the tab of the selected settings page.</summary>
     private void ShowView(bool settings, RadioButton? active = null)
     {
-        if (IgnoreNav) return;
+        if (IgnoreNav || _setupOpen) return;
         if (!LeaveEditor())
         {
             if (_lastNavTab is { } stay) MarkTab(stay);
@@ -1292,7 +1296,7 @@ public partial class MainWindow : Window, IDialogHost
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (AppDialog.IsOpen || TagPickerOpen) return;  // while a dialog or the tag popup is open, the keys belong to it
+        if (AppDialog.IsOpen || TagPickerOpen || _setupOpen) return;  // while a dialog or the tag popup is open, the keys belong to it
         if (Keyboard.FocusedElement is HotkeyBox) return;  // there every key is part of a combination, including Ctrl+F or Ctrl+K
         if (_saving)  // during the storage check: operate nothing, Alt+F4 keeps working
         {
@@ -1523,7 +1527,12 @@ public partial class MainWindow : Window, IDialogHost
         var list = items.ToList();
         _viewRows = list;
 
-        EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyPanel.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Really still empty, not just nothing found
+        bool none = _allRecordings.Count == 0, noStars = favoritesOnly && query.Length == 0 && _tagFilter.Count == 0 && _gameFilter == null && !_allRecordings.Any(r => r.IsFavorite);
+        EmptyHead.Visibility = none || noStars ? Visibility.Visible : Visibility.Collapsed;
+        EmptyKeys.Visibility = none && HkSave.Value.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (EmptyKeys.IsVisible || none) HotkeyBox.ShowCaps(EmptyKeys, HkSave.Value, "");
         EmptyText.Text = _allRecordings.Count == 0
             ? L.T("Noch keine Aufnahmen in diesem Ordner.\nSpeichere mit dem Hotkey einen Clip oder starte eine Aufnahme.")
             : _tagFilter.Count > 0 && query.Length > 0 ? L.F("Keine Treffer für „{0}“ mit den gewählten Tags.", query)

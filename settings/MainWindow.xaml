@@ -70,7 +70,7 @@
         </StackPanel>
       </Border>
 
-      <Grid Grid.Column="2" Margin="6,0,0,0" Height="34">
+      <Grid x:Name="TitleSearch" Grid.Column="2" Margin="6,0,0,0" Height="34">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="1000*" MaxWidth="250"/>
@@ -475,8 +475,11 @@
               </DockPanel>
               </Grid>
 
-              <TextBlock x:Name="EmptyText" Visibility="Collapsed" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" LineHeight="22"
-                         Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" Margin="24,56"/>
+              <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" Margin="24,56">
+                <TextBlock x:Name="EmptyHead" Text="{local:T 'Ups, hier ist ja noch nichts'}" Style="{StaticResource EmptyHead}"/>
+                <TextBlock x:Name="EmptyText" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" LineHeight="22" Foreground="{StaticResource MutedBrush}"/>
+                <StackPanel x:Name="EmptyKeys" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+              </StackPanel>
 
               <!-- The negative margin evens out the spacing right of the last tile -->
               <ItemsControl x:Name="RecordingList" Margin="0,0,-18,0" Focusable="False" SizeChanged="OnGalleryListSizeChanged">
@@ -1417,8 +1420,8 @@
               <local:BannerHead x:Name="ShotsHead" Glyph="&#xE722;" Title="Screenshots"/>
             </DockPanel>
             <StackPanel x:Name="ShotsEmpty" Margin="0,56,0,0" HorizontalAlignment="Center" Visibility="Collapsed">
-              <TextBlock Text="{local:T 'Noch keine Screenshots'}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="ShotsEmptyHint" Margin="0,8,0,16" MaxWidth="420" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+              <TextBlock Text="{local:T 'Ups, hier ist ja noch nichts'}" Style="{StaticResource EmptyHead}"/>
+              <TextBlock x:Name="ShotsEmptyHint" Margin="0,0,0,16" MaxWidth="460" FontSize="14" LineHeight="22" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
             </StackPanel>
             <ItemsControl x:Name="ShotList" Margin="0,0,-18,0" Focusable="False" SizeChanged="OnShotListSizeChanged">
               <ItemsControl.ItemsPanel>
@@ -1600,8 +1603,8 @@
                               Text="{local:T 'Videos für YouTube und alles, was du mit eigenen Uploadern hochgeladen hast.'}"/>
           <StackPanel x:Name="UploadsEmpty" Margin="0,110,0,0" HorizontalAlignment="Center">
             <TextBlock Text="&#xE898;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{StaticResource StrokeStrongBrush}" HorizontalAlignment="Center" Margin="0,0,0,22"/>
-            <TextBlock Text="{local:T 'Noch nichts hochgeladen'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock x:Name="UploadsEmptyHint" Margin="0,8,0,16" MaxWidth="420" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+            <TextBlock Text="{local:T 'Ups, hier ist ja noch nichts'}" Style="{StaticResource EmptyHead}"/>
+            <TextBlock x:Name="UploadsEmptyHint" Margin="0,0,0,16" MaxWidth="460" FontSize="14" LineHeight="22" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
             <Button Style="{StaticResource Btn}" Content="{local:T 'YouTube-Einstellungen'}" HorizontalAlignment="Center" Click="OnOpenYouTubeSettings"/>
           </StackPanel>
           <ItemsControl x:Name="UploadList" Focusable="False">
@@ -2407,6 +2410,9 @@
                 <local:SettingRow Glyph="&#xE73F;" Title="{local:T 'Minimiert starten'}" local:SettingRow.Keywords="Tray" Hint="{local:T 'Nur das Symbol neben der Uhr'}">
                   <CheckBox x:Name="StartMinimized" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
+                <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung'}" local:SettingRow.Keywords="{local:T 'Erster Start Assistent Einrichten'}" Hint="{local:T 'Quelle, Ton und Tasten noch einmal Schritt für Schritt'}">
+                  <Button Style="{StaticResource Btn}" Content="{local:T 'Öffnen'}" Click="OnOpenSetup"/>
+                </local:SettingRow>
                 <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" local:SettingRow.Keywords="{local:T 'Weihnachten Silvester Neujahr Schnee Feuerwerk Lichterkette'}" Hint="{local:T 'Weihnachten vom 1. bis 26. Dezember, Silvester vom 27. Dezember bis 1. Januar'}">
                   <CheckBox x:Name="FestiveOn" Style="{StaticResource Switch}" IsChecked="True"/>
                 </local:SettingRow>
@@ -2773,6 +2779,10 @@
         </DockPanel>
       </Border>
     </Grid>
+
+    <!-- First start (MainWindow.Setup.cs): lies on the empty main area instead of the gallery -->
+    <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Margin="10,0,10,10" Visibility="Collapsed"/>
+    <Canvas x:Name="FlightLayer" Grid.RowSpan="3" Panel.ZIndex="600" IsHitTestVisible="False"/>
 
     <!-- Layer for dialogs (see AppDialog): lies above everything and covers exactly the window -->
     <Grid x:Name="DialogHost" Grid.RowSpan="3" Panel.ZIndex="1000" Visibility="Collapsed"/>

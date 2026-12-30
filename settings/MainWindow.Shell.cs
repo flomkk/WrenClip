@@ -210,7 +210,7 @@ public partial class MainWindow
         bool panel = LibraryView.IsVisible && HeroRow.Visibility == Visibility.Visible && (SplitShown || LibraryScroll.VerticalOffset < 30);
         StatusReveal.IsOpen = !panel;
         // In a narrow window the search needs the room of the name; the "LC" mark stays
-        WordmarkReveal.IsOpen = panel && !UpdateReveal.IsOpen || ActualWidth >= 1140;
+        WordmarkReveal.IsOpen = panel && !UpdateReveal.IsOpen || ActualWidth >= 1140 || _setupOpen;
     }
 
     private void OnLibraryScrolled(object sender, ScrollChangedEventArgs e)
@@ -220,7 +220,7 @@ public partial class MainWindow
         ScrollFestive();
     }
 
-    private static string Clock(int seconds) => FormatTime(TimeSpan.FromSeconds(seconds));
+    internal static string Clock(int seconds) => FormatTime(TimeSpan.FromSeconds(seconds));
 
     private static string Words(int seconds) =>
         seconds <= 60 || (seconds < 120 && seconds % 60 != 0) ? L.F("{0} Sekunden", seconds) : L.F("{0} Minuten", seconds % 60 == 0 ? seconds / 60 : Clock(seconds));

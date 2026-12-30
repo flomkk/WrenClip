@@ -80,6 +80,7 @@ void CheckImported(const Places& p) {
   db::Database d(p.database);
   const auto n = [&](const char* sql) { return d.Number(sql); };
   Check(n("PRAGMA user_version") == datastore::kVersion, "version");
+  Check(!d.Get(datastore::kSetup), "no setup after an update");
   Check(n("SELECT count(*) FROM contents") == 4, "four clips");
   Check(n("SELECT count(*) FROM contents WHERE title = 'Triple \"Kill\"' AND is_favorite = 1 AND file_name = 'eins ü.mkv' AND file_id IS NOT NULL AND size = 5") == 1, "name and favorite");
   Check(n("SELECT count(*) FROM contents WHERE file_name = 'nachher.mkv' AND is_favorite = 1 AND saved = 133000000000000000") == 1, "renamed clip");
@@ -133,6 +134,14 @@ int RunDatabaseSelfTest() {
     db::Database d(p.database);
     Check(datastore::ReadSettings(d).empty() && Config::Load(d).output.minFreeSpaceMB == Config{}.output.minFreeSpaceMB, "defaults");
     Check(d.Get("databaseId").has_value(), "ID");
+    Check(d.Get(datastore::kSetup).has_value(), "setup is open");
+  });
+
+  run("fresh installation, installer noted the autostart", [](const Places& p) {
+    Put(p.roaming / L"config.json", "{\n  \"general\": { \"autostart\": true }\n}\n");
+    Ready(p);
+    db::Database d(p.database);
+    Check(Config::Load(d).general.autostart && d.Get(datastore::kSetup).has_value(), "autostart taken over, setup is open");
   });
 
   run("migration from 0.5.5", [](const Places& p) {

@@ -174,6 +174,10 @@ While gaming, the load stays as low as with normal HEVC recording.
 | WrenClipEncoder | `recorder\WrenClipEncoder.exe` | always; records, tray icon, hotkeys. Short-lived copies do the work for the editor |
 | WrenClip Sensor | `wrenclip-sensor.exe` | only with CPU temperature turned on, as a service |
 
+## Setup of the first start
+
+The recorder creates the row `setup` when it sets up a new database (`DataStore.cpp`). As long as it exists, the replay does not start by itself (`App::SetupOpen`) and the window opens the setup (`settings/SetupView.xaml`, `settings/MainWindow.Setup.cs`). Before the practice clip the real source is noted in this row, so it survives a crash while the screen is being recorded for practice. The row disappears when the setup ends.
+
 ## Fault tolerance
 
 | What fails | What happens |
