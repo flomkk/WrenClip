@@ -545,7 +545,7 @@ std::optional<Game> App::GameForDiscord() {
   }
   if (discordGame_ && discordGame_->key != kDesktop && now - discordGameSeen_ < kKeep) return discordGame_;
   // A whole screen is captured: without a game that is the desktop. A single window is not mentioned
-  if (config_.capture.source == "monitor") return Game{kDesktop, "Desktop"};
+  if (config_.capture.source == "monitor") return Game{kDesktop, Tr("Bildschirmaufnahme")};
   return std::nullopt;
 }
 
@@ -565,7 +565,8 @@ void App::ShowInDiscord() {
   else activity.text = recording_ ? TrFormat("Nimmt {} auf", game->name) : TrFormat("Clippt {}", game->name);
   activity.second = Tr("mit WrenClip");
   activity.game = game->name;
-  if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
+  if (game->key == kDesktop) activity.picture = "desktop";  // name of the picture stored with the application at Discord
+  else if (const std::string_view picture = DiscordIconOf(game->key); !picture.empty()) activity.picture = std::format("https://cdn.discordapp.com/app-icons/{}.png?size=512", picture);
   activity.button = Tr("WrenClip herunterladen");
   activity.since = discordSince_;
   discord_.Set(std::move(activity));

@@ -63,7 +63,7 @@ itself does not contact a server for this. Discord then shows the status to the 
 
 - **When:** only while Replay or a recording is running and captures a game from WrenClip's own game list or a whole
   screen. While it waits for a game, WrenClip shows nothing there.
-- **Data handed over:** the name of the game or "Desktop" for a screen without one, whether it is being clipped or recorded, the time since when, the process
+- **Data handed over:** the name of the game or "Screen recording" for a screen without one, whether it is being clipped or recorded, the time since when, the process
   number, the address of the game's picture on Discord's own server (Discord loads it, WrenClip does not), and a button
   that leads to the WrenClip page on GitHub. Never the name of another program, a window, a file or a clip.
 - **Data received:** Discord answers with your Discord name. WrenClip neither uses, stores nor logs it.

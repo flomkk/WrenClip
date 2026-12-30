@@ -115,6 +115,7 @@ constexpr Entry kTexts[] = {
     LC_TEXT("Nimmt {} auf", "Recording {}"),
     LC_TEXT("Clippt {}", "Clipping {}"),
     LC_TEXT("mit WrenClip", "with WrenClip"),
+    LC_TEXT("Bildschirmaufnahme", "Screen recording"),
     LC_TEXT("Clippt den Desktop", "Clipping the desktop"),
     LC_TEXT("Nimmt den Desktop auf", "Recording the desktop"),
     LC_TEXT("Das Replay startet von selbst, sobald ein Spiel läuft.", "Replay starts by itself as soon as a game is running."),
