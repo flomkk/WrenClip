@@ -3,6 +3,7 @@
 
 #include <dwmapi.h>
 #include <dxgi1_6.h>
+#include <tlhelp32.h>
 #include <winrt/base.h>
 
 #include <algorithm>
@@ -117,6 +118,18 @@ static std::wstring NtPathOfWindow(HWND hwnd) {
 
 std::wstring ExeNameOfWindow(HWND hwnd) {
   return std::filesystem::path(NtPathOfWindow(hwnd)).filename().wstring();
+}
+
+bool IsProgramRunning(const std::wstring& path) {
+  const std::wstring name = std::filesystem::path(path).filename().wstring();
+  const HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snap == INVALID_HANDLE_VALUE) return true;  // unknown: nothing ends because of it
+  PROCESSENTRY32W entry{};
+  entry.dwSize = sizeof(entry);
+  bool running = false;
+  for (BOOL ok = Process32FirstW(snap, &entry); ok && !running; ok = Process32NextW(snap, &entry)) running = _wcsicmp(entry.szExeFile, name.c_str()) == 0;
+  CloseHandle(snap);
+  return running;
 }
 
 std::wstring ExePathOfWindow(HWND hwnd) {

@@ -534,16 +534,17 @@ void App::UpdateTray() {
 static constexpr char kDesktop[] = "-desktop";  // no key of the list looks like this
 
 std::optional<Game> App::GameForDiscord() {
-  constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment
+  constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment, but it is still running
   if (!recording_ && !replayActive_) return std::nullopt;
   const ULONGLONG now = GetTickCount64();
   for (const std::wstring& path : SeenPrograms()) {
     if (auto game = GameOfProgram(path)) {
       discordGameSeen_ = now;
+      discordProgram_ = path;
       return game;
     }
   }
-  if (discordGame_ && discordGame_->key != kDesktop && now - discordGameSeen_ < kKeep) return discordGame_;
+  if (discordGame_ && discordGame_->key != kDesktop && now - discordGameSeen_ < kKeep && IsProgramRunning(discordProgram_)) return discordGame_;
   // A whole screen is captured: without a game that is the desktop. A single window is not mentioned
   if (config_.capture.source == "monitor") return Game{kDesktop, "Screen recording"};
   return std::nullopt;

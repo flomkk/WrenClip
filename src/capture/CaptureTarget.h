@@ -47,6 +47,8 @@ struct WindowInfo {
 std::wstring ExeNameOfWindow(HWND hwnd);
 // Full path, e.g. "D:\Games\game.exe"; also without a handle to the program
 std::wstring ExePathOfWindow(HWND hwnd);
+// Whether a program with this file name is running, from the list of processes: without a handle to the program
+bool IsProgramRunning(const std::wstring& path);
 // Borderless or exclusive fullscreen: visible, no title bar, covers its monitor
 bool CoversMonitor(HWND hwnd);
 // "game.exe" → "game"

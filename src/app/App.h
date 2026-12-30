@@ -229,6 +229,7 @@ class App {
   DiscordPresence discord_;
   int64_t discordSince_ = 0;  // start of the game or of the running recording
   std::optional<Game> discordGame_;
+  std::wstring discordProgram_;  // its program
   ULONGLONG discordGameSeen_ = 0;
   bool discordRecording_ = false;
   HMENU trayMenu_ = nullptr;  // only while the menu is open
