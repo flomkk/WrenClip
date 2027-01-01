@@ -41,7 +41,7 @@ WrenClip keeps the last minutes of your screen at all times. When something happ
 | **Recording** | Only your game, the whole screen or a single window, up to 120 fps, in H.264, HEVC or AV1 |
 | **Separate audio tracks** | Game, voice chat and microphone each on a track of their own |
 | **Gallery** | All clips with preview, search, favorites, names and your own tags |
-| **Editor** | Cut, speed, color, titles, audio mixer, export for Discord, YouTube, portrait video or GIF |
+| **Editor** | Several clips in one video, crossfades, 16 effects, filters, text, music, spoken comments, export for Discord, YouTube, portrait video or GIF |
 | **Discord** | Your profile shows which game you are clipping, can be turned off |
 | **Screenshots** | Whole screen or a region, with drawing tools and an image editor |
 | **Overlay** | CPU, GPU, memory and temperatures on top of the game |
@@ -55,8 +55,8 @@ Your newest clip is at the top, everything else is sorted by day. Move the mouse
 
 ### Editor
 
-A timeline with several audio tracks, laid out like a professional editing program. The original always stays untouched
-until you decide otherwise.
+Everything you can add is on the left: clips, music, text, pictures, effects, filters and transitions. The picture is in the
+middle, the settings of whatever you selected are on the right. The original always stays untouched until you decide otherwise.
 
 <p><img src="docs/images/editor.jpg" alt="Editor with preview, effects and a timeline with one video and four audio tracks" width="100%"></p>
 

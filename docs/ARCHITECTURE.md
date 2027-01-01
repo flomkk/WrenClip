@@ -38,6 +38,10 @@ src/
                          StorageKeeper  – applies the limit in the running core
                          FrameServer    – --scrub: single frames while dragging on the timeline (stdin/stdout)
                          AudioServer    – --edit-audio: all audio tracks of a clip, mixed by the editor while playing
+                         ClipEditor     – --edit, --edit-still: cuts and encodes an edited video from one or more clips
+                         PictureFx      – effects and transitions of the editor (same formulas as the shader of the window, settings/Shaders/PictureFx.hlsl)
+                         PictureLayers  – second picture track: pictures, videos, shapes
+                         SoundLayers    – music track of the editor: songs, sound effects, spoken comments
                          Transcoder     – HEVC → AV1 (SVT-AV1) while idle, for GPUs without an AV1 encoder
   upload/                OAuth          – Google OAuth 2.0 (loopback redirect + PKCE)
                          CredentialStore– Windows Credential Manager (CredWriteW/CredReadW)
@@ -45,6 +49,11 @@ src/
                          UploadQueue    – persistent queue (survives restarts)
   util/                  Log, Errors, ComPtr helpers
 settings/                WPF project (separate process)
+  EditProject.cs         everything the editor knows about a video; all clips share one time scale (EditSource)
+  EditTimeline.cs        the timeline
+  MainWindow.Decks.cs    players of the editor: one per clip that is visible, comes next or runs underneath
+  MainWindow.LiveFx.cs   effects and transitions while playing
+  MainWindow.Edit*.cs    library, several clips
 tools/discord-icons.mjs  writes src/app/DiscordIcons.h (Discord's own pictures of the games, for the Discord status)
 tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, banner and tray menu)
 ```
