@@ -88,20 +88,33 @@
 
       <StackPanel x:Name="RecordTools" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
         <Grid>
-          <Button x:Name="SaveClipButton" Style="{StaticResource BtnPrimary}" Height="36" Padding="14,0" Click="OnSaveClip">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock x:Name="SaveClipText" Text="{local:T 'Clip speichern'}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-              <Border x:Name="SaveClipChip" Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="SaveClipKey" FontSize="12" FontWeight="Medium" Opacity="0.65"/>
-              </Border>
-            </StackPanel>
+          <Button x:Name="SaveClipButton" Style="{StaticResource BtnPrimary}" Height="36" Padding="14,0" Click="OnSaveClip" ToolTipService.ShowOnDisabled="True">
+            <!-- The hidden texts keep the room for everything that can be written here: the switch further right must never move -->
+            <Grid>
+              <TextBlock Text="{local:T 'Wird gespeichert …'}" FontSize="13" FontWeight="SemiBold" Visibility="Hidden"/>
+              <TextBlock Text="{local:T 'WrenClip starten'}" FontSize="13" FontWeight="SemiBold" Visibility="Hidden"/>
+              <StackPanel Orientation="Horizontal" Visibility="Hidden">
+                <TextBlock Text="{local:T 'Clip speichern'}" FontSize="13" FontWeight="SemiBold"/>
+                <TextBlock x:Name="SaveClipKeyRoom" Text="{Binding Text, ElementName=SaveClipKey}" FontSize="12" FontWeight="Medium" Margin="10,0,0,0"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock x:Name="SaveClipText" Text="{local:T 'Clip speichern'}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Border x:Name="SaveClipChip" Margin="10,0,0,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="SaveClipKey" FontSize="12" FontWeight="Medium" Opacity="0.65"/>
+                </Border>
+              </StackPanel>
+            </Grid>
           </Button>
           <local:FestiveEdge x:Name="SaveEdge" Radius="5" Depth="12" CacheMode="{DynamicResource CardCache}"/>
         </Grid>
         <Button x:Name="RecordButton" AutomationProperties.Name="{Binding Text, ElementName=RecordText}" Style="{StaticResource Btn}" Height="36" Margin="8,0,0,0" Click="OnToggleRecording">
           <StackPanel Orientation="Horizontal">
             <Border x:Name="RecordSign" Width="8" Height="8" CornerRadius="4" Background="{StaticResource RecBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
-            <TextBlock x:Name="RecordText" Text="{local:T 'Aufnahme starten'}" FontSize="13" Typography.NumeralAlignment="Tabular"/>
+            <Grid>
+              <TextBlock Text="{local:T 'Aufnahme starten'}" FontSize="13" Visibility="Hidden"/>
+              <TextBlock x:Name="RecordRoom" FontSize="13" Typography.NumeralAlignment="Tabular" Visibility="Hidden"/>
+              <TextBlock x:Name="RecordText" Text="{local:T 'Aufnahme starten'}" FontSize="13" Typography.NumeralAlignment="Tabular"/>
+            </Grid>
           </StackPanel>
         </Button>
         <!-- How much of the Replay buffer is filled -->
@@ -147,11 +160,7 @@
         </Border>
       </Grid>
 
-      <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top" Height="36">
-        <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" ToolTip="{local:T 'Minimieren'}" Click="OnMinimize"/>
-        <Button x:Name="MaximizeButton" Style="{StaticResource CaptionBtn}" Content="&#xE922;" ToolTip="{local:T 'Maximieren'}" Click="OnMaximize"/>
-        <Button Style="{StaticResource CaptionBtn}" Content="&#xE8BB;" ToolTip="{local:T 'Schließen'}" Tag="{StaticResource DangerBrush}" Click="OnCloseWindow"/>
-      </StackPanel>
+      <Border Grid.Column="3" Width="138"/>
     </Grid>
 
     <!-- ===================== editor: takes the place of the tools in the title bar ===================== -->
@@ -2186,6 +2195,9 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Verlauf anzeigen'}" local:SettingRow.Keywords="{local:T 'Kurve Graph Diagramm'}" Hint="{local:T 'Auslastung der letzten Minute als Kurve'}">
+                  <CheckBox x:Name="OvHistory" Style="{StaticResource Switch}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
+                </local:SettingRow>
                 <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="Position" ToolTip="{local:T 'In welcher Ecke des Bildschirms'}">
                   <ComboBox x:Name="OvPosition" Width="170" SelectionChanged="OnOverlayPreviewChanged">
                     <ComboBoxItem Tag="top-left" Content="{local:T 'Oben links'}"/>
@@ -2222,7 +2234,7 @@
                     <CheckBox x:Name="OvDriveTemp" Style="{StaticResource Check}" Content="SSD" AutomationProperties.Name="{local:T 'SSD-Temperatur'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" ToolTip="{local:T 'Rot ab 75 °C'}" Width="152"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Title="{local:T 'Auslastung'}" local:SettingRow.Keywords="{local:T 'CPU GPU RAM Prozessor Grafikkarte Arbeitsspeicher Auslastung'}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
+                <local:SettingRow Title="{local:T 'Auslastung'}" ToolTip="{local:T 'Wird ab 80 % langsam rot'}" local:SettingRow.Keywords="{local:T 'CPU GPU RAM Prozessor Grafikkarte Arbeitsspeicher Auslastung'}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
                   <StackPanel Orientation="Horizontal">
                     <CheckBox x:Name="OvCpu" Style="{StaticResource Check}" Content="{local:T 'Prozessor'}" AutomationProperties.Name="{local:T 'CPU-Auslastung'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
                     <CheckBox x:Name="OvGpu" Style="{StaticResource Check}" Content="{local:T 'Grafikkarte'}" AutomationProperties.Name="{local:T 'GPU-Auslastung'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
@@ -2752,6 +2764,13 @@
 
     <!-- First start (MainWindow.Setup.cs): lies on the empty main area instead of the gallery -->
     <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Grid.ColumnSpan="2" Visibility="Collapsed"/>
+
+    <!-- Window buttons: above the settings and the export window, so that those do not darken them -->
+    <StackPanel x:Name="CaptionButtons" Grid.ColumnSpan="2" Panel.ZIndex="800" HorizontalAlignment="Right" Visibility="{Binding Visibility, ElementName=TitleBar}" Orientation="Horizontal" VerticalAlignment="Top" Height="36">
+      <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" ToolTip="{local:T 'Minimieren'}" Click="OnMinimize"/>
+      <Button x:Name="MaximizeButton" Style="{StaticResource CaptionBtn}" Content="&#xE922;" ToolTip="{local:T 'Maximieren'}" Click="OnMaximize"/>
+      <Button Style="{StaticResource CaptionBtn}" Content="&#xE8BB;" ToolTip="{local:T 'Schließen'}" Tag="{StaticResource DangerBrush}" Click="OnCloseWindow"/>
+    </StackPanel>
 
     <!-- Layer for dialogs (see AppDialog): lies above everything and covers exactly the window -->
     <Grid x:Name="DialogHost" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="1000" Visibility="Collapsed"/>

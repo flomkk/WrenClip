@@ -93,7 +93,7 @@ int RunCommand(const std::vector<std::wstring>& args) {
     av_log_set_level(AV_LOG_QUIET);
     rc = RunWaveform(args[2], _wtoi(args[3].c_str()));
   } else if (cmd == L"--overlay-still" && args.size() >= 4) {
-    // <style> <out.bmp> [de|en] [size %] [replay|record|idle] [background.bmp] [position]
+    // <style> <out.bmp> [de|en] [size %] [replay|record|idle|warm|hot] [background.bmp] [position] [history]
     OverlayConfig overlay;
     overlay.style = WideToUtf8(args[2]);
     overlay.showDriveTemp = true;
@@ -101,6 +101,7 @@ int RunCommand(const std::vector<std::wstring>& args) {
     if (args.size() >= 5) lang::Set(WideToUtf8(args[4]));
     if (args.size() >= 6) overlay.scale = _wtoi(args[5].c_str());
     if (args.size() >= 9) overlay.position = WideToUtf8(args[8]);
+    overlay.showHistory = args.size() >= 10;
     rc = RunOverlayStill(overlay, args[3], arg(6), arg(7));
   } else if (cmd == L"--check-updates") {
     initLog(L"updates.log", log::Level::Info);

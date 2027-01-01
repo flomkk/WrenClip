@@ -293,6 +293,7 @@ internal static class AppDialog
         // Dimming: covers exactly the window content and catches all mouse clicks below it
         var scrim = new Grid { Background = Res<Brush>("ScrimBrush"), Focusable = false };
         scrim.Children.Add(parts.Card);
+        KeyFocus.SetHome(scrim, scrim);
         KeyboardNavigation.SetTabNavigation(scrim, KeyboardNavigationMode.Cycle);
         KeyboardNavigation.SetControlTabNavigation(scrim, KeyboardNavigationMode.Cycle);
 

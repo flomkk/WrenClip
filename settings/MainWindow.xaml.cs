@@ -292,6 +292,7 @@ public partial class MainWindow : Window, IDialogHost
         OvGpuTemp.IsChecked = ov.Get("showGpuTemp", true);
         OvDriveTemp.IsChecked = ov.Get("showDriveTemp", false);
         OvHotkey.IsChecked = ov.Get("showHotkey", true);
+        OvHistory.IsChecked = ov.Get("showHistory", false);
         OnOverlaySliderChanged(this, null!);
 
         // Debug
@@ -431,6 +432,7 @@ public partial class MainWindow : Window, IDialogHost
         ov["showGpuTemp"] = OvGpuTemp.IsChecked == true;
         ov["showDriveTemp"] = OvDriveTemp.IsChecked == true;
         ov["showHotkey"] = OvHotkey.IsChecked == true;
+        ov["showHistory"] = OvHistory.IsChecked == true;
 
         notif["enabled"] = Notifications.IsChecked == true;
         notif["sound"] = NotificationSound.IsChecked == true;

@@ -52,7 +52,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(NotificationConfig, enabled, sou
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(UpdatesConfig, check, notify, paused, beta, security, pauseOnVulnerability)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(OverlayConfig, enabled, alwaysShow, hideFromCapture, style, position, opacity, scale,
                                                 showCpu, showGpu, showGpuTemp, showCpuTemp, showDriveTemp, showRam, showStatus,
-                                                showDrops, showHotkey)
+                                                showDrops, showHistory, showHotkey)
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(DebugConfig, enabled, showWindow, alwaysOnTop, raiseOnStart, opacity,
                                                 fontSize, autoScroll, logInput, logLayout, logCore,
                                                 logFiles, writeFile, testTab)

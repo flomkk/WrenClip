@@ -12,7 +12,7 @@
 
 namespace wrenclip {
 
-// test image with sample values (--overlay-still). state: replay | record | idle; background: BMP or empty.
+// test image with sample values (--overlay-still). state: replay | record | idle | warm | hot; background: BMP or empty.
 int RunOverlayStill(const OverlayConfig& config, const std::wstring& outFile, const std::wstring& state,
                     const std::wstring& background);
 

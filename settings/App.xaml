@@ -2022,7 +2022,7 @@
       <!-- Icon button: screen readers read out the tooltip -->
       <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
       <Setter Property="Width" Value="46"/>
-      <Setter Property="Foreground" Value="#B5B5B5"/>
+      <Setter Property="Foreground" Value="#E2E2E2"/>
       <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="IsTabStop" Value="False"/>
@@ -2402,7 +2402,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="ComboBox">
             <Grid>
-              <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <!-- Stretch: the Fluent theme would shrink this empty button to nothing, and no click would reach it -->
+              <ToggleButton Focusable="False" ClickMode="Press" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="Bd" CornerRadius="5" Background="Transparent"/>

@@ -302,6 +302,7 @@ internal sealed class UploaderDialog
             Close();
         }
         cancel.Click += (_, _) => Cancel();
+        KeyFocus.SetHome(scrim, scrim);
         scrim.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || e.OriginalSource is ComboBoxItem || method.IsDropDownOpen || body.IsDropDownOpen) return;

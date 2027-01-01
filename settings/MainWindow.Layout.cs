@@ -273,10 +273,11 @@ public partial class MainWindow
         ListHeadBack.Amount = stuck ? over / 24 : 0;
         ListHeadCorner.Opacity = ListHeadBack.Amount;
         ListHeadCorner.Height = ListHead.ActualHeight * _zoom;
-        // The scroll bar then starts below the header
+        // The scroll bar always starts below the header. It must not depend on the position: if the bar moved while its thumb is
+        // being dragged, the thumb would jump away below the mouse and the list back to the top
         if (LibraryScroll.Template?.FindName("PART_VerticalScrollBar", LibraryScroll) is FrameworkElement bar)
         {
-            double inset = Math.Round(ListHeadCorner.Height * ListHeadBack.Amount);
+            double inset = ListHead.IsVisible ? Math.Round(ListHeadCorner.Height) : 0;
             if (Math.Abs(bar.Margin.Top - inset) > 0.5) bar.Margin = new Thickness(0, inset, 0, 0);
         }
     }

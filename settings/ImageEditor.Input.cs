@@ -650,6 +650,7 @@ internal sealed partial class AnnotationSurface
             PlaceEditor(item);
             Notify();
         };
+        KeyFocus.SetHome(_editor, _editor);  // typing goes on while color or font are chosen
         _editor.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape && !(e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)) return;

@@ -214,6 +214,7 @@ internal partial class ImageEditorWindow : Window, IDialogHost
         _viewer.PreviewMouseMove += OnPan;
         _viewer.PreviewMouseUp += OnPanEnd;
         PreviewKeyDown += OnKey;
+        KeyFocus.SetHome(this, _surface);
         PreviewMouseDown += (_, _) => _tabbed = false;
         PreviewKeyUp += (_, e) =>
         {

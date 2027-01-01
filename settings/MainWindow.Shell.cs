@@ -130,11 +130,14 @@ public partial class MainWindow
         BufferMeter.ToolTip = RulerStart.Text = !s.Running ? L.T("WrenClip zuerst starten") : s.Waiting ? L.T("Replay startet mit dem Spiel.") : !s.Replay ? L.T("Replay ist aus, es wird nichts gesichert.")
             : s.Buffered >= s.Total ? L.F("Die letzten {0} sind gesichert.", Words(s.Total)) : L.F("Gesichert sind {0} von {1}.", buffered, total);
 
-        SaveClipText.Text = s.Saving ? L.T("Wird gespeichert …") : !s.Running ? L.T("WrenClip starten") : s.Replay || s.Waiting ? L.T("Clip speichern") : L.T("Replay einschalten");
-        SaveClipKey.Text = !s.Running || s.Waiting ? "" : HotkeyBox.Display(s.Replay ? HkSave.Value : HkReplay.Value);
-        SaveClipButton.IsEnabled = !s.Saving && !s.Hung && !s.Waiting && !_startingCore;
-        RecordText.Text = s.Recording ? L.F("Aufnahme stoppen, {0}", Clock(s.RecordingSeconds)) : L.T("Aufnahme starten");
+        SaveClipText.Text = s.Saving ? L.T("Wird gespeichert …") : !s.Running ? L.T("WrenClip starten") : L.T("Clip speichern");
+        SaveClipKey.Text = HotkeyBox.Display(HkSave.Value);
+        SaveClipButton.IsEnabled = !s.Hung && !_startingCore && (!s.Running || (s.Replay && !s.Saving));
+        SaveClipButton.ToolTip = s.Running && !s.Replay ? BufferMeter.ToolTip : null;  // why it cannot be clicked
+        RecordRoom.Text = L.F("Stoppen, {0}", "9:59:59");
+        RecordText.Text = s.Recording ? L.F("Stoppen, {0}", Clock(s.RecordingSeconds)) : L.T("Aufnahme starten");
         RecordButton.Style = (Style)FindResource(s.Recording ? "BtnDanger" : "Btn");
+        RecordButton.Padding = new Thickness(s.Recording ? 15 : 14, 0, s.Recording ? 15 : 14, 0);  // the red one has no border, the width stays the same
         RecordSign.CornerRadius = new CornerRadius(s.Recording ? 2 : 5);
         RecordSign.Background = s.Recording ? Brushes.White : (Brush)FindResource("RecBrush");
         RecordButton.IsEnabled = s.Running;
@@ -253,10 +256,8 @@ public partial class MainWindow
     private void OnSaveClip(object sender, RoutedEventArgs e)
     {
         if (!_status.Running) _ = StartWrenClipAsync();
-        else SaveClipOrStartReplay();
+        else if (_status.Replay) SendAction(CoreAction.SaveReplay);
     }
-
-    private void SaveClipOrStartReplay() => SendAction(_status.Replay ? CoreAction.SaveReplay : CoreAction.ToggleReplay);
 
     private void OnToggleRecording(object sender, RoutedEventArgs e) => SendAction(CoreAction.ToggleRecording);
 
@@ -405,7 +406,7 @@ public partial class MainWindow
     {
         if (DialogHost == null) return;
         OvPreview.Show(new OverlayView(OverlayStyle, OvCpu.IsChecked == true, OvCpuTemp.IsChecked == true, OvGpu.IsChecked == true, OvGpuTemp.IsChecked == true,
-            OvDriveTemp.IsChecked == true, OvRam.IsChecked == true, OvStatus.IsChecked == true,
+            OvDriveTemp.IsChecked == true, OvRam.IsChecked == true, OvHistory.IsChecked == true, OvStatus.IsChecked == true,
             OvHotkey.IsChecked == true && HkSave.Value.Length > 0 ? HotkeyBox.Display(HkSave.Value) : "",
             !TagOf(OvPosition, "top-right").EndsWith("left")));
         HotkeyBox.ShowCaps(OvHotkeyCaps, HkOverlay.Value, L.T("nicht belegt"));

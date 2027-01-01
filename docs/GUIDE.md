@@ -198,7 +198,9 @@ no libavfilter, so WrenClip computes the effects on the pictures and audio itsel
 
 Shows CPU, GPU and RAM usage, temperatures of the graphics card, SSD and (optionally) processor, the recording/Replay status and the
 hotkey for saving a clip, either as a **card** (default, with usage bars), as a **bar** (one line)
-or as **text only** (without a box). Dropped frames only appear if some are actually missing.
+or as **text only** (without a box). `showHistory` (“Show history”) draws the load of the last minute as a curve, in the card instead of
+the bars. If load (from 80 %) or temperature (processor from 82 °C, graphics card from 77 °C, SSD from 67 °C) gets too high, the name, the
+bar or curve and the number softly turn red; fully red is reached at 95 % or 90, 85 and 75 °C. Dropped frames only appear if some are actually missing.
 The overlay appears while a **full-screen game** is visible
 (even if another program currently has focus, e.g. Discord on the second monitor), with `alwaysShow` (“Always show”) also without a game on the primary screen. A window without a title bar that completely covers the monitor counts as a game (borderless full screen; only
 limited with exclusive full screen). The default position is top right. It is click-through. It is
@@ -213,6 +215,7 @@ visible in the video unless `hideFromCapture` is on (Windows 10 2004 or later; s
 | `position` | `top-left` / `top-center` / `top-right` / `bottom-left` / `bottom-center` / `bottom-right` | place on the game monitor (default `top-right`) |
 | `opacity` | 20–100 | opacity in % |
 | `scale` | 70–200 | size in % |
+| `showHistory` | true/false | load of the last minute as a curve (default: off) |
 | `showGpuTemp` `showDriveTemp` | true/false | temperatures of the graphics card and Windows drive |
 | `showCpuTemp` | true/false | processor temperature (default: off, needs the sensor service, see below) |
 | `showCpu` `showGpu` `showRam` `showStatus` `showDrops` `showHotkey` | true/false | individual sections |

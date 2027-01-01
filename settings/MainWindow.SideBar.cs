@@ -245,12 +245,13 @@ public partial class MainWindow
     {
         if (DialogHost == null || TitleBar.ActualWidth <= 0 || _setupOpen) return;
         double room = TitleBar.ActualWidth - SideWidth - 3 * 46 - 12;
-        bool key = SaveClipKey.Text.Length > 0 && !_status.Saving;
+        bool key = SaveClipKey.Text.Length > 0;
         var free = new Size(double.PositiveInfinity, double.PositiveInfinity);
         for (int step = 0; step <= 2; step++)
         {
             BufferMeter.Visibility = step >= 1 ? Visibility.Collapsed : Visibility.Visible;
-            SaveClipChip.Visibility = key && step < 2 ? Visibility.Visible : Visibility.Collapsed;
+            SaveClipKeyRoom.Visibility = key && step < 2 ? Visibility.Visible : Visibility.Collapsed;
+            SaveClipChip.Visibility = _status.Running && !_status.Saving ? SaveClipKeyRoom.Visibility : Visibility.Collapsed;
             RecordTools.Measure(free);
             if (RecordTools.DesiredSize.Width <= room) break;
         }

@@ -588,7 +588,7 @@
   "Nimmt mit {0} auf": "Records with {0}",
   "WrenClip zuerst starten": "start WrenClip first",
   "vor {0}": "{0} ago",
-  "Aufnahme stoppen, {0}": "Stop, {0}",
+  "Stoppen, {0}": "Stop, {0}",
   "Position": "Position",
   "Jetzt": "Now",
   "Name A bis Z": "Name A to Z",
@@ -1809,5 +1809,9 @@
   "Stattdessen diesen Clip bearbeiten": "Edit this clip instead",
   "Datei vom PC hinzufügen": "Add file from PC",
   "Clips überlappen": "Overlap clips",
-  "Beide Clips laufen während des Übergangs weiter, Bild und Ton. Das Video wird um diese Zeit kürzer. Oder zieh den Clip in der Zeitleiste ein Stück über den davor.": "Both clips keep running during the transition, picture and sound. The video gets shorter by that time. Or drag the clip in the timeline a little over the one before it."
+  "Beide Clips laufen während des Übergangs weiter, Bild und Ton. Das Video wird um diese Zeit kürzer. Oder zieh den Clip in der Zeitleiste ein Stück über den davor.": "Both clips keep running during the transition, picture and sound. The video gets shorter by that time. Or drag the clip in the timeline a little over the one before it.",
+  "Verlauf anzeigen": "Show history",
+  "Kurve Graph Diagramm": "Curve Graph Chart",
+  "Auslastung der letzten Minute als Kurve": "Load of the last minute as a curve",
+  "Wird ab 80 % langsam rot": "Slowly turns red from 80%"
 }

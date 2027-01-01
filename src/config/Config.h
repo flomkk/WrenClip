@@ -168,6 +168,7 @@ struct OverlayConfig {
   bool showRam = true;
   bool showStatus = true;             // recording/Replay status
   bool showDrops = true;              // dropped frames of the capture pipeline (only visible when some are missing)
+  bool showHistory = false;           // load of the last minute as a curve, in the card instead of the bars
   bool showHotkey = true;             // hotkey for saving a clip (only with the Replay buffer active)
 };
 
