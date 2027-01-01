@@ -1046,7 +1046,7 @@ public partial class MainWindow
     /// <summary>Right-click on a marker: rename, color, delete.</summary>
     private void OnMarkContext(EditMark mark)
     {
-        var menu = new ContextMenu();
+        var menu = new ContextMenu { PlacementTarget = Timeline };
         var rename = new MenuItem { Header = L.T("Umbenennen …") };
         rename.Click += (_, _) =>
         {

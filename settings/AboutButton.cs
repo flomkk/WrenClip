@@ -99,7 +99,8 @@ public sealed class AboutButton : ToggleButton
         var card = new Border
         {
             Width = 430, Padding = new Thickness(8, 16, 8, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
-            Background = Brush("MenuBrush"), BorderBrush = Brush("MenuStrokeBrush"), Child = list,
+            Background = Brush("MenuBrush"), BorderBrush = Brush("MenuStrokeBrush"),
+            Child = new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false },
         };
         TextElementDefaults(card);
         card.PreviewKeyDown += (_, e) =>

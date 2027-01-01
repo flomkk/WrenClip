@@ -1407,7 +1407,7 @@
                         <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                       </StackPanel>
                     </Button>
-                    <Popup x:Name="ToolMenu" PlacementTarget="{Binding ElementName=ToolButton}" Placement="Bottom" HorizontalOffset="-12" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                    <Popup x:Name="ToolMenu" PlacementTarget="{Binding ElementName=ToolButton}" local:DropDown.Place="Below" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
                       <local:SoftShadow Room="True" local:Motion.PopIn="True">
                         <Border CornerRadius="6" Padding="5" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" TextElement.Foreground="{StaticResource TextBrush}">
                           <StackPanel x:Name="ToolRows">

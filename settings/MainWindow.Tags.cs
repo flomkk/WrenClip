@@ -111,7 +111,12 @@ public partial class MainWindow
             ShowTagsOnRows(row);
         };
         picker.CloseRequested += () => popup.IsOpen = false;
-        popup.Opened += (_, _) => picker.FocusInput();
+        popup.Opened += (_, _) =>
+        {
+            picker.FocusInput();
+            DropDown.CutShadow(popup, picker);
+        };
+        picker.SizeChanged += (_, _) => DropDown.CutShadow(popup, picker);
         popup.Closed += (_, _) =>
         {
             _cardPressed = false;  // the mouse release after closing is not a click on the tile below

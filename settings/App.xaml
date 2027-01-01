@@ -1601,15 +1601,16 @@
       <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="HasDropShadow" Value="False"/>
-      <Setter Property="HorizontalOffset" Value="{x:Static local:DropDown.MouseX}"/>
-      <Setter Property="VerticalOffset" Value="{x:Static local:DropDown.MouseY}"/>
+      <Setter Property="local:DropDown.AtMouse" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
             <local:SoftShadow Room="True" local:Motion.PopIn="True">
               <Border CornerRadius="6" Padding="6" Background="{StaticResource MenuBrush}"
                       BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
-                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </ScrollViewer>
               </Border>
             </local:SoftShadow>
           </ControlTemplate>
@@ -1793,8 +1794,7 @@
       <Setter Property="FontWeight" Value="Normal"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="HasDropShadow" Value="False"/>
-      <Setter Property="HorizontalOffset" Value="{x:Static local:DropDown.TipX}"/>
-      <Setter Property="VerticalOffset" Value="{x:Static local:DropDown.TipY}"/>
+      <Setter Property="local:DropDown.AtMouse" Value="True"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
@@ -2515,7 +2515,9 @@
                 <local:SoftShadow Room="True" local:Motion.PopIn="True">
                   <Border MinWidth="84" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5"
                           Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
-                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
                   </Border>
                 </local:SoftShadow>
               </Popup>

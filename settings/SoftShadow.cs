@@ -1,7 +1,6 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -51,6 +50,7 @@ public sealed class SoftShadow : Decorator
     {
         RenderOptions.SetEdgeMode(_sheet, EdgeMode.Aliased);  // the parts touch without a seam, at any position
         AddVisualChild(_sheet);
+        IsVisibleChanged += (_, e) => { if (Room && e.NewValue is false) InvalidateMeasure(); };  // the window may have another size next time
     }
 
     /// <summary>Puts the surface in front of its shadow.</summary>
@@ -80,7 +80,8 @@ public sealed class SoftShadow : Decorator
         var rim = Rim;
         double w = rim.Left + rim.Right, h = rim.Top + rim.Bottom;
         if (Child == null) return new Size(w, h);
-        Child.Measure(new Size(Math.Max(0, available.Width - w), Math.Max(0, available.Height - h)));
+        var most = Room ? DropDown.Room(this) : new Size(double.PositiveInfinity, double.PositiveInfinity);
+        Child.Measure(new Size(Math.Min(most.Width, Math.Max(0, available.Width - w)), Math.Min(most.Height, Math.Max(0, available.Height - h))));
         return new Size(Child.DesiredSize.Width + w, Child.DesiredSize.Height + h);
     }
 
@@ -231,59 +232,4 @@ public sealed class SoftShadow : Decorator
         protected override HitTestResult? HitTestCore(PointHitTestParameters hitTestParameters) => null;
         protected override GeometryHitTestResult? HitTestCore(GeometryHitTestParameters hitTestParameters) => null;
     }
-}
-
-/// <summary>
-/// Opens lists and menus flush with their button: same edge, always the same gap, above it if there is no room below.
-/// The room for the shadow does not count, so it never shifts the surface.
-/// </summary>
-public static class DropDown
-{
-    public const double Gap = 6;
-
-    /// <summary>Opened at the mouse, the corner of the menu sits at the pointer and not the corner of its shadow.</summary>
-    public static double MouseX { get; } = 2 - SoftShadow.RoomOf(Elevation.Menu).Left;
-    public static double MouseY { get; } = 2 - SoftShadow.RoomOf(Elevation.Menu).Top;
-    public static double TipX { get; } = 8 - SoftShadow.RoomOf(Elevation.Tip).Left;
-    public static double TipY { get; } = 4 - SoftShadow.RoomOf(Elevation.Tip).Top;
-
-    /// <summary>On the Popup in a template: "Below" or "Above", with "Right" (right edges aligned) or "Center" behind it.</summary>
-    public static readonly DependencyProperty PlaceProperty = DependencyProperty.RegisterAttached("Place", typeof(string), typeof(DropDown), new PropertyMetadata(null, (d, e) =>
-    {
-        if (d is not Popup popup || e.NewValue is not string place) return;
-        popup.Placement = PlacementMode.Custom;
-        popup.CustomPopupPlacementCallback = Callback(place, popup, () => popup.PlacementTarget ?? VisualTreeHelper.GetParent(popup) as UIElement);
-        MenuSwitch.Add(popup);
-    }));
-
-    public static string? GetPlace(DependencyObject d) => (string?)d.GetValue(PlaceProperty);
-    public static void SetPlace(DependencyObject d, string? value) => d.SetValue(PlaceProperty, value);
-
-    /// <summary>For a menu that belongs to a button. Opened at the mouse it needs nothing of this.</summary>
-    public static void Attach(ContextMenu menu, UIElement target, string place = "Below")
-    {
-        menu.PlacementTarget = target;
-        menu.HorizontalOffset = menu.VerticalOffset = 0;  // the style moves menus at the mouse
-        menu.Placement = PlacementMode.Custom;
-        menu.CustomPopupPlacementCallback = Callback(place, menu, () => target);
-    }
-
-    /// <summary>Back to a menu that opens at the mouse.</summary>
-    public static void Detach(ContextMenu menu)
-    {
-        foreach (var p in new[] { ContextMenu.PlacementTargetProperty, ContextMenu.PlacementProperty, ContextMenu.HorizontalOffsetProperty, ContextMenu.VerticalOffsetProperty, ContextMenu.CustomPopupPlacementCallbackProperty })
-            menu.ClearValue(p);
-    }
-
-    private static CustomPopupPlacementCallback Callback(string place, DependencyObject owner, Func<UIElement?> target) => (popup, anchor, _) =>
-    {
-        // sizes arrive in pixels, the target may in addition be zoomed
-        double scale = target() is { } t ? VisualTreeHelper.GetDpi(t).PixelsPerDip : 1;
-        var rim = SoftShadow.RoomOf(Elevation.Menu);
-        double x = place.EndsWith("Right", StringComparison.Ordinal) ? anchor.Width - popup.Width + rim.Right * scale
-            : place.EndsWith("Center", StringComparison.Ordinal) ? (anchor.Width - popup.Width) / 2 : -rim.Left * scale;
-        var below = new CustomPopupPlacement(new Point(x, anchor.Height + (Gap - rim.Top) * scale), PopupPrimaryAxis.Horizontal);
-        var above = new CustomPopupPlacement(new Point(x, -popup.Height + (rim.Bottom - Gap) * scale), PopupPrimaryAxis.Horizontal);
-        return place.StartsWith("Above", StringComparison.Ordinal) ? [above, below] : [below, above];
-    };
 }
