@@ -26,7 +26,7 @@ public sealed class EditTimeline : FrameworkElement
     private static T Freeze<T>(T brush) where T : Freezable { brush.Freeze(); return brush; }
 
     private readonly DrawingVisual _content = new(), _head = new();
-    private readonly List<ImageSource> _frames = [];
+    private readonly List<BitmapSource> _frames = [];
     private EditProject? _project;
     private EditTool _tool;
     private double _seq, _zoom = 1, _offset;  // _seq: playback position in sequence time
@@ -378,25 +378,90 @@ public sealed class EditTimeline : FrameworkElement
     public void SetFilmstrip(BitmapSource? strip, int count)
     {
         _frames.Clear();
-        if (strip != null)
-            for (int i = 0, width = strip.PixelWidth / count; i < count; i++)
-            {
-                var frame = new CroppedBitmap(strip, new Int32Rect(i * width, 0, width, strip.PixelHeight));
-                frame.Freeze();
-                _frames.Add(frame);
-            }
+        Slice(strip, count, _frames);
         Redraw();
     }
 
+    private static void Slice(BitmapSource? strip, int count, List<BitmapSource> frames)
+    {
+        if (strip == null) return;
+        for (int i = 0, width = strip.PixelWidth / count; i < count; i++)
+        {
+            var frame = new CroppedBitmap(strip, new Int32Rect(i * width, 0, width, strip.PixelHeight));
+            frame.Freeze();
+            frames.Add(frame);
+        }
+    }
+
+    // ---- further clips in the same video
+
+    private sealed class Media
+    {
+        public readonly List<BitmapSource> Frames = [];
+        public IReadOnlyList<WaveTrack> Waves = [];
+        public string Name = "";
+    }
+
+    private readonly Dictionary<string, Media> _media = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Name, pictures and sound of a further clip; what is null stays as it is.</summary>
+    public void SetMedia(string path, string? name, IReadOnlyList<WaveTrack>? waves, BitmapSource? strip = null, int count = 1)
+    {
+        if (!_media.TryGetValue(path, out var media)) _media[path] = media = new Media();
+        if (name != null) media.Name = name;
+        if (waves != null) media.Waves = waves;
+        if (strip != null)
+        {
+            media.Frames.Clear();
+            Slice(strip, count, media.Frames);
+        }
+        Redraw();
+    }
+
+    public IReadOnlyList<WaveTrack> WavesOf(string path) => _media.TryGetValue(path, out var media) ? media.Waves : [];
+
+    public void ForgetMedia() => _media.Clear();
+    public bool HasMedia(string path) => _media.ContainsKey(path);
+
+    /// <summary>Name of the clip that was opened; shown as soon as there is more than one.</summary>
+    public string ClipName { get; set; } = "";
+
+    private string NameOf(EditSegment s) => _project?.SourceAt(s.Start) is { } other ? _media.GetValueOrDefault(other.Path)?.Name ?? "" : ClipName;
+
+    private (List<BitmapSource> Frames, IReadOnlyList<WaveTrack> Waves, double Offset, double Length) MediaAt(double time)
+    {
+        if (_project!.SourceAt(time) is not { } other) return (_frames, Waves, 0, Math.Max(0.01, _project.Duration));
+        return _media.TryGetValue(other.Path, out var media) ? (media.Frames, media.Waves, other.Offset, other.Length) : ([], [], other.Offset, other.Length);
+    }
+
+    private BitmapSource? FrameAt(double time)
+    {
+        var (frames, _, offset, length) = MediaAt(time);
+        return frames.Count == 0 ? null : frames[Math.Clamp((int)((time - offset) / length * frames.Count), 0, frames.Count - 1)];
+    }
+
+    /// <summary>Loudest value (0 to 100) of a track between two source times.</summary>
+    public int LevelAt(int track, double from, double to)
+    {
+        if (_project == null) return 0;
+        var (_, waves, offset, length) = MediaAt(from);
+        if (track >= waves.Count || waves[track].Peaks is not { Length: > 0 } peaks) return 0;
+        if (to < from) (from, to) = (to, from);
+        int first = Math.Clamp((int)((from - offset) / length * peaks.Length), 0, peaks.Length - 1), last = Math.Clamp((int)((to - offset) / length * peaks.Length), first, peaks.Length - 1);
+        int peak = 0;
+        for (int i = first; i <= last; i++) peak = Math.Max(peak, peaks[i]);
+        return peak;
+    }
+
     /// <summary>Picture under the playhead and the one before the selected segment, for the tiles of the library.</summary>
-    public ImageSource? PictureNow() => _project == null || _frames.Count == 0 ? null : _frames[Math.Clamp((int)(Position / Math.Max(0.01, _project.Duration) * _frames.Count), 0, _frames.Count - 1)];
+    public ImageSource? PictureNow() => _project == null ? null : FrameAt(Position);
 
     public ImageSource? PictureBefore()
     {
         if (_project == null || _frames.Count == 0) return null;
         double start = Selected is { } s ? _project.StartOf(s) : 0;
         double at = start > 0.05 ? _project.ToSource(start - 0.05) : (Position + _project.Duration * 0.35) % Math.Max(0.01, _project.Duration);
-        return _frames[Math.Clamp((int)(at / Math.Max(0.01, _project.Duration) * _frames.Count), 0, _frames.Count - 1)];
+        return FrameAt(at);
     }
 
     public void Select(EditSegment? segment)
@@ -417,7 +482,7 @@ public sealed class EditTimeline : FrameworkElement
     {
         if (_project == null || Selected is not { } s) return;
         _zoom = Math.Clamp(ViewLength / Math.Max(0.1, s.OutputLength * 1.1), 1, MaxZoom);
-        Offset = _project.StartOf(s) - s.OutputLength * 0.05;
+        Offset = _project.StartOf(s) - s.SeqLength * 0.05;
     }
 
     private void ZoomAround(double sequence, double zoom)
@@ -472,7 +537,7 @@ public sealed class EditTimeline : FrameworkElement
         double at = 0;
         foreach (var s in _project!.Sequence)
         {
-            double length = s.OutputLength;
+            double length = s.SeqLength;
             yield return (s, at, at + length);
             at += length;
         }
@@ -502,11 +567,13 @@ public sealed class EditTimeline : FrameworkElement
                 foreach (var (segment, start, end) in Placed())
                 {
                     if (!segment.Deleted) number++;
-                    double left = X(start), right = X(end);
+                    double left = X(start), right = X(segment.Deleted ? end : start + segment.OutputLength);
                     if (right < LabelWidth - 10 || left > ActualWidth) continue;
                     if (segment.Deleted) DrawGap(dc, segment, left, right);
                     else DrawSegment(dc, segment, number, start, left, right);
                 }
+                foreach (var (segment, _, end) in Placed())
+                    if (segment.Under > 0 && X(end + segment.Under) > LabelWidth && X(end) < ActualWidth) DrawOverlap(dc, X(end), X(end + segment.Under), segment.Under);
                 foreach (var (segment, left, right) in _handles) DrawFadeHandles(dc, segment, left, right);  // above the neighbours
                 dc.Pop();
                 dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, ActualWidth - LabelWidth + 1, ActualHeight)));
@@ -635,30 +702,34 @@ public sealed class EditTimeline : FrameworkElement
         var box = new Rect(left, top, Math.Max(2, right - left - 1), height);
         dc.PushClip(new RectangleGeometry(box, 3, 3));
         dc.DrawRectangle(ClipBrush, null, box);
-        double pictureHeight = height - ClipHead, frameWidth = _frames.Count > 0 ? pictureHeight * _frames[0].Width / _frames[0].Height : 0;
+        double pictureHeight = height - ClipHead, frameWidth = FrameAt(s.Start) is { } sample ? pictureHeight * sample.Width / sample.Height : 0;
         if (frameWidth > 4)
         {
             for (double x = left + Math.Max(0, Math.Floor((LabelWidth - left) / frameWidth)) * frameWidth; x < Math.Min(right, ActualWidth); x += frameWidth)
             {
                 double time = s.ToSource(SequenceAt(x + frameWidth / 2) - start);
-                int frame = Math.Clamp((int)(time / _project!.Duration * _frames.Count), 0, _frames.Count - 1);
-                dc.DrawImage(_frames[frame], new Rect(x, pictures, frameWidth, pictureHeight));
+                if (FrameAt(time) is { } frame) dc.DrawImage(frame, new Rect(x, pictures, frameWidth, pictureHeight));
             }
         }
         // name bar: number, length, speed and "fx" if effects are set
-        string name = $"{number}, {Short(s.OutputLength)}" + (s.HasCurve ? ", " + L.T("Kurve") : Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
+        string name = (_project!.Sources.Count > 0 && NameOf(s) is { Length: > 0 } clip ? clip : $"{number}") + ", " + Short(s.OutputLength) + (s.HasCurve ? ", " + L.T("Kurve") : Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
         var label = Text(name, 11.5, BarTextBrush);
-        double textLeft = Math.Max(left, LabelWidth) + 7;
-        if (textLeft + label.Width + 4 < right) dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
+        double free = right - s.Under * Scale;  // the name stands beside the overlaps, they have their own
+        double textLeft = Math.Max(left + (_project.Previous(s)?.Under ?? 0) * Scale, LabelWidth) + 7;
+        if ((_project.Sources.Count > 0 || s.Under > 0) && free - textLeft > 46)
+        {
+            (label.MaxTextWidth, label.MaxLineCount, label.Trimming) = (free - textLeft - 6, 1, TextTrimming.CharacterEllipsis);
+            dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
+        }
+        else if (textLeft + label.Width + 4 < free) dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
         dc.Pop();
         DrawFades(dc, s, left, right, top, top + height);
         if (selected) Outline(dc, box);
-        if (s.HasTransition) DrawCut(dc, left, pictures + pictureHeight / 2);
+        if (s.HasTransition && _project.Previous(s) is not { Under: > 0 }) DrawCut(dc, left, pictures + pictureHeight / 2);
         if (ShowsHandles(s, left, right)) _handles.Add((s, left, right));
 
         for (int t = 0; t < Waves.Count; t++)
         {
-            int[] peaks = Waves[t].Peaks;
             if (Folded(t))
             {
                 dc.DrawRoundedRectangle(ToneBrush, null, new Rect(left, AudioTop(t) + 5, box.Width, FoldedHeight - 10), 3, 3);
@@ -669,12 +740,10 @@ public sealed class EditTimeline : FrameworkElement
             dc.DrawRoundedRectangle(ToneBrush, null, row, 3, 3);
             Brush wave = silent ? DimWave : ToneWave;
             double middle = row.Y + row.Height / 2, gain = Math.Pow(10, s.Volume / 20);
-            for (double x = Math.Max(left + 1, LabelWidth); peaks.Length > 0 && x < Math.Min(ActualWidth, right - 2); x += 3)
+            for (double x = Math.Max(left + 1, LabelWidth); x < Math.Min(ActualWidth, right - 2); x += 3)
             {
                 double from = s.ToSource(SequenceAt(x) - start), to = s.ToSource(SequenceAt(x + 3) - start);
-                int first = Math.Clamp((int)(from / _project.Duration * peaks.Length), 0, peaks.Length - 1), last = Math.Clamp((int)(to / _project.Duration * peaks.Length), first, peaks.Length - 1);
-                int peak = 0;
-                for (int i = first; i <= last; i++) peak = Math.Max(peak, peaks[i]);
+                int peak = LevelAt(t, from, to);
                 double bar = Math.Clamp(peak / 100.0 * gain * s.FadeAt(from), 0, 1) * (row.Height - 6);
                 dc.DrawRectangle(wave, null, new Rect(x, middle - Math.Max(1, bar) / 2, 2, Math.Max(1, bar)));
             }
@@ -692,6 +761,42 @@ public sealed class EditTimeline : FrameworkElement
         box.Inflate(-0.75, -0.75);
         if (box is { Width: > 2, Height: > 2 }) dc.DrawRoundedRectangle(null, pen, box, 3, 3);
     }
+
+    /// <summary>Two clips lie over each other: one curve goes down, the other up, in the picture and in every track.</summary>
+    private void DrawOverlap(DrawingContext dc, double left, double right, double seconds)
+    {
+        double top = VideoTop + 2, height = VideoHeight - 4;
+        Cross(top + ClipHead, top + height);
+        for (int t = 0; t < Waves.Count; t++)
+            if (!Folded(t)) Cross(AudioTop(t) + 1.5, AudioTop(t) + AudioHeight - 1.5);
+        dc.DrawRectangle(ClipBrush, null, new Rect(left, top, Math.Max(1, right - left - 1), ClipHead));
+        foreach (string text in new[] { L.F("Überblenden {0:0.0} s", seconds), Short(seconds) })
+        {
+            var label = Text(text, 11.5, BarTextBrush);
+            if (label.Width + 6 > right - left) continue;
+            dc.DrawText(label, new Point((left + right - label.Width) / 2, top + (ClipHead - label.Height) / 2));
+            break;
+        }
+
+        void Cross(double from, double to)
+        {
+            dc.DrawRectangle(CrossShade, null, new Rect(left, from, Math.Max(1, right - left - 1), to - from));
+            double middle = (left + right) / 2;
+            foreach (var (a, b) in new[] { (from + 1, to - 1), (to - 1, from + 1) })
+            {
+                var line = new StreamGeometry();
+                using (var g = line.Open())
+                {
+                    g.BeginFigure(new Point(left, a), false, false);
+                    g.BezierTo(new Point(middle, a), new Point(middle, b), new Point(right - 1, b), true, true);
+                }
+                line.Freeze();
+                dc.DrawGeometry(null, FadePen, line);
+            }
+        }
+    }
+
+    private static readonly Brush CrossShade = Solid(95, 0, 0, 0);
 
     /// <summary>Sign on the cut point: there is a transition here.</summary>
     private void DrawCut(DrawingContext dc, double x, double y)
@@ -993,7 +1098,7 @@ public sealed class EditTimeline : FrameworkElement
             _speedBefore = _dragSegment.Speed;
             _viewBefore = ViewLength;
             _grabbedSequence = SequenceAt(p.X);
-            _edgeSequence = _project.StartOf(_dragSegment) + (_dragStart ? 0 : _lengthBefore);
+            _edgeSequence = _project.StartOf(_dragSegment) + (_dragStart ? 0 : _dragSegment.SeqLength);
             _restore = _project.Snapshot();
             CollectSnapPoints(withHead: true, except: _edgeSequence);
             Select(_dragSegment);
@@ -1038,7 +1143,7 @@ public sealed class EditTimeline : FrameworkElement
             foreach (var x in _moveItems)
             {
                 if (ReferenceEquals(x, clicked)) break;
-                before += x.OutputLength;
+                before += x.SeqLength;
             }
             _moveGrab = before + (_grabbedSequence - _project.StartOf(clicked));
             CollectSnapPoints(withHead: true);
@@ -1076,7 +1181,7 @@ public sealed class EditTimeline : FrameworkElement
     {
         if (_project == null) return;
         double at = _project.StartOf(s);
-        Seek?.Invoke(start ? at : Math.Max(at, at + s.OutputLength - 0.02));
+        Seek?.Invoke(start ? at : Math.Max(at, at + s.SeqLength - 0.02));
     }
 
     private void Begin(Drag drag)
@@ -1282,6 +1387,7 @@ public sealed class EditTimeline : FrameworkElement
                 foreach (var other in SelectedAll.Where(x => !x.Deleted)) other.Volume = level;
                 break;
         }
+        _project.FitUnder();
         Redraw();
         SelectionChanged?.Invoke();  // the effect settings follow along
     }
@@ -1349,6 +1455,18 @@ public sealed class EditTimeline : FrameworkElement
         double at = overwrite ? Snapped(Math.Max(0, _moveSeq - _moveGrab)) : _moveSeq;
         _jsonBefore = _project.ToJson();
         EditStarting?.Invoke();
+        if (Overlapping() is { } blend)
+        {
+            var moving = _moveItems[0];
+            _project.Overlap(moving, blend.Before);
+            if (_project.Segments.IndexOf(moving) is var at2 && at2 + 1 < _project.Segments.Count && !_project.Segments[at2 + 1].Deleted) _project.Overlap(_project.Segments[at2 + 1], blend.After);
+            _project.KeepInside();
+            _changed = true;
+            _moveActive = false;
+            SetMulti([moving]);
+            Seek?.Invoke(blend.Before > 0 ? _project.StartOf(moving) + blend.Before / 2 : blend.After > 0 ? _project.StartOf(moving) + moving.SeqLength + blend.After / 2 : _project.StartOf(moving));
+            return;
+        }
         var placed = _project.Place(_moveItems, at, overwrite, duplicate);
         _changed = true;  // EndDrag reports the change or takes back the step if nothing is different
         if (placed == null) return;
@@ -1357,24 +1475,68 @@ public sealed class EditTimeline : FrameworkElement
         Seek?.Invoke(_project.StartOf(placed[0]));
     }
 
+    /// <summary>
+    /// Pulled only a little: the clip keeps its place in the order and slides over the end of the one before it, or the next one over its own end.
+    /// Returns the new overlaps (before, after); null = it is being moved somewhere else.
+    /// </summary>
+    private (double Before, double After)? Overlapping()
+    {
+        if (_project == null || Mods.HasFlag(ModifierKeys.Control) || Mods.HasFlag(ModifierKeys.Alt) || _moveItems is not [{ Deleted: false } s]) return null;
+        int i = _project.Segments.IndexOf(s);
+        var previous = _project.Previous(s);
+        var next = i >= 0 && i + 1 < _project.Segments.Count && _project.Segments[i + 1] is { Deleted: false } n ? n : null;
+        double before = previous?.Under ?? 0, after = s.Under, moved = _moveSeq - _grabbedSequence;
+        if (Math.Abs(moved) * Scale < 6) return null;
+        if (moved < 0)  // first it leaves the next one, then it covers the one before
+        {
+            double free = Math.Min(after, -moved);
+            after -= free;
+            if (-moved > free && previous == null) return null;
+            before += -moved - free;
+        }
+        else
+        {
+            double free = Math.Min(before, moved);
+            before -= free;
+            if (moved > free && next == null) return null;
+            after += moved - free;
+        }
+        double slack = 8 / Scale;
+        if (previous != null && before > EditProject.MostUnder(previous, s) + slack || next != null && after > EditProject.MostUnder(s, next) + slack) return null;
+        return (before < 0.1 ? 0 : Math.Min(before, previous == null ? 0 : EditProject.MostUnder(previous, s)), after < 0.1 ? 0 : Math.Min(after, next == null ? 0 : EditProject.MostUnder(s, next)));
+    }
+
     private void DrawMove(DrawingContext dc)
     {
         if (_project == null || !_moveActive) return;
         dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, Math.Max(0, ActualWidth - LabelWidth + 1), ActualHeight)));
         var keys = Mods;
         bool overwrite = keys.HasFlag(ModifierKeys.Control), duplicate = keys.HasFlag(ModifierKeys.Alt);
-        double length = _moveItems.Sum(x => x.OutputLength), top = VideoTop + 3, height = VideoHeight - 6 + AudioTotal();
+        double length = _moveItems.Sum(x => x.SeqLength), top = VideoTop + 3, height = VideoHeight - 6 + AudioTotal();
         var accent = Res("AccentBrush");
         if (overwrite)
         {
             double start = Snapped(Math.Max(0, _moveSeq - _moveGrab));
             dc.DrawRectangle(Res("AccentSoftBrush"), new Pen(accent, 1.5) { DashStyle = DashStyles.Dash }, new Rect(X(start), top, Math.Max(2, X(start + length) - X(start)), height));
         }
+        else if (Overlapping() is { } blend)
+        {
+            double from = _project.StartOf(_moveItems[0]) + _moveSeq - _grabbedSequence, to = from + _moveItems[0].OutputLength;
+            foreach (var (x, seconds) in new[] { (from, blend.Before), (to - blend.After, blend.After) })
+            {
+                if (seconds <= 0) continue;
+                dc.DrawRectangle(Res("AccentSoftBrush"), new Pen(accent, 1.5), new Rect(X(x), top, Math.Max(2, seconds * Scale), height));
+                var label = Text(L.F("Überblenden {0:0.0} s", seconds), 12, Brushes.White, bold: true);
+                var plate = new Rect(Math.Clamp(X(x + seconds / 2) - label.Width / 2 - 8, LabelWidth + 2, Math.Max(LabelWidth + 2, ActualWidth - label.Width - 20)), top + VideoHeight + 4, label.Width + 16, 22);
+                dc.DrawRoundedRectangle(HandleRim, null, plate, 4, 4);
+                dc.DrawText(label, new Point(plate.X + 8, plate.Y + (22 - label.Height) / 2));
+            }
+        }
         else
         {
             double edge = 0, best = double.MaxValue, at = 0;
             var edges = new List<double> { 0 };
-            foreach (var s in _project.Sequence) edges.Add(at += s.OutputLength);
+            foreach (var s in _project.Sequence) edges.Add(at += s.SeqLength);
             foreach (double e in edges)
                 if (Math.Abs(e - _moveSeq) < best) (best, edge) = (Math.Abs(e - _moveSeq), e);
             double x = X(edge);
@@ -1399,7 +1561,7 @@ public sealed class EditTimeline : FrameworkElement
                 var plus = Text("+", 15, Res("TextBrush"), bold: true);
                 dc.DrawText(plus, new Point(x + 6, ghost.Y + (ghost.Height - plus.Height) / 2));
             }
-            left += s.OutputLength;
+            left += s.SeqLength;
         }
         dc.Pop();
     }

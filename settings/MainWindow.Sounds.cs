@@ -427,14 +427,14 @@ public partial class MainWindow
         if (_edit == null) return result;
         int index = Timeline.Waves.ToList().FindIndex(w => w.Name.Contains("mic", StringComparison.OrdinalIgnoreCase) || w.Name.Contains("mik", StringComparison.OrdinalIgnoreCase));
         bool voice = index >= 0;
-        int[] peaks = Timeline.Waves.Count > 0 ? Timeline.Waves[Math.Max(0, index)].Peaks : [];
+        int track = Math.Max(0, index);
         var loud = _edit.Sounds.Where(s => s.Voice).Select(s => (From: s.Start, To: s.End)).ToList();
         double begin = 0;
         foreach (var s in _edit.Sequence)
         {
-            double length = s.OutputLength;
-            for (double u = 0; !s.Deleted && !s.Freeze && peaks.Length > 0 && u < length; u += 0.05)
-                if (peaks[Math.Clamp((int)(s.ToSource(u) / _edit.Duration * peaks.Length), 0, peaks.Length - 1)] >= (voice ? 8 : 35)) loud.Add((begin + u, begin + u + 0.05));
+            double length = s.SeqLength;
+            for (double u = 0; !s.Deleted && !s.Freeze && u < length; u += 0.05)
+                if (Timeline.LevelAt(track, s.ToSource(u), s.ToSource(u)) >= (voice ? 8 : 35)) loud.Add((begin + u, begin + u + 0.05));
             begin += length;
         }
         loud.Sort();

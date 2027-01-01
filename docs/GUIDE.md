@@ -177,7 +177,10 @@ no libavfilter, so WrenClip computes the effects on the pictures and audio itsel
   lays a still with all effects (color, motion, transition, titles) over the monitor; “Effect preview” turns it off.
 - **“Picture”, “Motion” and “Speed” tabs, per segment:** transition at the start (dissolve, through black, through white, push, wipe, zoom, spin, whip pan, glitch, circle, flash, blur, stripes; 0.5/1/2 s, audio with constant power),
   fades in and out of any length, motion (position, scale, rotation, opacity, level) with keyframes at the playhead (even or soft movement between them), reverse, freeze frame.
-  A transition holds the last frame of the previous segment, because there is no extra material (no handles). It is also shown while playing.
+  A transition holds the last frame of the previous segment. With “Overlap clips” both keep running instead, picture and sound; the video gets shorter by that time. Dragging a clip in the timeline
+  a little over the one before it does the same, and the overlap shows two crossing curves and its length. An overlap can be at most half as long as the shorter clip.
+- **“Clips” in the library (several clips in one video):** a click puts the clip behind the last one, “Add file from PC” takes any other video. Every clip can be cut, trimmed, moved and given effects like the first one;
+  the size of the picture comes from the clip that was opened, others are fitted into it. A right-click offers to edit that clip instead. If a clip was deleted in the meantime, it is taken out of the draft.
 - **“Pictures” in the library (second picture track):** your logo, any picture or a video from the PC (for example a face camera, silent) and the shapes arrow, circle, frame, line, star and cross.
   They lie over the video and below the texts in the “Picture 2” row; drag them in the picture, resize them at the corners. Square, rounded or round with a frame, rotation, opacity, fades and keyframes. The files stay where they are and must still be there for the export.
 - **“Music” in the library:** six sound effects that WrenClip computes itself (free to use in any video), your own music from the PC, and “Record comment”: the clip plays from the playhead while you speak into the microphone.

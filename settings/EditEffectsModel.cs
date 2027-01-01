@@ -275,19 +275,20 @@ public sealed partial class EditSegment
         return keys[^1];
     }
 
-    public JsonObject FxSpec()
+    /// <summary>offset: where the clip of this segment begins in source time; the core counts each file from 0.</summary>
+    public JsonObject FxSpec(double offset = 0)
     {
         var o = new JsonObject
         {
             ["transition"] = HasTransition ? Transition : "", ["transitionLen"] = TransitionLen, ["reverse"] = Reverse, ["freeze"] = Freeze,
             ["posX"] = PosX, ["posY"] = PosY, ["scale"] = Scale, ["rotation"] = Rotation, ["opacity"] = Opacity,
         };
-        if (HasCurve) o["curve"] = new JsonArray(Curve.Select(c => (JsonNode)new JsonObject { ["t"] = c.Time, ["speed"] = c.Speed }).ToArray());
+        if (HasCurve) o["curve"] = new JsonArray(Curve.Select(c => (JsonNode)new JsonObject { ["t"] = c.Time - offset, ["speed"] = c.Speed }).ToArray());
         if (Smooth) o["smooth"] = true;
         if (Keys.Count > 0)
             o["keys"] = new JsonArray(Keys.OrderBy(k => k.Time).Select(k => (JsonNode)new JsonObject
             {
-                ["t"] = k.Time, ["posX"] = k.PosX, ["posY"] = k.PosY, ["scale"] = k.Scale, ["rotation"] = k.Rotation, ["opacity"] = k.Opacity, ["volumeDb"] = k.VolumeDb,
+                ["t"] = k.Time - offset, ["posX"] = k.PosX, ["posY"] = k.PosY, ["scale"] = k.Scale, ["rotation"] = k.Rotation, ["opacity"] = k.Opacity, ["volumeDb"] = k.VolumeDb,
             }).ToArray());
         return o;
     }
@@ -375,7 +376,7 @@ public sealed partial class EditProject
         {
             var target = (JsonObject)segments[i++]!;
             if (s.Deleted) continue;
-            foreach (var (name, value) in s.FxSpec()) target[name] = value?.DeepClone();
+            foreach (var (name, value) in s.FxSpec(SourceAt(s.Start)?.Offset ?? 0)) target[name] = value?.DeepClone();
         }
         var tracks = (JsonArray)spec["tracks"]!;
         for (int t = 0; t < tracks.Count && t < Tracks.Count; t++)

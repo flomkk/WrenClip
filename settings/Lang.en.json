@@ -1798,5 +1798,16 @@
   "Geräusch löschen": "Delete sound effect",
   "Musik löschen": "Delete music",
   "Musik leiser": "Lower music",
-  "Senkt die Musik, solange jemand spricht. Das hörst du auch in der Vorschau.": "Lowers the music while someone is speaking. You can hear it in the preview too."
+  "Senkt die Musik, solange jemand spricht. Das hörst du auch in der Vorschau.": "Lowers the music while someone is speaking. You can hear it in the preview too.",
+  "Überblenden {0:0.0} s": "Crossfade {0:0.0} s",
+  "Windows kann diesen Clip nicht abspielen. Die Vorschau zeigt nur einzelne Bilder; der Export ist nicht betroffen.": "Windows can't play this clip. The preview only shows single frames; the export isn't affected.",
+  "„{0}“ hat kein Bild oder lässt sich nicht öffnen.": "“{0}” has no picture or can't be opened.",
+  "Ein Clip dieses Videos ist nicht mehr da und wurde herausgenommen.": "A clip of this video is gone and was taken out.",
+  "Video wählen": "Choose a video",
+  "Videos": "Videos",
+  "Hinten anfügen": "Add to the end",
+  "Stattdessen diesen Clip bearbeiten": "Edit this clip instead",
+  "Datei vom PC hinzufügen": "Add file from PC",
+  "Clips überlappen": "Overlap clips",
+  "Beide Clips laufen während des Übergangs weiter, Bild und Ton. Das Video wird um diese Zeit kürzer. Oder zieh den Clip in der Zeitleiste ein Stück über den davor.": "Both clips keep running during the transition, picture and sound. The video gets shorter by that time. Or drag the clip in the timeline a little over the one before it."
 }

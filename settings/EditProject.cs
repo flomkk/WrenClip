@@ -12,6 +12,8 @@ public sealed partial class EditSegment
 
     public double Start { get; set; }
     public double End { get; set; }
+    /// <summary>Seconds of its end that lie under the next segment: both run, one fades into the other (EditProject.FitUnder keeps it possible).</summary>
+    public double Under { get; set; }
     public double Speed { get; set; } = 1;
     public double Volume { get; set; }  // dB
     public double FadeIn { get; set; }
@@ -154,6 +156,8 @@ public sealed partial class EditSegment
     }
 
     public double OutputLength => ToOutput(End);
+    /// <summary>How much room it takes in the sequence: what lies under the next segment does not count.</summary>
+    public double SeqLength => Deleted ? OutputLength : Math.Max(0.01, OutputLength - Under);
 
     /// <summary>A fade lasts at most half the segment, otherwise the picture would never become fully bright.</summary>
     public double Fitting(double fade) => Math.Min(fade, OutputLength / 2);
@@ -166,6 +170,19 @@ public sealed partial class EditSegment
         level = Math.Clamp(level, 0, 1);
         return level * level * (3 - 2 * level);  // soft at both ends, like the core (ClipEditor.cpp, FadeAt)
     }
+}
+
+/// <summary>
+/// Another clip in the same video. Its seconds follow those of the clip that was opened, with a distance: that way a source time
+/// says by itself which clip it belongs to, and cutting, trimming and speed work the same for all.
+/// </summary>
+public sealed class EditSource
+{
+    public string Path { get; set; } = "";
+    public double Offset { get; set; }
+    public double Length { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
 }
 
 public sealed class EditMark
@@ -196,6 +213,76 @@ public sealed partial class EditProject
     private const double MinLength = 0.05;
 
     public double Duration { get; set; }
+    /// <summary>Further clips; the one that was opened is not in here.</summary>
+    public List<EditSource> Sources { get; set; } = [];
+
+    /// <summary>The further clip a source time belongs to; null = the clip that was opened.</summary>
+    public EditSource? SourceAt(double time)
+    {
+        if (time < Duration + 5 || Sources.Count == 0) return null;
+        return Sources.FirstOrDefault(s => time >= s.Offset - 1 && time <= s.Offset + s.Length + 1);
+    }
+
+    /// <summary>Source times the segment may reach: its clip from beginning to end.</summary>
+    private (double From, double To) Bounds(EditSegment s) => !s.Deleted && SourceAt(s.Start) is { } other ? (other.Offset, other.Offset + other.Length) : (0, Duration);
+
+    public EditSource AddSource(string path, double length, int width, int height)
+    {
+        if (Sources.FirstOrDefault(s => s.Path.Equals(path, StringComparison.OrdinalIgnoreCase)) is { } known) return known;
+        double last = Sources.Count > 0 ? Sources.Max(s => s.Offset + s.Length) : Duration;
+        var source = new EditSource { Path = path, Offset = Math.Ceiling(last) + 10, Length = length, Width = width, Height = height };
+        Sources.Add(source);
+        return source;
+    }
+
+    /// <summary>Puts a whole clip behind the last one. source null = the clip that was opened.</summary>
+    public EditSegment Append(EditSource? source)
+    {
+        var added = new EditSegment { Start = source?.Offset ?? 0, End = source == null ? Duration : source.Offset + source.Length };
+        Segments[^1].Under = 0;
+        Segments.Add(added);
+        Normalize();
+        return added;
+    }
+
+    /// <summary>The segment before in the sequence; null at the start and after a gap.</summary>
+    public EditSegment? Previous(EditSegment s) => Segments.IndexOf(s) is > 0 and var i && Segments[i - 1] is { Deleted: false } before ? before : null;
+
+    /// <summary>The longest time two neighbours can overlap: half of either.</summary>
+    public static double MostUnder(EditSegment a, EditSegment b) => Math.Min(a.OutputLength, b.OutputLength) / 2;
+
+    /// <summary>Lets the segment begin this many seconds before the one in front of it ends. 0 = they touch.</summary>
+    public void Overlap(EditSegment segment, double seconds)
+    {
+        if (Previous(segment) is not { } before) return;
+        before.Under = seconds < 0.1 ? 0 : Math.Round(Math.Min(seconds, MostUnder(before, segment)), 2);
+        if (before.Under <= 0) return;
+        if (segment.Transition == "") segment.Transition = "dissolve";
+        segment.TransitionLen = before.Under;
+    }
+
+    /// <summary>After every change: an overlap needs a neighbour that is long enough.</summary>
+    public void FitUnder()
+    {
+        for (int i = 0; i < Segments.Count; i++)
+        {
+            var s = Segments[i];
+            if (s.Under <= 0) continue;
+            var next = i + 1 < Segments.Count ? Segments[i + 1] : null;
+            if (s.Deleted || next == null) s.Under = 0;
+            else if (next.Deleted)  // the gap begins where the next one began
+            {
+                next.End -= Math.Min(s.Under * next.Speed, Math.Max(0, next.Length - 0.01));
+                s.Under = 0;
+            }
+            else
+            {
+                s.Under = Math.Min(s.Under, MostUnder(s, next));
+                if (s.Under < 0.1) s.Under = 0;
+                else next.TransitionLen = s.Under;
+            }
+        }
+    }
     public List<EditSegment> Segments { get; set; } = [];
     public List<EditMark> Marks { get; set; } = [];
     public List<EditTrack> Tracks { get; set; } = [];
@@ -244,7 +331,7 @@ public sealed partial class EditProject
         // The file can be damaged or changed from outside: only take over what the rest of the program relies on
         bool basic = p is { Segments.Count: > 0, Marks: not null, Tracks: not null, Container: "mkv" or "mp4", Aspect: not null, Codec: "h264" or "hevc", Mode: not null } &&
                      p.Segments.All(s => s is { Length: > 0, Speed: >= 0.1 and <= 10 }) && p.Segments.Any(s => !s.Deleted) &&
-                     !p.Marks.Contains(null!) && !p.Tracks.Contains(null!) && Math.Abs(p.Duration - duration) < 0.5 && p.CropW > 0 && p.CropH > 0;
+                     !p.Marks.Contains(null!) && !p.Tracks.Contains(null!) && p.Sources != null! && Math.Abs(p.Duration - duration) < 0.5 && p.CropW > 0 && p.CropH > 0;
         if (!basic) return null;
         if (p!.Aspect == "16:9" && !p.IsCropped) p.Aspect = "source";  // older drafts did not know "Original"
         if (p!.Layout < 2)  // old chain in source order: gapless, from 0
@@ -253,7 +340,8 @@ public sealed partial class EditProject
             if (!chain) return null;
             p.MigrateChain();
         }
-        return p.Segments.Where(s => !s.Deleted).All(s => s.Start >= -0.01 && s.End <= duration + 0.5) && p.Segments.Any(s => !s.Deleted) ? p : null;
+        p.Sources.RemoveAll(s => s is not { Path.Length: > 0, Length: > 0 });
+        return p.Segments.Where(s => !s.Deleted).All(s => p.Bounds(s) is var (from, to) && s.Start >= from - 0.01 && s.End <= to + 0.5) && p.Segments.Any(s => !s.Deleted) ? p : null;
     }
 
     /// <summary>Converts the old chain (source time, deleted parts marked) into the sequence: deleted parts vanish, gaps stay, markers and In/Out move into sequence time.</summary>
@@ -302,10 +390,10 @@ public sealed partial class EditProject
     public bool IsSilent(EditTrack track) => track.Mute || (!track.Solo && (Tracks.Any(t => t.Solo) || MusicTrack.Solo && Sounds.Count > 0));
     /// <summary>Only possible by re-encoding.</summary>
     public bool NeedsEncode => Live.Any(s => s.HasEffects) || IsCropped || MaxHeight > 0 || Segments.Any(s => s.Deleted && s.Gap) ||
-                               Tracks.Any(t => !IsSilent(t) && Math.Abs(t.Gain) > 0.05) || FxNeedsEncode || IsReordered;  // FxNeedsEncode: EditEffectsModel.cs
+                               Tracks.Any(t => !IsSilent(t) && Math.Abs(t.Gain) > 0.05) || FxNeedsEncode || IsReordered || Live.Any(s => s.Under > 0 || SourceAt(s.Start) != null);  // FxNeedsEncode: EditEffectsModel.cs
     /// <summary>Without an own choice: a single range losslessly, everything else frame-accurate.</summary>
     public bool WillEncode => NeedsEncode || Mode == "encode" || (Mode == "" && Live.Count() > 1);
-    public double OutputLength => Sequence.Sum(s => s.OutputLength);
+    public double OutputLength => Sequence.Sum(s => s.SeqLength);
 
     // ------------------------------------------------------------------ Sequence (arrangement of the segments)
     // Since layout 2, Segments is the order in the sequence: every segment has a source range (Start, End) and lies where
@@ -325,7 +413,7 @@ public sealed partial class EditProject
         foreach (var s in Segments)
         {
             if (ReferenceEquals(s, target)) return at;
-            if (s.InSequence) at += s.OutputLength;
+            if (s.InSequence) at += s.SeqLength;
         }
         return at;
     }
@@ -336,7 +424,7 @@ public sealed partial class EditProject
         double at = 0;
         foreach (var s in Sequence)
         {
-            double length = s.OutputLength;
+            double length = s.SeqLength;
             if (sequence < at + length - 1e-6) return s;
             at += length;
         }
@@ -370,7 +458,7 @@ public sealed partial class EditProject
         EditSegment? last = null;
         foreach (var s in Sequence)
         {
-            double length = s.OutputLength;
+            double length = s.SeqLength;
             if (sequence < length - 1e-6) return s.ToSource(Math.Max(0, sequence));
             sequence -= length;
             last = s;
@@ -389,7 +477,7 @@ public sealed partial class EditProject
         double at = 0;
         foreach (var s in Sequence)
         {
-            double length = s.OutputLength;
+            double length = s.SeqLength;
             if (sequence <= at + 1e-6) return (s, null);
             if (sequence < at + length - 1e-6) return (s, s.Backwards ? s.Start + s.End - s.SplitSource(sequence - at) : s.SplitSource(sequence - at));
             at += length;
@@ -408,7 +496,7 @@ public sealed partial class EditProject
         else if (s.Freeze) { right.End = right.Start + (s.End - source); s.End = source; }  // freeze frame: both parts show the start
         else if (s.Backwards) { s.Start = source; right.End = source; }  // backwards: the rear piece plays first
         else s.End = right.Start = source;
-        s.FadeOut = 0;
+        s.FadeOut = s.Under = 0;
         right.FadeIn = 0;
         right.Transition = "";
         Segments.Insert(i + 1, right);
@@ -432,7 +520,7 @@ public sealed partial class EditProject
         foreach (var s in Sequence)
         {
             if (Math.Abs(at - sequence) < MinLength) return at;
-            at += s.OutputLength;
+            at += s.SeqLength;
         }
         return Math.Abs(at - sequence) < MinLength ? at : sequence;
     }
@@ -443,7 +531,7 @@ public sealed partial class EditProject
         var s = SegmentAtSequence(sequence);
         if (s is not { Deleted: false }) return false;
         double start = StartOf(s);
-        if (sequence - start < MinLength || start + s.OutputLength - sequence < MinLength) return false;
+        if (sequence - start < MinLength || start + s.SeqLength - sequence < MinLength) return false;
         CutAt(sequence);
         return true;
     }
@@ -451,8 +539,9 @@ public sealed partial class EditProject
     private static EditSegment AsGap(EditSegment s)
     {
         var gap = s.Clone();
-        if (s.HasRamp || s.HasCurve) (gap.Start, gap.End, gap.Speed) = (0, s.OutputLength, 1);  // the gap stays as long as the piece with its ramp was
+        if (s.HasRamp || s.HasCurve || s.Under > 0) (gap.Start, gap.End, gap.Speed) = (0, s.SeqLength, 1);  // the gap stays as long as the piece with its ramp was
         (gap.Deleted, gap.Gap, gap.Ramp, gap.FadeIn, gap.FadeOut) = (true, true, false, 0, 0);
+        gap.Under = 0;
         gap.ResetRamp();
         return gap;
     }
@@ -467,7 +556,7 @@ public sealed partial class EditProject
         double left = 0, at = 0;
         foreach (var s in Sequence)
         {
-            double length = s.OutputLength;
+            double length = s.SeqLength;
             if (!s.Deleted) left += Math.Max(0, Math.Min(at + length, from) - at) + Math.Max(0, at + length - Math.Max(at, to));
             at += length;
         }
@@ -493,8 +582,8 @@ public sealed partial class EditProject
         {
             if (!set.Contains(s)) result.Add(s);
             else if (gap) result.Add(AsGap(s));
-            else if (s.InSequence) ranges.Add((position, position + s.OutputLength));
-            if (s.InSequence) position += s.OutputLength;
+            else if (s.InSequence) ranges.Add((position, position + s.SeqLength));
+            if (s.InSequence) position += s.SeqLength;
         }
         Segments = result;
         Normalize();
@@ -515,11 +604,12 @@ public sealed partial class EditProject
             MoveFreezeStart(segment, time - segment.Start, ripple);
             return;
         }
-        double lengthBefore = segment.OutputLength, from = StartOf(segment);
+        double lengthBefore = segment.SeqLength, from = StartOf(segment);
         // start = left edge in the sequence; for segments playing backwards this is the end in the original
         bool field = start != segment.Backwards;
         double old = field ? segment.Start : segment.End;
-        time = Math.Clamp(time, 0, Math.Max(0, Duration));
+        var (first, last) = Bounds(segment);
+        time = Math.Clamp(time, first, Math.Max(first, last));
         double least = Math.Min(MinLength, segment.Length);  // a shorter piece may stay that short, otherwise it extends beyond the original
         time = field ? Math.Min(time, segment.End - least) : Math.Max(time, segment.Start + least);
         double change = time - old;
@@ -551,8 +641,8 @@ public sealed partial class EditProject
         if (field) segment.Start = time; else segment.End = time;
         if (ripple)
         {
-            double change2 = segment.OutputLength - lengthBefore;
-            if (change2 < -1e-9) RippleDelete(from + segment.OutputLength, from + lengthBefore);
+            double change2 = segment.SeqLength - lengthBefore;
+            if (change2 < -1e-9) RippleDelete(from + segment.SeqLength, from + lengthBefore);
             else if (change2 > 1e-9) RippleInsert(from + lengthBefore, change2);
         }
     }
@@ -561,7 +651,7 @@ public sealed partial class EditProject
     {
         int i = Segments.IndexOf(segment);
         double from = StartOf(segment), before = segment.OutputLength;
-        shorter = EditSegment.Limit(shorter, segment.End - Duration, segment.Length - MinLength);
+        shorter = EditSegment.Limit(shorter, segment.End - Bounds(segment).To, segment.Length - MinLength);
         if (!ripple && shorter < 0)
         {
             if (i == 0 || Segments[i - 1] is not { Gap: true, Deleted: true } gap) return;
@@ -585,6 +675,7 @@ public sealed partial class EditProject
     /// <summary>After shortening: markers, In/Out, texts and effects never past the end. Titles move in instead of vanishing with their text.</summary>
     public void KeepInside()
     {
+        FitUnder();
         double total = OutputLength;
         foreach (var m in Marks) m.Time = EditSegment.Limit(m.Time, 0, total);
         if (OutPoint is { } o && o > total) OutPoint = total;
@@ -606,7 +697,7 @@ public sealed partial class EditProject
     /// <summary>Everything that can move along when dragging an edge. The next step starts from this state again, otherwise the steps add up.</summary>
     public Action Snapshot()
     {
-        var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve)).ToList();
+        var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve, s.Under, s.TransitionLen)).ToList();
         var marks = Marks.Select(m => (m, m.Time)).ToList();
         var (titles, effects, pictures, sounds) = (Titles.ToList(), Effects.ToList(), Pictures.ToList(), Sounds.ToList());
         var bars = Bars.Select(t => (t, t.Start, t.End)).ToList();
@@ -614,8 +705,8 @@ public sealed partial class EditProject
         return () =>
         {
             Segments = segments.Select(x => x.s).ToList();
-            foreach (var (s, start, end, speed, ramp, rampStart, rampEnd, curve) in segments)
-                (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve) = (start, end, speed, ramp, rampStart, rampEnd, curve);
+            foreach (var (s, start, end, speed, ramp, rampStart, rampEnd, curve, under, blend) in segments)
+                (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve, s.Under, s.TransitionLen) = (start, end, speed, ramp, rampStart, rampEnd, curve, under, blend);
             foreach (var (m, time) in marks) m.Time = time;
             (Titles, Effects, Pictures, Sounds) = (titles.ToList(), effects.ToList(), pictures.ToList(), sounds.ToList());
             foreach (var (t, start, end) in bars) (t.Start, t.End) = (start, end);
@@ -661,7 +752,7 @@ public sealed partial class EditProject
     private double Room(EditSegment s, bool atEnd)
     {
         if (s.Deleted) return double.MaxValue;
-        return Math.Max(0, atEnd != s.Backwards ? Duration - s.End : s.Start) / s.Speed;
+        return Math.Max(0, atEnd != s.Backwards ? Bounds(s).To - s.End : s.Start - Bounds(s).From) / s.Speed;
     }
 
     private static double Give(EditSegment s) => Math.Max(0, (s.Length - MinLength) / s.Speed);
@@ -708,7 +799,8 @@ public sealed partial class EditProject
     /// <summary>How far the range can be shifted (min ≤ 0 ≤ max, in source seconds).</summary>
     public bool SlipRange(EditSegment segment, out double min, out double max)
     {
-        (min, max) = (-Math.Max(0, segment.Start), Math.Max(0, Duration - segment.End));
+        var (from, to) = Bounds(segment);
+        (min, max) = (-Math.Max(0, segment.Start - from), Math.Max(0, to - segment.End));
         return !segment.Deleted && (max > 0.001 || min < -0.001);
     }
 
@@ -751,6 +843,11 @@ public sealed partial class EditProject
         var block = Segments.Where(items.Contains).Where(s => !s.Deleted).ToList();
         if (block.Count == 0) return null;
         var placed = duplicate ? block.Select(s => s.Clone()).ToList() : block;
+        void Part()  // what gets another neighbour no longer overlaps
+        {
+            foreach (var s in Segments.Where((s, i) => i + 1 < Segments.Count && block.Contains(s) != block.Contains(Segments[i + 1])).ToList()) s.Under = 0;
+            placed[^1].Under = 0;
+        }
         if (!overwrite)
         {
             // next cut point in the state before moving; then insert into the list without the moved segments
@@ -760,18 +857,23 @@ public sealed partial class EditProject
             {
                 if (!Segments[i].InSequence) continue;
                 edges.Add((at, i));
-                at += Segments[i].OutputLength;
+                at += Segments[i].SeqLength;
             }
             edges.Add((at, Segments.Count));
             int target = edges.MinBy(e => Math.Abs(e.At - insertAt)).Index;
             int before = Segments.Take(target).Count(s => !(!duplicate && block.Contains(s)));
+            if (duplicate) placed[^1].Under = 0;
+            else Part();
             if (!duplicate) Segments = Segments.Where(s => !block.Contains(s)).ToList();
-            Segments.InsertRange(Math.Min(before, Segments.Count), placed);
+            before = Math.Min(before, Segments.Count);
+            if (before > 0) Segments[before - 1].Under = 0;
+            Segments.InsertRange(before, placed);
             Normalize();
-            if (duplicate) RippleInsert(StartOf(placed[0]), placed.Sum(s => s.OutputLength));  // copies push everything after them later
+            if (duplicate) RippleInsert(StartOf(placed[0]), placed.Sum(s => s.SeqLength));  // copies push everything after them later
             return placed;
         }
-        double length = placed.Sum(s => s.OutputLength);
+        placed[^1].Under = 0;
+        double length = placed.Sum(s => s.SeqLength);
         double start = Math.Max(0, insertAt);
         if (!duplicate) Segments = Segments.Select(s => block.Contains(s) ? AsGap(s) : s).ToList();
         double total = OutputLength;
@@ -789,9 +891,11 @@ public sealed partial class EditProject
         var copies = clips.Where(s => !s.Deleted).Select(s => s.Clone()).ToList();
         if (copies.Count == 0) return copies;
         int index = CutAt(Math.Clamp(sequence, 0, OutputLength));
+        if (index > 0) Segments[index - 1].Under = 0;
+        copies[^1].Under = 0;
         Segments.InsertRange(index, copies);
         Normalize();
-        RippleInsert(StartOf(copies[0]), copies.Sum(s => s.OutputLength));
+        RippleInsert(StartOf(copies[0]), copies.Sum(s => s.SeqLength));
         return copies;
     }
 
@@ -801,9 +905,10 @@ public sealed partial class EditProject
         var block = Segments.Where(items.Contains).Where(s => !s.Deleted).ToList();
         if (block.Count == 0) return [];
         var copies = block.Select(s => s.Clone()).ToList();
+        block[^1].Under = copies[^1].Under = 0;
         Segments.InsertRange(Segments.IndexOf(block[^1]) + 1, copies);
         Normalize();
-        RippleInsert(StartOf(copies[0]), copies.Sum(s => s.OutputLength));
+        RippleInsert(StartOf(copies[0]), copies.Sum(s => s.SeqLength));
         return copies;
     }
 
@@ -821,6 +926,7 @@ public sealed partial class EditProject
         }
         Segments.RemoveAll(s => s.Deleted && s.OutputLength < 0.02 && Segments.Count > 1);  // shorter than a frame: only flashes black
         while (Segments.Count > 1 && Segments[^1].Deleted) Segments.RemoveAt(Segments.Count - 1);
+        FitUnder();
     }
 
     /// <summary>What is exported: everything or, if set and wanted, only In to Out. Null if there is nothing there.</summary>
@@ -840,13 +946,17 @@ public sealed partial class EditProject
     public JsonObject ToSpec()
     {
         var segments = new JsonArray();
+        var used = Sources.Where(x => Live.Any(s => SourceAt(s.Start) == x)).ToList();
         foreach (var s in Sequence)
         {
+            var source = s.Deleted ? null : SourceAt(s.Start);
+            double offset = source?.Offset ?? 0;
             segments.Add(new JsonObject
             {
                 // a gap is as long as what was there before, including its speed
-                ["start"] = s.Start, ["end"] = s.Deleted ? s.Start + s.OutputLength : s.End, ["speed"] = s.Deleted ? 1 : s.Speed, ["volume"] = s.Volume,
-                ["fadeIn"] = s.Fitting(s.FadeIn), ["fadeOut"] = s.Fitting(s.FadeOut), ["ramp"] = s.HasRamp, ["rampStart"] = s.RampFrom, ["rampEnd"] = s.RampTo, ["gap"] = s.Deleted,
+                ["source"] = source == null ? 0 : used.IndexOf(source) + 1, ["under"] = s.Under,
+                ["start"] = s.Start - offset, ["end"] = s.Deleted ? s.Start + s.OutputLength : s.End - offset, ["speed"] = s.Deleted ? 1 : s.Speed, ["volume"] = s.Volume,
+                ["fadeIn"] = s.Fitting(s.FadeIn), ["fadeOut"] = s.Fitting(s.FadeOut), ["ramp"] = s.HasRamp, ["rampStart"] = s.RampFrom - offset, ["rampEnd"] = s.RampTo - offset, ["gap"] = s.Deleted,
             });
         }
         var spec = new JsonObject
@@ -859,6 +969,7 @@ public sealed partial class EditProject
             ["codec"] = Codec,
             ["quality"] = Quality,
         };
+        if (used.Count > 0) spec["sources"] = new JsonArray(used.Select(x => (JsonNode)x.Path).ToArray());
         AddFxToSpec(spec);  // effects (Agent 3, EditEffectsModel.cs)
         return spec;
     }

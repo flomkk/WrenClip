@@ -1072,14 +1072,18 @@
                   <Grid x:Name="PictureFx1">
                     <Grid x:Name="PictureCut">
                       <Grid x:Name="PictureStack" Background="Black" ClipToBounds="True">
-                        <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual"
-                                      ScrubbingEnabled="True" Stretch="Uniform"
-                                      MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
+                        <!-- In the edit view further players lie next to it: MainWindow.Decks.cs -->
+                        <Grid x:Name="PlayerHost">
+                          <Grid x:Name="PlayerInner" Background="Black" ClipToBounds="True">
+                            <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual"
+                                          ScrubbingEnabled="True" Stretch="Uniform"
+                                          MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
+                          </Grid>
+                        </Grid>
                         <!-- Thumbnail until the video shows the first frame -->
                         <Image x:Name="PlayerPoster" Stretch="Uniform" IsHitTestVisible="False"/>
                         <!-- While scrubbing: the frame under the mouse, with the same color and motion as the video -->
-                        <local:ScrubImage x:Name="Scrub" x:FieldModifier="private" Effect="{Binding Effect, ElementName=Player}" Opacity="{Binding Opacity, ElementName=Player}"
-                                          RenderTransform="{Binding RenderTransform, ElementName=Player}" RenderTransformOrigin="{Binding RenderTransformOrigin, ElementName=Player}"/>
+                        <local:ScrubImage x:Name="Scrub" x:FieldModifier="private"/>
                       </Grid>
                     </Grid>
                     <Rectangle x:Name="DipShade" Fill="Black" Opacity="0" IsHitTestVisible="False"/>

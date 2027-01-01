@@ -1971,11 +1971,26 @@ public partial class MainWindow : Window, IDialogHost
             if (_currentPath != null) LoadVideo(_currentPath);
             return;
         }
-        if (_isPlaying) Player.Pause();
-        else Player.Play();
-        if (_isPlaying) _editAudio?.Follow(0, 1, false, []);
-        SetPlaying(!_isPlaying);
-        if (Editing) FollowSounds();
+        if (Editing)
+        {
+            if (_isPlaying)
+            {
+                PausePlayback();
+            }
+            else
+            {
+                if (_edit?.Head is not { } head || !ByClock(head)) RunDeck(Front);
+                StartTail();
+                SetPlaying(true);
+                FollowSounds();
+            }
+        }
+        else
+        {
+            if (_isPlaying) Player.Pause();
+            else Player.Play();
+            SetPlaying(!_isPlaying);
+        }
         ShowOsd(_isPlaying ? "\uE768" : "\uE769");
     }
 
@@ -2019,11 +2034,7 @@ public partial class MainWindow : Window, IDialogHost
 
     private void OnMediaEnded(object sender, RoutedEventArgs e)
     {
-        if (Editing)
-        {
-            PausePlayback();
-            return;
-        }
+        if (Editing) return;  // EditStep goes on to the next clip, or stops
         if (LoopToggle.IsChecked == true)  // Repeat: keep playing from the start
         {
             Player.Position = TimeSpan.Zero;
@@ -2089,13 +2100,19 @@ public partial class MainWindow : Window, IDialogHost
     /// <summary>Starts the frame reader for scrubbing. Already when approaching the bar, so it is ready while dragging.</summary>
     private void OpenScrub()
     {
-        if (_currentPath != null && Player.Source != null) Scrub.Open(_currentPath, Player.NaturalVideoWidth, Player.NaturalVideoHeight, 960);
+        if (Editing && _edit?.Head is { Deleted: false } head && _edit.SourceAt(head.Start) is { } other) Scrub.Open(other.Path, other.Width, other.Height, 960);
+        else if (_currentPath != null && Player.Source != null) Scrub.Open(_currentPath, Player.NaturalVideoWidth, Player.NaturalVideoHeight, 960);
     }
 
     /// <summary>The scrub frame disappears once the video has arrived at the position: while playing it visibly runs, when paused the jump takes a moment.</summary>
     private void ReleaseScrub(double target)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        if (Editing)
+        {
+            Scrub.Release(() => Front.Opened && (_isPlaying ? FrontTime > target + 0.06 || FrontTime < target - 1 : watch.ElapsedMilliseconds > 600));
+            return;
+        }
         Scrub.Release(() => _isPlaying ? Player.Position.TotalSeconds > target + 0.06 || Player.Position.TotalSeconds < target - 1 : watch.ElapsedMilliseconds > 600);
     }
 
@@ -2111,7 +2128,7 @@ public partial class MainWindow : Window, IDialogHost
         if (position > TimeSpan.Zero) HidePoster();
         if (!_dragging && !SeekBar.IsMouseCaptureWithin && SeekBar.IsEnabled) SeekBar.Value = Math.Min(position.TotalSeconds, SeekBar.Maximum);
         if (!_dragging) UpdateTimeText(position);  // while dragging, the position under the mouse counts
-        if (Editing) EditTick(position.TotalSeconds);
+        if (Editing) EditTick(FrontTime);
         if (!_isPlaying && !_dragging) _playTimer.Stop();  // Pause or end: jumps update the display themselves
     }
 

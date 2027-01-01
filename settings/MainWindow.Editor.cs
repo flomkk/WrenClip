@@ -66,7 +66,7 @@ public partial class MainWindow
             CropArea.Set(new Rect(0, 0, 1, 1), false);
             FadeShade.Opacity = 0;
             HideEffects();
-            CloseEditAudio();
+            CloseDecks();
             Player.SpeedRatio = CurrentSpeed();
             Player.Volume = VolumeBar.Value;
         }
@@ -129,8 +129,7 @@ public partial class MainWindow
         _draftKey = null;
         _exported = null;
         HideEffects();
-        ReleaseGapless();  // Agent 3: release the second player (seamless boundaries)
-        CloseEditAudio();
+        CloseDecks();
         FinishVoice();
         CloseSounds();
         StopListening();
@@ -140,6 +139,8 @@ public partial class MainWindow
         EditToggle.IsChecked = false;
         Timeline.Project = null;
         Timeline.SetFilmstrip(null, 0);
+        Timeline.ForgetMedia();
+        _ownWaves = [];
         Timeline.SetWaves([]);
     }
 
@@ -236,7 +237,9 @@ public partial class MainWindow
             _sourceInfo = $"{width} × {height}, {_editFps:0.##} fps";
             var waves = WavesOf(info);
             while (_edit!.Tracks.Count < waves.Count) _edit.Tracks.Add(new EditTrack());
+            _ownWaves = waves;
             Timeline.SetWaves(waves);
+            LoadSources();
             _duck = null;
             FitTimelineHeight();
             BuildTrackRows();
@@ -277,7 +280,11 @@ public partial class MainWindow
         try
         {
             bool complete = facts["tracks"]!.AsArray().All(t => t!["peaks"]!.AsArray().Count > 0);
-            if (!complete && await LoadWaveformAsync(path) is { } info && Editing && _editFile == path) Timeline.SetWaves(WavesOf(info));
+            if (!complete && await LoadWaveformAsync(path) is { } info && Editing && _editFile == path)
+            {
+                _ownWaves = WavesOf(info);
+                MergeTracks();
+            }
         }
         catch (Exception ex)
         {
@@ -310,6 +317,7 @@ public partial class MainWindow
             long changed = 0;
             Db.Query("SELECT data, changed_at FROM edits WHERE size = ? AND modified = ?", r => (text, changed) = (r.Text(0), r.Int(1)), _draftKey.Value.Size, _draftKey.Value.Modified);
             if (text != null) draft = EditProject.FromJson(text, duration);
+            if (draft != null) draft = WithoutMissing(draft);
             if (draft != null && changed < DiscardedSince) draft.Exported = true;
         }
         catch (DbException ex)
@@ -330,7 +338,7 @@ public partial class MainWindow
         _edit = draft ?? EditProject.Create(duration);
         double oldDuration = _edit.Duration;
         _edit.Duration = duration;
-        foreach (var segment in _edit.Segments.Where(x => !x.Deleted && x.End >= oldDuration - 0.01)) segment.End = Math.Max(duration, segment.Start + 0.05);  // End of file follows the measured length
+        foreach (var segment in _edit.Segments.Where(x => !x.Deleted && x.End >= oldDuration - 0.01 && _edit.SourceAt(x.Start) == null)) segment.End = Math.Max(duration, segment.Start + 0.05);  // End of file follows the measured length
         if (draft == null) _edit.Container = container;
         DraftText.Text = _exported != null ? L.T("Unbearbeitet geöffnet. „Rückgängig“ holt die letzte Bearbeitung zurück")
             : draft != null ? L.T("Nicht exportierte Bearbeitung wiederhergestellt") : "";
@@ -727,8 +735,10 @@ public partial class MainWindow
         while (project.Tracks.Count < Timeline.Waves.Count) project.Tracks.Add(new EditTrack());  // State from before the audio tracks were loaded
         _edit = project;
         Timeline.Project = project;
+        LoadSources();
         BuildTrackRows();
         AfterChange();
+        RefreshLibrary();
     }
 
     private void OnUndo(object sender, RoutedEventArgs e) => Restore(_undo, _redo);
@@ -981,7 +991,7 @@ public partial class MainWindow
             return true;
         });
         double first = _edit.StartOf(segment);
-        EdSeekSeq(start ? first : first + segment.OutputLength - 1 / _editFps);
+        EdSeekSeq(start ? first : first + segment.SeqLength - 1 / _editFps);
     }
 
     private void OnAddMark(object sender, RoutedEventArgs e)
@@ -1194,10 +1204,10 @@ public partial class MainWindow
     private void PausePlayback()
     {
         if (!_isPlaying) return;
-        EndGapless(keepPosition: true);
         _inGap = false;
-        Player.Pause();
-        _editAudio?.Follow(0, 1, false, []);
+        StopDeck(Front);
+        HoldNext(forget: false);
+        if (_tail is { } tail) StopDeck(tail.Deck);  // it goes on with "Play"
         SetPlaying(false);
         FollowSounds();
     }
@@ -1211,7 +1221,7 @@ public partial class MainWindow
         Timeline.SeqPosition = seq;  // also determines the segment under the playhead
         if (_edit.Head is { Deleted: false })
         {
-            double source = Math.Clamp(_edit.ToSource(seq), 0, Math.Max(0, _edit.Duration - 0.01));
+            double source = Math.Clamp(_edit.ToSource(seq), _edit.Head.Start, Math.Max(_edit.Head.Start, _edit.Head.End - 0.01));
             _jumpGuard = DateTime.UtcNow.AddMilliseconds(250);
             _jumpTo = source;
             if (Player.Source != null) SeekVideo(source);
@@ -1232,7 +1242,7 @@ public partial class MainWindow
     private void SeekVideo(double source)
     {
         OpenScrub();
-        Scrub.Show(source);
+        Scrub.Show(source - (_edit?.SourceAt(source)?.Offset ?? 0));
         if (Timeline.IsMouseCaptured && Scrub.IsReady)
         {
             _videoSeek = source;
@@ -1240,7 +1250,7 @@ public partial class MainWindow
             return;
         }
         _videoSeek = null;
-        Player.Position = TimeSpan.FromSeconds(source);
+        SeekFront(source);
         ReleaseScrub(source);
     }
 
@@ -1250,7 +1260,7 @@ public partial class MainWindow
         _videoSeek = null;
         if (Player.Source == null || !Editing) return;
         _jumpGuard = DateTime.UtcNow.AddMilliseconds(250);
-        Player.Position = TimeSpan.FromSeconds(source);
+        SeekFront(source);
         ReleaseScrub(source);
         RequestFxPreview();
     }
@@ -1275,28 +1285,23 @@ public partial class MainWindow
     {
         if (_edit == null || !Editing || _edit.Head is not { } s) return;
         double speed = Math.Clamp(Math.Round(s.SpeedAt(time) * 20) / 20 * _shuttle, 0.25, 8);
-        if (Math.Abs(Player.SpeedRatio - speed) > 0.01) Player.SpeedRatio = speed;
+        if (Math.Abs(Front.View.SpeedRatio - speed) > 0.01) Front.View.SpeedRatio = speed;
         double fade = s.Deleted ? (s.Gap ? 0 : 1) : s.FadeAt(time);
         FadeShade.Opacity = 1 - fade;
-        var track = _edit.Tracks.FirstOrDefault();
-        double gain = track == null ? 1 : _edit.IsSilent(track) ? 0 : Math.Pow(10, (track.Gain + (s.Deleted ? 0 : s.Volume)) / 20);
-        bool mixed = MixTracks(time, VolumeBar.Value * fade, s.Deleted ? 0 : s.Volume);
-        Player.Volume = mixed ? 0 : Math.Clamp(VolumeBar.Value * gain * fade, 0, 1);
-        GaplessMirrorVolume();  // Agent 3: during the seamless switch the second player plays
+        double rise = OverlapAt(s) is { } done ? Math.Sin(Math.PI / 2 * done) : 1;  // the sound of two overlapping clips crosses with constant power
+        PlayTracks(Front, VolumeBar.Value * fade * rise, s.Deleted ? 0 : s.Volume);
+        FollowTail();
         double level = 0;
         if (_isPlaying)
             foreach (int i in AudibleTracks())
             {
-                int[] peaks = Timeline.Waves[i].Peaks;
-                if (peaks.Length == 0) continue;
                 double own = Math.Pow(10, (_edit.Tracks[i].Gain + (s.Deleted ? 0 : s.Volume)) / 20);
-                level = Math.Max(level, peaks[Math.Clamp((int)(time / _edit.Duration * peaks.Length), 0, peaks.Length - 1)] / 100.0 * own * fade);
+                level = Math.Max(level, Timeline.LevelAt(i, time, time) / 100.0 * own * fade * rise);
             }
         Meter.Level = _clipLevel = level;
     }
 
     private double _clipLevel;  // what the tracks of the clip show on the meter; the music track may be louder
-    private EditAudio? _editAudio;
 
     /// <summary>
     /// The tracks to be heard. The mix is always the first track and already contains the others: while it is on, only it plays,
@@ -1309,39 +1314,8 @@ public partial class MainWindow
         return on.Count > 1 && on[0] == 0 && (Timeline.Waves[0].Name + " ").StartsWith("Mix ", StringComparison.Ordinal) ? [0] : on;
     }
 
-    /// <summary>Plays the tracks the player of Windows can't: anything but the first one alone. False = the player's own sound counts.</summary>
-    private bool MixTracks(double time, double volume, double segmentGain)
-    {
-        var tracks = AudibleTracks();
-        bool needed = tracks.Count > 1 || (tracks.Count == 1 && tracks[0] > 0);
-        if (needed && _currentPath != null && (_editAudio == null || _editAudio.FilePath != _currentPath))
-        {
-            CloseEditAudio();
-            try
-            {
-                _editAudio = new EditAudio(_currentPath);
-            }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
-            {
-                DebugLog.Write("WARN", "Edit audio: " + DebugLog.Msg(ex));
-                return false;
-            }
-        }
-        if (_editAudio is not { } audio) return false;
-        var gains = new float[_edit!.Tracks.Count];
-        if (needed && !Player.IsMuted)
-            foreach (int i in tracks) gains[i] = (float)(volume * Math.Pow(10, (_edit.Tracks[i].Gain + segmentGain) / 20));
-        audio.Follow(Player.Position.TotalSeconds, Player.SpeedRatio, needed && _isPlaying && !_inGap, gains);
-        return needed && audio.Ready;
-    }
-
-    private void CloseEditAudio()
-    {
-        _editAudio?.Dispose();
-        _editAudio = null;
-    }
-
-    private bool _inGap;                                   // Gap: time runs on without video
+    private readonly Stopwatch _jumpClock = new();
+    private bool _inGap;                                   // time runs on without a player: gap, backwards, freeze frame
     private double _gapFrom;                               // Sequence time on entering the gap
     private readonly Stopwatch _gapClock = new();
 
@@ -1358,7 +1332,7 @@ public partial class MainWindow
         if (!_isPlaying)
         {
             Meter.Level = 0;
-            _editAudio?.Follow(time, 1, false, []);
+            if (Front.Audio is { } quiet) quiet.Follow(Math.Max(0, time - Front.Offset), 1, false, []);
             return;
         }
         if (_inGap)
@@ -1366,32 +1340,33 @@ public partial class MainWindow
             TickGap();
             return;
         }
-        if (_bufShowing)  // Agent 3: seamless boundary, the second player is in front (MainWindow.Gapless.cs)
-        {
-            GaplessFront();
-            return;
-        }
         if (_edit.Head is not { } seg) return;
-        if (seg.Deleted)  // playback started in a gap
+        if (ByClock(seg))  // playback started in a gap
         {
             EnterGap(seg, Timeline.SeqPosition);
             return;
         }
-        bool arrived = time >= _jumpTo - 0.05 && time <= _jumpTo + 0.25 * Player.SpeedRatio + 0.1;
+        if (!Front.Opened) return;  // the next clip is still being opened
+        KeepRunning(Front);
+        if (_tail is { } under) KeepRunning(under.Deck);
+        bool arrived = time >= _jumpTo - 0.05 && time <= _jumpTo + 0.25 * Front.View.SpeedRatio + 0.1;
         if (arrived && _jumpClock.IsRunning)
         {
             DebugLog.Write("VIEW", $"Cut boundary with jump: {_jumpClock.ElapsedMilliseconds} ms until the new frame");
             _jumpClock.Reset();
         }
-        if (DateTime.UtcNow < _jumpGuard && !arrived) return;
-        GaplessPrepare(seg, time);
+        if (arrived) _jumpGuard = default;  // it really runs: from now on every position counts
+        else if (DateTime.UtcNow < _jumpGuard) return;
+        double played = seg.PlayOutput(Math.Clamp(time, seg.Start, seg.End));
+        OpenNext(seg, played);
         // Jump slightly before the end so that the gap caused by seeking in the video stays short
-        if (time >= seg.End - 0.03 * Player.SpeedRatio || time < seg.Start - 0.5)
+        bool ended = Front.View.NaturalDuration is { HasTimeSpan: true } whole && Front.View.Position >= whole.TimeSpan;  // it may be a little shorter than measured
+        if (time >= seg.End - 0.03 * Front.View.SpeedRatio || time < seg.Start - 0.5 || seg.Under > 0 && played >= seg.SeqLength || ended)
         {
-            if (!GaplessSwap(seg)) NextSegment(seg);
+            NextSegment(seg);
             return;
         }
-        ShowSeq(_edit.StartOf(seg) + seg.PlayOutput(Math.Clamp(time, seg.Start, seg.End)));
+        ShowSeq(_edit.StartOf(seg) + played);
         Timeline.Follow();
     }
 
@@ -1399,28 +1374,22 @@ public partial class MainWindow
     private void NextSegment(EditSegment seg)
     {
         if (_edit == null) return;
-        double seqEnd = _edit.StartOf(seg) + seg.OutputLength;
-        var next = _edit.Segments.Skip(_edit.Segments.IndexOf(seg) + 1).FirstOrDefault(x => x.InSequence);
+        double seqEnd = _edit.StartOf(seg) + seg.SeqLength;
+        var next = NextOf(seg);
         if (next == null)
         {
             PausePlayback();
             ShowSeq(_edit.OutputLength);
             return;
         }
-        if (next.Deleted)
+        if (ByClock(next))
         {
             ShowSeq(seqEnd + 1e-4);
             EnterGap(next, seqEnd);
             return;
         }
+        if (seg.Under > 0 || Math.Abs(next.Start - seg.End) > 0.03 || Math.Abs(next.Speed - seg.Speed) > 0.001) GoTo(next, seg.Under > 0 && CanTail(seg) ? seg : null);
         ShowSeq(seqEnd + 1e-4);
-        if (Math.Abs(next.Start - seg.End) > 0.03 || Math.Abs(next.Speed - seg.Speed) > 0.001)
-        {
-            _jumpClock.Restart();
-            _jumpGuard = DateTime.UtcNow.AddMilliseconds(250);
-            _jumpTo = next.Start;
-            Player.Position = TimeSpan.FromSeconds(next.Start);
-        }
     }
 
     private void EnterGap(EditSegment gap, double from)
@@ -1428,43 +1397,49 @@ public partial class MainWindow
         _inGap = true;
         _gapFrom = from;
         _gapClock.Restart();
-        Player.Pause();
-        _editAudio?.Follow(0, 1, false, []);
+        StopTail();
+        StopDeck(Front);
+        if (!gap.Deleted) OpenScrub();
         ShowSeq(from);
     }
 
     private void TickGap()
     {
-        if (_edit?.Head is not { Deleted: true } gap)
+        if (_edit?.Head is not { } gap || !ByClock(gap))
         {
             _inGap = false;
             return;
         }
-        double seq = _gapFrom + _gapClock.Elapsed.TotalSeconds * _shuttle, end = _edit.StartOf(gap) + gap.OutputLength;
+        double seq = _gapFrom + _gapClock.Elapsed.TotalSeconds * _shuttle, end = _edit.StartOf(gap) + gap.SeqLength;
         if (seq < end)
         {
             ShowSeq(seq);
+            if (!gap.Deleted)  // the picture comes from the frame reader
+            {
+                OpenScrub();
+                double source = gap.ToSource(seq - _edit.StartOf(gap));
+                Scrub.Show(source - (_edit.SourceAt(source)?.Offset ?? 0));
+            }
             Timeline.Follow();
             return;
         }
         _inGap = false;
-        var next = _edit.Segments.Skip(_edit.Segments.IndexOf(gap) + 1).FirstOrDefault(x => x.InSequence);
+        var next = NextOf(gap);
         if (next == null)
         {
             PausePlayback();
             ShowSeq(_edit.OutputLength);
             return;
         }
-        ShowSeq(end + 1e-4);
-        if (next.Deleted)
+        if (ByClock(next))
         {
+            ShowSeq(end + 1e-4);
             EnterGap(next, end);
             return;
         }
-        _jumpGuard = DateTime.UtcNow.AddMilliseconds(250);
-        _jumpTo = next.Start;
-        Player.Position = TimeSpan.FromSeconds(next.Start);
-        Player.Play();
+        GoTo(next, null);
+        ShowSeq(end + 1e-4);
+        if (Scrub.IsVisible) ReleaseScrub(next.Start);
     }
 
     /// <summary>Play from the timeline position; from the end it starts over.</summary>
@@ -1499,7 +1474,7 @@ public partial class MainWindow
         foreach (var s in _edit.Sequence)
         {
             cuts.Add(running);
-            running += s.OutputLength;
+            running += s.SeqLength;
         }
         cuts.Add(running);
         EdSeekSeq(direction < 0 ? cuts.LastOrDefault(c => c < at - 0.01) : cuts.FirstOrDefault(c => c > at + 0.01, _edit.OutputLength));
@@ -1711,6 +1686,7 @@ public partial class MainWindow
             Directory.CreateDirectory(Path.GetDirectoryName(spec)!);
             var job = project.ToSpec();
             layers = AttachPictures(project, job, Math.Max(_editWidth, 640) * project.CropW);
+            CheckSources(project);
             AttachSounds(project, job);
             await File.WriteAllTextAsync(spec, job.ToJsonString());
             if (gif)  // Leftovers of earlier crashes; the window exists only once, so none of them belongs to a running export

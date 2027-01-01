@@ -174,14 +174,22 @@ public partial class MainWindow
         {
             if (e.OriginalSource is not ToggleButton { DataContext: RecordingRow row } tile) return;
             tile.SetCurrentValue(ToggleButton.IsCheckedProperty, row.InEdit);  // the click only asks for it
-            OnClipPicked(row);
-            RefreshLibrary();
+            AddClip(row.FilePath);
         }));
-        void Fit() => rows.Height = Math.Max(60, LibraryPages.ActualHeight - 46);
+        rows.ContextMenu = new ContextMenu();
+        rows.ContextMenuOpening += (_, e) =>
+        {
+            if ((e.OriginalSource as FrameworkElement)?.DataContext is RecordingRow row) rows.ContextMenu = ClipMenu(row);
+            else e.Handled = true;
+        };
+        void Fit() => rows.Height = Math.Max(60, LibraryPages.ActualHeight - 90);
         LibraryPages.SizeChanged += (_, _) => Fit();
         Fit();
         ChipRow(PageClips, [("", L.T("Alle")), ("clips", L.T("Clips")), ("recordings", L.T("Aufnahmen")), ("favourites", L.T("Favoriten"))], id => { _clipFilter = id; RefreshLibrary(); });
         PageClips.Children.Add(rows);
+        var fromPc = FxButton(L.T("Datei vom PC hinzufügen"), (_, _) => PickClips());
+        fromPc.Margin = new Thickness(2, 10, 4, 0);
+        PageClips.Children.Add(fromPc);
         List<RecordingRow> shown = [];
         _libraryRefresh["Clips"] = () =>
         {
@@ -191,14 +199,13 @@ public partial class MainWindow
                 shown = list;
                 rows.ItemsSource = list.Chunk(3).ToList();
             }
-            foreach (var r in list) r.InEdit = r.FilePath == _currentRow?.FilePath;
+            foreach (var r in list) r.InEdit = InVideo(r.FilePath);
         };
     }
 
-    /// <summary>A click opens the clip in the editor.</summary>
-    private void OnClipPicked(RecordingRow row)
+    /// <summary>Leaves this video and opens another clip.</summary>
+    private void OpenInEditor(RecordingRow row)
     {
-        if (row.FilePath == _currentRow?.FilePath) return;
         if (_export != null)
         {
             ShowToast(L.T("Während des Exports lässt sich kein anderer Clip öffnen."));
@@ -240,7 +247,7 @@ public partial class MainWindow
             o => (FxSegment?.Transition ?? "") == o.Id, _ => FxSegment != null,
             o =>
             {
-                if (FxSegment is { } s) Change(_ => { s.Transition = o.Id; return true; });
+                if (FxSegment is { } s) Change(p => { SetTransition(p, s, o.Id); return true; });
                 TabPicture.IsChecked = true;
             });
 }

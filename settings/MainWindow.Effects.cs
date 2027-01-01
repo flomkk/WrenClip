@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 
 namespace WrenClip.Settings;
@@ -81,22 +82,51 @@ public partial class MainWindow
     // ------------------------------------------------------------------ live preview during playback (approximation)
 
     private ColorGradeEffect? _liveColor;
-    private TranslateTransform? _liveMove;
-    private ScaleTransform? _liveScale;
-    private RotateTransform? _liveTurn;
+    private readonly Pose _pose = new(), _tailPose = new();
+
+    /// <summary>Place, size and rotation of the picture on a player.</summary>
+    private sealed class Pose
+    {
+        private readonly TranslateTransform _move = new();
+        private readonly ScaleTransform _scale = new();
+        private readonly RotateTransform _turn = new();
+        private readonly TransformGroup _all = new();
+        private double _opacity = 1;
+
+        public Pose()
+        {
+            _all.Children.Add(_scale);
+            _all.Children.Add(_turn);
+            _all.Children.Add(_move);
+        }
+
+        public void Set(EditKey? v, Size picture)
+        {
+            _scale.ScaleX = _scale.ScaleY = Math.Max(0.01, v?.Scale ?? 1);
+            _turn.Angle = v?.Rotation ?? 0;
+            (_move.X, _move.Y) = ((v?.PosX ?? 0) * picture.Width, (v?.PosY ?? 0) * picture.Height);
+            _opacity = Math.Clamp(v?.Opacity ?? 1, 0, 1);
+        }
+
+        public void PutOn(FrameworkElement e, Effect? color)
+        {
+            if (!ReferenceEquals(e.Effect, color)) e.Effect = color;
+            if (!ReferenceEquals(e.RenderTransform, _all)) (e.RenderTransformOrigin, e.RenderTransform) = (new Point(0.5, 0.5), _all);
+            if (e.Opacity != _opacity) e.Opacity = _opacity;
+        }
+    }
+
+    private void Dress(Effect? color)
+    {
+        foreach (var e in new FrameworkElement[] { Front.View, PlayerPoster, Scrub }) _pose.PutOn(e, color);
+        if (_tail is { } tail) _tailPose.PutOn(tail.Deck.View, color);
+    }
 
     /// <summary>Color as a pixel shader, motion as a transform on the video. Both are an approximation (sharpening and reverse are missing); effects and transitions: MainWindow.LiveFx.cs.</summary>
     private void ApplyLiveFx()
     {
         ApplyLiveFxCore();
         ApplyLivePicture();
-        if (_buf != null)  // the second player (seamless boundary) shows the same color and motion
-        {
-            _buf.Effect = Player.Effect;
-            _buf.RenderTransformOrigin = Player.RenderTransformOrigin;
-            _buf.RenderTransform = Player.RenderTransform;
-            _buf.Opacity = Player.Opacity;
-        }
     }
 
     private void ApplyLiveFxCore()
@@ -106,67 +136,37 @@ public partial class MainWindow
             ClearLiveFx();
             return;
         }
+        Effect? color = null;
         if (_edit.Color.Active)
         {
             try
             {
                 _liveColor ??= new ColorGradeEffect();
                 _liveColor.Set(_edit.Color);
-                Player.Effect = PlayerPoster.Effect = _liveColor;
+                color = _liveColor;
             }
             catch (Exception ex)  // no shader support: carry on without the approximation, the still stays
             {
                 DebugLog.Write("WARN", "Color shader not available: " + DebugLog.Msg(ex));
-                Player.Effect = PlayerPoster.Effect = null;
             }
-        }
-        else
-        {
-            Player.Effect = PlayerPoster.Effect = null;
         }
         var s = _edit.Segments[_edit.IndexAt(Timeline.Position)];
-        if (s.Deleted || !s.HasMotion)
+        var size = PictureRect().Size;
+        _pose.Set(s.Deleted || !s.HasMotion ? null : s.ValuesAt(Math.Clamp(Timeline.Position, s.Start, s.End)), size);
+        if (_tail is { } tail)
         {
-            ResetLiveMotion();
-            return;
+            var under = tail.Segment;
+            _tailPose.Set(!under.HasMotion ? null : under.ValuesAt(Math.Clamp(tail.Deck.View.Position.TotalSeconds + tail.Deck.Offset, under.Start, under.End)), size);
         }
-        var v = s.ValuesAt(Math.Clamp(Timeline.Position, s.Start, s.End));
-        if (_liveMove == null)
-        {
-            _liveMove = new TranslateTransform();
-            _liveScale = new ScaleTransform();
-            _liveTurn = new RotateTransform();
-            var group = new TransformGroup();
-            group.Children.Add(_liveScale);
-            group.Children.Add(_liveTurn);
-            group.Children.Add(_liveMove);
-            foreach (UIElement e in new UIElement[] { Player, PlayerPoster })
-            {
-                e.RenderTransformOrigin = new Point(0.5, 0.5);
-                e.RenderTransform = group;
-            }
-        }
-        _liveScale!.ScaleX = _liveScale.ScaleY = Math.Max(0.01, v.Scale);
-        _liveTurn!.Angle = v.Rotation;
-        _liveMove.X = v.PosX * PictureRect().Width;
-        _liveMove.Y = v.PosY * PictureRect().Height;
-        Player.Opacity = PlayerPoster.Opacity = Math.Clamp(v.Opacity, 0, 1);
-    }
-
-    private void ResetLiveMotion()
-    {
-        if (_liveMove == null) return;
-        _liveScale!.ScaleX = _liveScale.ScaleY = 1;
-        _liveTurn!.Angle = 0;
-        _liveMove.X = _liveMove.Y = 0;
-        Player.Opacity = PlayerPoster.Opacity = 1;
+        Dress(color);
     }
 
     /// <summary>On leaving the edit view: the normal player shows the video unchanged.</summary>
     private void ClearLiveFx()
     {
-        if (Player.Effect != null) Player.Effect = PlayerPoster.Effect = null;
-        ResetLiveMotion();
+        _pose.Set(null, default);
+        _tailPose.Set(null, default);
+        Dress(null);
         ClearLivePicture();
         ShowPictures(0);
     }

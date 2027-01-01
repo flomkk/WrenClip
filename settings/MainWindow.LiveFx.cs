@@ -51,7 +51,7 @@ public partial class MainWindow
             return;
         }
         (_liveSequence, _liveSince) = (Timeline.SeqPosition, _liveClock.Elapsed);
-        _liveRate = _isPlaying && _edit.Head is { Deleted: false } head ? Player.SpeedRatio / Math.Max(0.1, head.SpeedAt(Timeline.Position)) : 1;
+        _liveRate = _isPlaying && _edit.Head is { Deleted: false } head ? Front.View.SpeedRatio / Math.Max(0.1, head.SpeedAt(Timeline.Position)) : 1;
         if (_isPlaying) PrepareBefore();
         bool busy = ShowLivePicture(_liveSequence);
         bool run = busy && _isPlaying;
@@ -100,7 +100,12 @@ public partial class MainWindow
         foreach (var s in _edit!.Sequence)
         {
             double length = s.OutputLength;
-            if (s is { HasTransition: true, Deleted: false } && Math.Abs(sequence - start) <= s.TransitionLen)
+            if (previous is { Under: > 0 } && sequence >= start && sequence < start + previous.Under)
+            {
+                (cut, level, white) = LiveOverlap(s, previous, sequence - start, crop);
+                busy = true;
+            }
+            else if (s is { HasTransition: true, Deleted: false } && Math.Abs(sequence - start) <= s.TransitionLen)
             {
                 double whole = Math.Min(s.TransitionLen, length);
                 bool alone = previous is not { Deleted: false }, dip = s.Transition is "dipBlack" or "dipWhite";
@@ -119,7 +124,7 @@ public partial class MainWindow
                 }
             }
             previous = s;
-            start += length;
+            start += s.SeqLength;
             if (start > sequence + 60) break;
         }
         if (!ReferenceEquals(PictureCut.Effect, cut)) PictureCut.Effect = cut;
@@ -148,13 +153,13 @@ public partial class MainWindow
         foreach (var s in _edit!.Sequence)
         {
             if (start > _liveSequence + 4) break;
-            if (s is { HasTransition: true, Deleted: false } && s.Transition is not ("dipBlack" or "dipWhite") && previous is { Deleted: false } && start + s.TransitionLen > _liveSequence)
+            if (s is { HasTransition: true, Deleted: false } && s.Transition is not ("dipBlack" or "dipWhite") && previous is { Deleted: false } && (previous.Under <= 0 || !CanTail(previous)) && start + s.TransitionLen > _liveSequence)
             {
                 wanted = previous;
                 break;
             }
             previous = s;
-            start += s.OutputLength;
+            start += s.SeqLength;
         }
         if (wanted == null || _currentRow is not { } row) return;
         string key = BeforeKey(wanted);

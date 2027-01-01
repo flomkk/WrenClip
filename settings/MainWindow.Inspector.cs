@@ -203,18 +203,33 @@ public partial class MainWindow
         _transitionBox.SelectionChanged += (_, _) =>
         {
             if (_edLoading || FxSegment is not { } s || _transitionBox.SelectedItem is not EditOffer offer) return;
-            Change(_ => { s.Transition = offer.Id; return true; });
+            Change(p => { SetTransition(p, s, offer.Id); return true; });
         };
         string tip = L.T("Am Anfang dieses Segments, vom vorigen Segment aus. Überblenden hält das letzte Bild des vorigen Segments fest und blendet es aus; der Ton blendet mit konstanter Leistung.");
         OptionRow(part, L.T("Art"), _transitionBox, tip);
         _fxRefresh.Add(() => _transitionBox.SelectedItem = ((EditOffer[])_transitionBox.ItemsSource).FirstOrDefault(o => o.Id == (FxSegment?.Transition ?? "")));
         var length = AddChoice(part, L.T("Dauer"), [("0.5", L.T("0,5 s")), ("1", "1 s"), ("2", "2 s")],
-            () => (FxSegment?.TransitionLen ?? 1).ToString("0.##", Inv), v => { if (FxSegment is { } s) s.TransitionLen = double.Parse(v, Inv); });
+            () => (FxSegment?.TransitionLen ?? 1).ToString("0.##", Inv), v =>
+            {
+                if (FxSegment is not { } s) return;
+                s.TransitionLen = double.Parse(v, Inv);
+                if (_edit!.Previous(s) is { Under: > 0 }) _edit.Overlap(s, s.TransitionLen);
+            });
         _fxRefresh.Add(() => length.IsEnabled = FxSegment is { Transition.Length: > 0 });
+        var over = AddSwitch(part, L.T("Clips überlappen"), () => FxSegment is { } s && _edit!.Previous(s) is { Under: > 0 }, on => { if (FxSegment is { } s) _edit!.Overlap(s, on ? s.TransitionLen : 0); },
+            L.T("Beide Clips laufen während des Übergangs weiter, Bild und Ton. Das Video wird um diese Zeit kürzer. Oder zieh den Clip in der Zeitleiste ein Stück über den davor."));
+        _fxRefresh.Add(() => over.IsEnabled = FxSegment is { } s && _edit!.Previous(s) != null);
 
         Section(part, L.T("Blenden"));
         AddSlider(part, L.T("Einblenden"), 0, 5, 0.1, () => FxSegment?.FadeIn ?? 0, v => { foreach (var s in SelectedLive()) s.FadeIn = v; }, Seconds, L.T("Aus Schwarz und aus der Stille. Gilt für alle gewählten Segmente."));
         AddSlider(part, L.T("Ausblenden##Blende"), 0, 5, 0.1, () => FxSegment?.FadeOut ?? 0, v => { foreach (var s in SelectedLive()) s.FadeOut = v; }, Seconds, L.T("Nach Schwarz und in die Stille. Gilt für alle gewählten Segmente."));
+    }
+
+    /// <summary>Without a transition the clips touch again.</summary>
+    private static void SetTransition(EditProject project, EditSegment s, string kind)
+    {
+        s.Transition = kind;
+        if (kind == "") project.Overlap(s, 0);
     }
 
     // ------------------------------------------------------------------ motion with keyframes
