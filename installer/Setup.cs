@@ -87,18 +87,37 @@ namespace WrenClip.Setup
         /// <summary>Everything there is to choose, on one page.</summary>
         private void StartPage()
         {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string shown = _folder.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase) ? "%LocalAppData%" + _folder.Substring(local.Length) : _folder;
             string problem = Problem(_folder, out string space);
+            var page = new StackPanel();
+            page.Children.Add(new TextBlock { Text = T("Installieren nach", "Install to"), FontWeight = FontWeights.Medium, Margin = new Thickness(0, 0, 0, 7) });
+            var row = new DockPanel();
+            Button change = Action(T("Ändern", "Change"), ChooseFolder);
+            change.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(change, Dock.Right);
+            row.Children.Add(change);
+            row.Children.Add(new Border
+            {
+                Height = 38, CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x0E, 0x0E)), Padding = new Thickness(12, 0, 12, 0),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x35, 0x35, 0x35)), BorderThickness = new Thickness(1),
+                Child = new TextBlock { Text = shown, ToolTip = _folder, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },
+            });
+            page.Children.Add(row);
+            TextBlock note = Muted(problem ?? space, 7);
+            note.Margin = new Thickness(0, 7, 0, 20);
+            if (problem != null) note.Foreground = (Brush)Window.FindResource("Red");
+            page.Children.Add(note);
+            page.Children.Add(Check(T("Im Startmenü anzeigen", "Show in the Start menu"), null, "Start menu", _startMenu, v => _startMenu = v));
+            page.Children.Add(Check(T("Symbol auf dem Desktop", "Desktop icon"), null, "Desktop icon", _desktop, v => _desktop = v));
+            page.Children.Add(Check(T("Mit Windows starten", "Start with Windows"), null, "Autostart", _autostart, v => _autostart = v));
             Button install = Action(_existing ? T("Aktualisieren", "Update") : T("Installieren", "Install"), () => { ProgressPage(); Install(); }, true);
             install.IsEnabled = problem == null;
             Fill(_existing ? T("WrenClip aktualisieren", "Update WrenClip") : T("WrenClip installieren", "Install WrenClip"),
                  _existing ? T("Deine Clips und Einstellungen bleiben erhalten.", "Your clips and settings are kept.")
                            : T("Nur für dein Benutzerkonto, ohne Adminrechte.", "Only for your user account, no administrator rights."),
-                 Card(Row(T("Ordner", "Folder"), Short(_folder), InRow(T("Ändern", "Change"), ChooseFolder)),
-                      Switch(T("Eintrag im Startmenü", "Start menu entry"), null, "Start menu", _startMenu, v => _startMenu = v),
-                      Switch(T("Symbol auf dem Desktop", "Desktop icon"), null, "Desktop icon", _desktop, v => _desktop = v),
-                      Switch(T("Mit Windows starten", "Start with Windows"), T("Kannst du später in WrenClip ändern", "You can change this later in WrenClip"), "Autostart", _autostart, v => _autostart = v)),
+                 page,
                  Action(T("Abbrechen", "Cancel"), Window.Close), install);
-            Note(problem ?? space, problem != null);
         }
 
         /// <summary>Why the folder won't do, otherwise null. space = space figure.</summary>
@@ -143,18 +162,15 @@ namespace WrenClip.Setup
         private void ProgressPage()
         {
             Fill(_existing ? T("WrenClip wird aktualisiert", "Updating WrenClip") : T("WrenClip wird installiert", "Installing WrenClip"),
-                 T("Wird vorbereitet", "Preparing"), ProgressView());
+                 T("Das dauert nur ein paar Sekunden.", "This only takes a few seconds."), ProgressView());
         }
 
         private void DonePage()
         {
             Fill(_existing ? T("WrenClip ist aktuell", "WrenClip is up to date") : T("WrenClip ist installiert", "WrenClip is installed"),
                  _existing ? T("Deine Clips und Einstellungen sind unverändert.", "Your clips and settings are unchanged.")
-                           : T("Clips speicherst du im Spiel per Tastenkürzel, WrenClip zeigt es dir beim Start.", "You save clips in the game with a hotkey, WrenClip shows it when it starts."),
-                 Card(Row("Version", null, Build.Version),
-                      Row(T("Ordner", "Folder"), null, Short(_folder)),
-                      Row(T("Mit Windows starten", "Start with Windows"), null, _autostart ? T("An", "On") : T("Aus", "Off")),
-                      Switch(T("WrenClip jetzt starten", "Start WrenClip now"), null, "Start WrenClip", _launch, v => _launch = v)),
+                           : T("Im Spiel speicherst du Clips mit einem Tastenkürzel.", "In the game you save clips with a hotkey."),
+                 Check(T("WrenClip jetzt starten", "Start WrenClip now"), null, "Start WrenClip", _launch, v => _launch = v),
                  Action(T("Fertig", "Finish"), () => { if (_launch) Launch(); Window.Close(); }, true));
         }
 
@@ -163,7 +179,7 @@ namespace WrenClip.Setup
             Busy = false;
             Log.Fail("SETUP", "Installation failed");
             _launchPrevious = _update && IsWrenClip(_folder);
-            Fail(T("Nicht installiert", "Not installed"), reason,
+            Fill(T("Nicht installiert", "Not installed"), reason, ShowLog(),
                  Action(T("Schließen", "Close"), Window.Close), Action(T("Erneut versuchen", "Try again"), () => { ProgressPage(); Install(); }, true));
         }
 
@@ -196,8 +212,8 @@ namespace WrenClip.Setup
             try
             {
                 if (!await CloseWrenClip()) { Busy = false; Window.Close(); return; }
-                Get<TextBlock>("Sub").Text = T("Dateien werden kopiert", "Copying files");
-                Get<StackPanel>("Footer").Children.Clear();
+                Status(T("Dateien werden kopiert", "Copying files"));
+                NoCancel();
                 string[] locked = await Task.Run(() => backup.Locked());
                 if (locked != null)
                 {
