@@ -134,7 +134,7 @@ public partial class MainWindow
     /// <summary>Games and tags of the side bar lead into the gallery from every view.</summary>
     private void InGallery(Action change)
     {
-        bool open = GalleryRoot.Visibility == Visibility.Visible;
+        bool open = GalleryInFront;
         if (open) Apply();
         else Leave(() =>
         {

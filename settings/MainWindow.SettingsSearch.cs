@@ -12,7 +12,6 @@ public partial class MainWindow
     // Elements hidden by the filter with their previous visibility. Setting rows are not among them (SettingRow.IsFiltered).
     private readonly Dictionary<FrameworkElement, Visibility> _searchHidden = new();
     private Style? _hintStyle, _stageStyle;
-    private bool? _advancedBefore;
 
     private void OnSettingsSearchChanged(object sender, TextChangedEventArgs e)
     {
@@ -40,14 +39,10 @@ public partial class MainWindow
         _searchHidden.Clear();
         _hintStyle ??= (Style)FindResource("Hint");
         _stageStyle ??= (Style)FindResource("SettingStage");
-        // Matches under "Advanced" should be visible; afterwards as before again
-        if (words.Length > 0) _advancedBefore ??= AdvancedPanel.Visibility == Visibility.Visible;
-        ShowAdvanced(words.Length > 0 || (_advancedBefore ?? AdvancedPanel.Visibility == Visibility.Visible));
-        if (words.Length == 0) _advancedBefore = null;
-
         var pages = Tabs.Items.OfType<TabItem>().Where(page => page != DebugTab && page != TestTab).ToList();  // those two are not in the list
         var hits = pages.Where(page => page.Content is Panel content && FilterPage(content, page.Header + "", words)).ToList();
         foreach (var page in pages) page.Visibility = hits.Contains(page) ? Visibility.Visible : Visibility.Collapsed;
+        ShowGroups();
         if (hits.Count > 0 && !hits.Contains(Tabs.SelectedItem) && (words.Length > 0 || (Tabs.SelectedItem != DebugTab && Tabs.SelectedItem != TestTab))) Tabs.SelectedItem = hits[0];
 
         if (Tabs.Template.FindName("PageScroll", Tabs) is ScrollViewer scroll)
@@ -73,7 +68,6 @@ public partial class MainWindow
     {
         bool any = false, rowHit = false;
         TextBlock? heading = null;
-        Border? above = null;
         for (int i = first; i < panel.Children.Count; i++)
         {
             if (panel.Children[i] is not FrameworkElement child) continue;
@@ -81,8 +75,7 @@ public partial class MainWindow
             bool hit;
             switch (child)
             {
-                case Border stage when stage.Style == _stageStyle && stage.Child != SourceStage:  // Preview or log: stays as long as the card below has matches; the source selection is itself a setting
-                    above = stage;
+                case Border stage when stage.Style == _stageStyle:  // Preview, timeline or log on top of a card: stays as long as the card has matches
                     continue;
                 case SettingRow row:
                     rowHit = hit = Matches($"{ownScope} {Both(row.Title)} {row.Hint} {Texts(row.Content)}", words);
@@ -97,8 +90,6 @@ public partial class MainWindow
                     hit = FilterChildren(inner, 0, ownScope + " " + Both(heading?.Text ?? ""), words);
                     if (!hit) HideForSearch(child);
                     if (!hit && heading != null) HideForSearch(heading);
-                    if (!hit && above != null) HideForSearch(above);
-                    above = null;
                     break;
                 case Panel inner when HasRows(inner):  // only hidden rows: collapses by itself
                     hit = FilterChildren(inner, 0, ownScope, words);

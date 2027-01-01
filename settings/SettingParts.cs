@@ -139,6 +139,9 @@ public sealed class EdgeFade : Grid
 
     public ScrollViewer? Target { get => (ScrollViewer?)GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
 
+    /// <summary>Key of the color the content fades into.</summary>
+    public string Ground { get; set; } = "BgBrush";
+
     /// <summary>Taller and denser: the save bar is currently floating at the bottom.</summary>
     public bool IsTall { get => (bool)GetValue(IsTallProperty); set => SetValue(IsTallProperty, value); }
 
@@ -175,7 +178,7 @@ public sealed class EdgeFade : Grid
 
     private void Shape()
     {
-        Color solid = (TryFindResource("BgBrush") as SolidColorBrush)?.Color ?? Colors.Black;
+        Color solid = (TryFindResource(Ground) as SolidColorBrush)?.Color ?? Colors.Black;
         Color clear = Color.FromArgb(0, solid.R, solid.G, solid.B);
         _bottom.Height = IsTall ? 132 : 44;
         _bottom.Background = Fade(clear, solid, IsTall ? 0.78 : 1);

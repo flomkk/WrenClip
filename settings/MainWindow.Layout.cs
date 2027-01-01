@@ -50,16 +50,15 @@ public partial class MainWindow
             _cardPressed = false;  // the release after closing is not a click on the tile below
             _layoutMenuClosed = DateTime.UtcNow;
         };
-        WirePageHead();
         RecordingList.GotKeyboardFocus += (_, e) => ClearOfListHead(e.NewFocus as FrameworkElement);
         ArrangeHero();
         RootGrid.SizeChanged += (_, _) => UpdateSizes();
         DpiChanged += (_, _) => UpdateCardCache();
-        // Next to the centered settings and over the fixed column the mouse wheel still scrolls the page
+        // Next to the settings window and over the fixed column the mouse wheel still scrolls the page
         RootGrid.MouseWheel += (_, e) =>
         {
             if (e.Handled || TitleBar.IsMouseOver || AppDialog.IsOpen) return;
-            var page = SettingsRoot.IsVisible && !SettingsRoot.IsMouseOver ? Tabs.Template.FindName("PageScroll", Tabs) as ScrollViewer
+            var page = SettingsOpen ? SettingsBox.IsMouseOver ? null : Tabs.Template.FindName("PageScroll", Tabs) as ScrollViewer
                 : LibraryView.IsVisible && SplitHost.IsMouseOver ? LibraryScroll : null;
             if (page == null) return;
             e.Handled = true;
@@ -143,9 +142,10 @@ public partial class MainWindow
             _zoom = zoom;
             var scale = Scale(zoom);
             foreach (var page in new FrameworkElement[] { GalleryPage, SplitHost, ScreenshotsPage, UploadsPage }) page.LayoutTransform = scale;
-            SettingsRoot.LayoutTransform = Scale(1 + (zoom - 1) * 0.6);
+            SettingsBox.LayoutTransform = Scale(1 + (zoom - 1) * 0.6);
             UpdateFestive();
         }
+        SizeSettings(width, height, 1 + (zoom - 1) * 0.6);
         UpdateCardCache();
         LayoutHero();
 
@@ -291,16 +291,6 @@ public partial class MainWindow
             double hidden = ListHead.ActualHeight * _zoom + 8 - card.TranslatePoint(new Point(0, 0), LibraryScroll).Y;
             if (ListHeadBack.Amount > 0 && hidden > 0 && KeyboardInUse) LibraryScroll.ScrollToVerticalOffset(LibraryScroll.VerticalOffset - hidden);
         }, System.Windows.Threading.DispatcherPriority.Loaded);
-    }
-
-    /// <summary>The button on the right of the page header moves with its height.</summary>
-    private void WirePageHead()
-    {
-        Tabs.ApplyTemplate();
-        if (Tabs.Template.FindName("PageHead", Tabs) is not PageHead head) return;
-        void Place() => PageTools.RenderTransform = new TranslateTransform(0, 34 - 22 * head.Amount);
-        head.Moved += Place;
-        Place();
     }
 
     private int NewsColumns

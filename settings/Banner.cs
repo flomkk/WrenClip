@@ -35,41 +35,12 @@ public sealed class BannerTile : FrameworkElement
     }
 }
 
-/// <summary>Header of a page: heading and one sentence of explanation (Glyph stays for the page list and the search).</summary>
+/// <summary>Title of a settings page, first element of every page. The style SettingsTabs shows it above the page.</summary>
 public sealed class BannerHead : Control
 {
-    public static readonly DependencyProperty GlyphProperty = DependencyProperty.Register(nameof(Glyph), typeof(string), typeof(BannerHead), new PropertyMetadata(""));
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(BannerHead), new PropertyMetadata(""));
-    public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(BannerHead), new PropertyMetadata(""));
 
-    public string Glyph { get => (string)GetValue(GlyphProperty); set => SetValue(GlyphProperty, value); }
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-    public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
-
-    private double _fold = -1;
-
-    /// <summary>Only in the fixed header (PageHead): 0 = heading and sentence, 1 = only the small heading.</summary>
-    public double Fold
-    {
-        get => Math.Max(0, _fold);
-        set
-        {
-            _fold = value;
-            ApplyFold();
-        }
-    }
-
-    public override void OnApplyTemplate()
-    {
-        base.OnApplyTemplate();
-        ApplyFold();
-    }
-
-    private void ApplyFold()
-    {
-        if (_fold < 0) return;
-        RenderTransform = new TranslateTransform(0, 28 - 15 * _fold);
-        if (GetTemplateChild("HeadTitle") is FrameworkElement title) title.RenderTransform = new ScaleTransform(1 - 0.22 * _fold, 1 - 0.22 * _fold);
-        if (GetTemplateChild("HeadText") is FrameworkElement text) text.Opacity = Math.Max(0, 1 - 2.2 * _fold);
-    }
 }
+
+

@@ -23,7 +23,7 @@ public partial class MainWindow
         Activated += (_, _) => UpdateFestive();
         Deactivated += (_, _) => UpdateFestive();
         StateChanged += (_, _) => UpdateFestive();
-        foreach (var view in new FrameworkElement[] { LibraryView, ScreenshotsView, UploadsView, SettingsRoot, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
+        foreach (var view in new FrameworkElement[] { LibraryView, ScreenshotsView, UploadsView, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
         foreach (var page in new[] { ScreenshotsScroll, UploadsScroll }) page.ScrollChanged += (_, _) => ScrollFestive();
         PreviewMouseDown += (_, _) => Sky.EndMidnight();
         PreviewKeyDown += (_, _) => Sky.EndMidnight();
@@ -52,16 +52,15 @@ public partial class MainWindow
 
     private void UpdateFestive()
     {
-        bool open = LibraryView.IsVisible || SettingsRoot.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
+        bool open = LibraryView.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
         Sky.Visibility = open && Festive.Instance.Season != Season.None ? Visibility.Visible : Visibility.Hidden;  // not collapsed: it needs its size for drawing
         Sky.Show(Festive.Instance.Season, Festive.Instance.Moves, open && IsActive && WindowState != WindowState.Minimized && !DialogHost.IsVisible);
-        Sky.Hang(SettingsRoot.IsVisible ? SideWidth + 236 * SettingsRoot.LayoutTransform.Value.M11 + 2 : SideWidth);  // width of the page list (style SettingsTabs)
+        Sky.Hang(SideWidth);
         ScrollFestive();
     }
 
-    /// <summary>The page heading of the settings stays in place, so the trimming does too.</summary>
     private void ScrollFestive() =>
-        Sky.Scroll(SettingsRoot.IsVisible ? 0 : UploadsView.IsVisible ? UploadsScroll.VerticalOffset : ScreenshotsView.IsVisible ? ScreenshotsScroll.VerticalOffset : LibraryScroll.VerticalOffset);
+        Sky.Scroll(UploadsView.IsVisible ? UploadsScroll.VerticalOffset : ScreenshotsView.IsVisible ? ScreenshotsScroll.VerticalOffset : LibraryScroll.VerticalOffset);
 
     /// <summary>A clip is being saved, by the button or by the hotkey.</summary>
     private void Celebrate()

@@ -21,7 +21,8 @@ public partial class MainWindow
     /// <summary>Locks the row while working and shows "Remove" as long as the service is set up.</summary>
     private void UpdateSensorRow(string? status = null)
     {
-        OvCpuTempRow.Hint = status ?? (SensorSetup.IsInstalled() ? L.T("Rot ab 90 °C") : L.T("Rot ab 90 °C, die Temperatur braucht einen Kernel-Treiber"));
+        OvTempRow.Hint = status ?? "";
+        OvCpuTemp.ToolTip = SensorSetup.IsInstalled() ? L.T("Rot ab 90 °C") : L.T("Rot ab 90 °C, die Temperatur braucht einen Kernel-Treiber");
         OvCpuTemp.IsEnabled = OvSensorRemove.IsEnabled = !_sensorBusy;
         OvSensorRemove.Visibility = SensorSetup.IsInstalled() ? Visibility.Visible : Visibility.Collapsed;
     }

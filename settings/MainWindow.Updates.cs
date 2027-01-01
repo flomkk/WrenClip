@@ -123,17 +123,19 @@ public partial class MainWindow
                     L.T("Kennen die Sensoren von AMD und Intel"), state?.ModulesUpdate == true,
                     (L.T("Versionen"), "https://github.com/namazso/PawnIO.Modules/releases"),
                     (L.T("Quellcode"), "https://github.com/namazso/PawnIO.Modules"));
-        UpdBuildText.Text = L.F("Build {0}, {1} ({2})", AppInfo.BuildDate, AppInfo.WindowsName, AppInfo.WindowsBuild);
+        UpdBuildRow.Hint = L.F("Build {0}, {1} ({2})", AppInfo.BuildDate, AppInfo.WindowsName, AppInfo.WindowsBuild);
 
         if (words.Length > 0) ApplySettingsSearch(words);
     }
+
+    private string _checkText = "";  // when the last check was and how it went, in the row of WrenClip
 
     private void ShowUpdateHead()
     {
         string last = _updates?.Checked is { } time
             ? L.F("Zuletzt geprüft {0}.", DayAndTime(time))
             : L.T("Noch nicht geprüft.");
-        UpdHead.Text = _checking ? L.T("Wird geprüft …")
+        string text = _checking ? L.T("Wird geprüft …")
             : _updates?.AskAgain is { } again && again > DateTime.Now ? L.F("GitHub bittet um eine Pause, {0} geht es weiter.", DayAndTime(again)) + "\n" + last
             : _checkFailed ? L.T("Prüfen nicht möglich, besteht eine Internetverbindung?") + "\n" + last
             : UpdatesPaused ? (UpdSecurity.IsChecked == true ? L.T("Updates sind pausiert, Sicherheitsupdates nicht.") : L.T("Updates sind pausiert.")) + " " + last
@@ -141,6 +143,7 @@ public partial class MainWindow
                 ? last + "\n" + L.F("PawnIO und Sensor-Module sind {0} wieder dran, damit GitHub nicht sperrt.", DayAndTime(parts))
             : _updates?.Error.Length > 0 ? L.T("Die letzte Prüfung ist fehlgeschlagen.") + "\n" + last
             : last;
+        _checkText = text.Replace("\n", " ");
         ShowCheckButton();
     }
 
@@ -165,21 +168,10 @@ public partial class MainWindow
 
     /// <summary>Adds the day on which the installed version came out, if it is known.</summary>
     private static string WithSince(string text, UpdatePart? part) =>
-        SinceDate(part) is { } date ? L.F("{0}, erschienen am {1}", text, date) : text;
+        SinceDate(part) is not { } date ? text : text.Length > 0 ? L.F("{0}, erschienen am {1}", text, date) : L.F("Erschienen am {0}", date);
 
     private static string? SinceDate(UpdatePart? part) =>
         DateTime.TryParse(part?.Since, System.Globalization.CultureInfo.InvariantCulture, out DateTime time) ? Lang.Date(time) : null;
-
-    /// <summary>Icon on the left: check mark in accent color if everything is current, green for an update, otherwise faint.</summary>
-    private static void ShowRowState(SettingRow row, bool current, bool update, string otherwise)
-    {
-        row.Glyph = current ? "\uE73E" : otherwise;
-        row.ApplyTemplate();
-        if (row.Template.FindName("GlyphText", row) is not TextBlock glyph) return;
-        if (current) glyph.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-        else if (update) glyph.SetResourceReference(TextBlock.ForegroundProperty, "UpdateBrush");
-        else glyph.ClearValue(TextBlock.ForegroundProperty);
-    }
 
     private void ShowAppRow(UpdateState? state)
     {
@@ -192,7 +184,6 @@ public partial class MainWindow
         UpdAppButton.Visibility = update ? Visibility.Visible : Visibility.Collapsed;
         UpdAppButton.IsEnabled = !_installing;
         UpdAppNews.Visibility = !update && !UpdatesPaused && state != null && IsWeb(state.App.Page) ? Visibility.Visible : Visibility.Collapsed;
-        ShowRowState(UpdAppRow, current, (update || waits) && !gap, gap ? "\uE7BA" : update || waits ? "\uE896" : "\uE946");
         if (update)
         {
             UpdatePart app = state!.App;
@@ -210,17 +201,17 @@ public partial class MainWindow
         }
         else
         {
-            UpdAppRow.Title = "WrenClip";
-            UpdAppRow.Hint = current && state!.IsBeta && state.TakesBeta ? WithSince(L.F("Version {0} (Beta) ist aktuell", AppInfo.Version), state.App)
-                : current && state!.IsBeta ? L.F("Version {0} ist noch eine Beta, die nächste fertige Version löst sie ab", AppInfo.Version)
-                    + (SinceDate(state.App) is { } date ? ". " + L.F("Erschienen am {0}", date) : "")
-                : current ? WithSince(L.F("Version {0} ist aktuell", AppInfo.Version), state!.App)
-                : WithSince(L.F("Version {0}", AppInfo.Version), state?.App) + (UpdatesPaused ? "" : ". " + (state == null ? L.T("Noch nicht geprüft.") : L.T("Für WrenClip ist noch keine Update-Quelle hinterlegt")));
+            UpdAppRow.Title = "WrenClip " + AppInfo.Version + (state?.IsBeta == true ? " Beta" : "");
+            string text = current && state!.IsBeta && !state.TakesBeta ? L.T("Die nächste fertige Version löst diese Beta ab")
+                : current ? L.T("Ist aktuell")
+                : !UpdatesPaused && state != null ? L.T("Für WrenClip ist noch keine Update-Quelle hinterlegt") : "";
+            UpdAppRow.Hint = WithSince(text, state?.App);
         }
+        UpdAppRow.Hint = UpdAppRow.Hint.Length > 0 ? UpdAppRow.Hint.TrimEnd('.') + ". " + _checkText : _checkText;
         ShowExtra(UpdAppExtra);
     }
 
-    /// <summary>The addition under a row together with its icon column.</summary>
+    /// <summary>The addition under a row.</summary>
     private static void ShowExtra(StackPanel extra) =>
         ((FrameworkElement)extra.Parent).Visibility = extra.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -251,7 +242,6 @@ public partial class MainWindow
             : current ? WithSince(L.F("{0}, aktuell", purpose), part)
             : state != null && installed.Length == 0 ? L.F("{0}, nicht eingerichtet", purpose)
             : WithSince(purpose, part);
-        ShowRowState(row, current, update && gaps.Count == 0, gaps.Count > 0 ? "\uE7BA" : update ? "\uE896" : "\uE946");
 
         button.Visibility = update ? Visibility.Visible : Visibility.Collapsed;
         button.IsEnabled = !_installing && !_sensorBusy;
@@ -348,7 +338,7 @@ public partial class MainWindow
             link.MouseEnter += (_, _) => link.TextDecorations = TextDecorations.Underline;
             link.MouseLeave += (_, _) => link.TextDecorations = null;
             link.Click += (_, _) => OpenWeb(url);
-            panel.Children.Add(new TextBlock(link) { FontSize = 13, Margin = new Thickness(0, 0, 18, 0) });
+            panel.Children.Add(new TextBlock(link) { FontSize = 13, Margin = new Thickness(panel.Children.Count > 0 ? 18 : 0, 0, 0, 0) });
         }
         return panel;
     }
@@ -463,6 +453,7 @@ public partial class MainWindow
         _checking = true;
         _checkFailed = false;
         ShowUpdateHead();
+        ShowAppRow(_updates);
         int code;
         try
         {

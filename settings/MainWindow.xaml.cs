@@ -51,6 +51,7 @@ public partial class MainWindow : Window, IDialogHost
         WirePreview();
         WireHotkeys();
         WirePages();
+        WireSettingsWindow();
         WireLevels();
         WireSource();
         WireFilmstrips();
@@ -102,12 +103,13 @@ public partial class MainWindow : Window, IDialogHost
             Tabs.SelectedItem = page;
             openSettings = true;
         }
-        ShowView(openSettings);
+        ShowView(false);
+        if (openSettings) ShowView(true);
         if (t < 0 && SetupIsOpen()) BeginSetup();
         // Restart after a language change: the message only appears here, in the new language
         if (args.Contains("--saved")) Okay(L.T("Einstellungen gespeichert"));
-        else if (args.Contains("--reset-all")) Okay(L.T("Alle Tabs auf Standard zurückgesetzt"));
-        else if (args.Contains("--reset-tab")) Okay(L.F("Tab „{0}“ auf Standard zurückgesetzt", GeneralTab.Header));
+        else if (args.Contains("--reset-all")) Okay(L.T("Alles auf Standard zurückgesetzt"));
+        else if (args.Contains("--reset-tab")) Okay(L.F("„{0}“ auf Standard zurückgesetzt", LookTab.Header));
         RefreshUploads();
         _uploadTimer.Start();
         StartShell();
@@ -145,13 +147,15 @@ public partial class MainWindow : Window, IDialogHost
             (RecordingTab, ["aufnahme", "recording", "video"]),
             (AudioTab, ["audio"]),
             (ReplayTab, ["instant replay", "replay"]),
-            (OutputTab, ["ausgabe", "output"]),
+            (StorageTab, ["speicherort", "ausgabe", "output", "storage"]),
             (ScreenshotsTab, ["screenshots"]),
             (YouTubeTab, ["youtube"]),
             (OverlayTab, ["overlay"]),
             (DebugTab, ["debug"]),
             (HotkeysTab, ["hotkeys", "tastenkürzel"]),
-            (GeneralTab, ["allgemein", "general"]),
+            (LookTab, ["allgemein", "general", "sprache und aussehen", "language and look"]),
+            (AppTab, ["app"]),
+            (HelpTab, ["hilfe und sicherung", "help"]),
             (UpdatesTab, ["updates"]),
         ];
         return name.Length == 0 ? null : pages.FirstOrDefault(p => (p.Page != DebugTab || DebugMode.On) && p.Names.Any(n => n.StartsWith(name, StringComparison.OrdinalIgnoreCase))).Page;
@@ -318,7 +322,7 @@ public partial class MainWindow : Window, IDialogHost
 
     private static string SecretHint() => Credentials.Exists(Credentials.ClientSecret)
         ? L.T("Gespeichert. Feld leer lassen, um es zu behalten.")
-        : L.T("Wird verschlüsselt gespeichert");
+        : L.T("Steht dort direkt daneben, wird verschlüsselt gespeichert");
 
     private void FillDeviceLists()
     {
@@ -540,7 +544,7 @@ public partial class MainWindow : Window, IDialogHost
     {
         var hotkeys = (JsonObject)_cfg.Section("hotkeys").DeepClone();
         if (!await SaveAsync() || SwitchLanguage()) return;
-        if (!await NewHotkeyConflictAsync(hotkeys) && !IsDirty) ShowView(false);  // saved → back to the gallery
+        if (!await NewHotkeyConflictAsync(hotkeys) && !IsDirty) CloseSettings();
     }
 
     private async void OnApply(object sender, RoutedEventArgs e)
@@ -559,7 +563,7 @@ public partial class MainWindow : Window, IDialogHost
     private static bool IsStandardDescription(string text) => text.Trim() is StandardDescription or "Aufgenommen mit WrenClip";
 
     /// <summary>
-    /// If another language was saved, the UI restarts itself and opens Settings > General again.
+    /// If another language was saved, the UI restarts itself and opens Settings > Language and look again.
     /// Returns true if the window is closing for that right now. A running export or a sign-in depends on this window:
     /// then the new language only applies afterwards.
     /// </summary>
@@ -601,7 +605,7 @@ public partial class MainWindow : Window, IDialogHost
     private void OnCancel(object sender, RoutedEventArgs e)
     {
         DiscardChanges();  // discard unsaved changes
-        ShowView(false);
+        CloseSettings();
     }
 
     // ------------------------------------------------------------------ reactions
@@ -631,7 +635,8 @@ public partial class MainWindow : Window, IDialogHost
         var hw = list.Where(x => x.Get("available", false) && x.Get("encoder", "") != "x264")
                      .GroupBy(x => x.Get("encoder", ""))
                      .Select(g => $"{g.Key.ToUpperInvariant()} ({g.First().Get("gpu", "")}): {string.Join(", ", g.Select(x => x.Get("codec", "")))}");
-        EncoderRow.Hint = L.F("Welcher Chip komprimiert. Verfügbar: {0}", hw.Any() ? string.Join(", ", hw) : L.T("kein Hardware-Encoder – es wird x264 verwendet"));
+        EncoderRow.Hint = hw.Any() ? L.T("Welcher Chip das Video komprimiert") : L.T("Kein Hardware-Encoder gefunden, es wird x264 verwendet");
+        EncoderRow.ToolTip = hw.Any() ? L.F("Verfügbar: {0}", string.Join(", ", hw)) : null;
 
         CodecRow.Hint = codec switch
         {
@@ -804,8 +809,7 @@ public partial class MainWindow : Window, IDialogHost
             _ => "Cyberpunk2077",
         }, RegexOptions.IgnoreCase);
         name = CleanFileName(name);
-        FileNamePreview.Text = $"{name}.{ContainerValue}";
-        FileNamePreview.ToolTip = FileNamePreview.Text;
+        PatternRow.Hint = $"{name}.{ContainerValue}";
         string program = L.T("{programm}");  // the core knows both spellings
         FileNamePattern.ToolTip = L.F("Platzhalter: {0}. {1} = Programm im Vordergrund (bei Fenster-Aufnahme das aufgenommene)",
                                       $"{{date}} {{time}} {program} {{source}} {{type}}", program);
@@ -1273,7 +1277,7 @@ public partial class MainWindow : Window, IDialogHost
         if (!IgnoreNav) ShowView(true);
     }
 
-    /// <summary>Switches the view. Without an argument: gallery, or the tab of the selected settings page.</summary>
+    /// <summary>Switches the view; the settings only lie over it. Without an argument: gallery.</summary>
     private void ShowView(bool settings, RadioButton? active = null)
     {
         if (IgnoreNav || _setupOpen) return;
@@ -1282,27 +1286,33 @@ public partial class MainWindow : Window, IDialogHost
             if (_lastNavTab is { } stay) MarkTab(stay);
             return;
         }
-        RadioButton tab = active ?? (settings ? NavSettings : NavGallery);
-        bool uploads = !settings && ReferenceEquals(tab, NavUploads), shots = !settings && ReferenceEquals(tab, NavScreenshots);
-        bool galleryWas = GalleryRoot.Visibility == Visibility.Visible, uploadsWas = UploadsView.Visibility == Visibility.Visible, settingsWas = SettingsRoot.Visibility == Visibility.Visible, shotsWas = ScreenshotsView.Visibility == Visibility.Visible;
+        if (settings)
+        {
+            MarkTab(_viewTab ?? NavGallery);  // the view behind stays the selected one
+            OpenSettings();
+            return;
+        }
+        RadioButton tab = active ?? NavGallery;
+        bool uploads = ReferenceEquals(tab, NavUploads), shots = ReferenceEquals(tab, NavScreenshots);
+        bool galleryWas = GalleryRoot.Visibility == Visibility.Visible, uploadsWas = UploadsView.Visibility == Visibility.Visible, shotsWas = ScreenshotsView.Visibility == Visibility.Visible;
         bool sameTab = ReferenceEquals(_lastNavTab, tab);
         CloseShot();
+        _viewTab = tab;
         MarkTab(tab);
         SettingsSearch.Clear();
-        GalleryRoot.Visibility = settings || uploads || shots ? Visibility.Collapsed : Visibility.Visible;
+        SettingsRoot.Visibility = Visibility.Collapsed;
+        GalleryRoot.Visibility = uploads || shots ? Visibility.Collapsed : Visibility.Visible;
         UploadsView.Visibility = uploads ? Visibility.Visible : Visibility.Collapsed;
         ScreenshotsView.Visibility = shots ? Visibility.Visible : Visibility.Collapsed;
-        SettingsRoot.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
         ShowUpdateHint();
-        if (settings && !settingsWas) Motion.Enter(SettingsRoot, 8, 220);  // Motion when opening the view (Motion.cs)
-        else if (uploads && !uploadsWas) Motion.Enter(UploadsView, 10, 220);
+        if (uploads && !uploadsWas) Motion.Enter(UploadsView, 10, 220);  // Motion when opening the view (Motion.cs)
         else if (shots && !shotsWas) Motion.Enter(ScreenshotsView, 10, 220);
-        else if (!settings && !uploads && !shots) { if (!galleryWas) { Motion.ArmStagger(); Motion.Enter(GalleryRoot, 0, 200); } }
-        if (settings || uploads || shots) SearchBox.Clear();
+        else if (!uploads && !shots) { if (!galleryWas) { Motion.ArmStagger(); Motion.Enter(GalleryRoot, 0, 200); } }
+        if (uploads || shots) SearchBox.Clear();
         ShowLibrary();  // End playback and release the file (otherwise WrenClip cannot replace it)
         if (uploads) RefreshUploads();
         else if (shots) ShowScreenshots();
-        else if (!settings)
+        else
         {
             LibraryScroll.ScrollToTop();
             // Another tab: the cards are in place immediately and fade in. They should glide only if something changes within the same view
@@ -1331,7 +1341,7 @@ public partial class MainWindow : Window, IDialogHost
             e.Handled = true;
             return;
         }
-        if (HandlePickKey(e))
+        if (!SettingsOpen && HandlePickKey(e))
         {
             e.Handled = true;
             return;
@@ -1339,7 +1349,7 @@ public partial class MainWindow : Window, IDialogHost
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !_fullscreen && !Editing)  // in the edit view: split
         {
             e.Handled = true;
-            if (GalleryRoot.Visibility == Visibility.Visible && LibraryView.Visibility == Visibility.Visible) FocusSearch();
+            if (GalleryInFront && LibraryView.Visibility == Visibility.Visible) FocusSearch();
             else Leave(() =>
             {
                 ShowView(false);
@@ -1347,13 +1357,14 @@ public partial class MainWindow : Window, IDialogHost
             });
             return;
         }
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SettingsRoot.Visibility == Visibility.Visible)
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SettingsOpen)
         {
             SettingsSearch.Focus();
             SettingsSearch.SelectAll();
             e.Handled = true;
             return;
         }
+        if (SettingsOpen) return;  // no key reaches the view behind
         if (Editing && e.Key == Key.Escape && Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase)
         {
             PlayerView.Focus();  // leave the text box first, not the edit view right away

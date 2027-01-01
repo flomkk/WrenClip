@@ -45,25 +45,18 @@ public partial class MainWindow
 
     private void OnShotStepChanged(object sender, RoutedEventArgs e) => UpdateShotSteps();
 
-    /// <summary>Numbers only for the steps that really happen; the link steps need "Upload".</summary>
+    /// <summary>The link steps need "Upload automatically".</summary>
     private void UpdateShotSteps()
     {
         if (ShotOpenLink == null) return;
         bool upload = ShotUpload.IsChecked == true;
-        int number = 0;
-        foreach (var (row, box, hint, needsUpload) in new[]
-        {
-            (ShotEditRow, ShotEdit, L.T("Zeichnen, zuschneiden und verpixeln"), false),
-            (ShotSaveRow, ShotSave, L.T("Als PNG in Bilder\\WrenClip"), false),
-            (ShotCopyImageRow, ShotCopyImage, L.T("Zum Einfügen mit Strg+V"), false),
-            (ShotUploadRow, ShotUpload, L.T("Mit dem Uploader für Bilder"), false),
-            (ShotCopyLinkRow, ShotCopyLink, L.T("In die Zwischenablage"), true),
-            (ShotOpenLinkRow, ShotOpenLink, L.T("Im Browser"), true),
-        })
-        {
-            row.Number = box.IsChecked == true && (upload || !needsUpload) ? (++number).ToString() : "";
-            row.Hint = needsUpload && !upload ? L.T("Braucht „Hochladen“") : hint;
-        }
+        ShotEditRow.Hint = L.T("Zeichnen, zuschneiden und verpixeln");
+        ShotSaveRow.Hint = L.T("Als PNG in Bilder\\WrenClip");
+        ShotCopyImageRow.Hint = L.T("Zum Einfügen mit Strg+V");
+        ShotUploadRow.Hint = L.T("Mit dem Uploader für Bilder");
+        ShotCopyLinkRow.Hint = upload ? L.T("In die Zwischenablage") : L.T("Braucht „Automatisch hochladen“");
+        ShotOpenLinkRow.Hint = upload ? L.T("Im Browser") : L.T("Braucht „Automatisch hochladen“");
+        ShotCopyLinkRow.IsEnabled = ShotOpenLinkRow.IsEnabled = upload;
     }
 
     private void CollectScreenshots(JsonObject section)
@@ -91,16 +84,15 @@ public partial class MainWindow
             _uploaders = [];
             StatusText.Text = L.F("Die Uploader sind nicht lesbar: {0}", ex.Message);
         }
-        foreach (var old in UploaderCard.Children.OfType<SettingRow>().ToList()) UploaderCard.Children.Remove(old);
-        foreach (var entry in _uploaders)
-            UploaderCard.Children.Insert(UploaderCard.Children.IndexOf(UploaderFoot), UploaderLine(new UploaderRow { Entry = entry, Info = UploaderInfo(entry.Item) }));
-        UploaderFoot.BorderThickness = new Thickness(0, _uploaders.Count > 0 ? 1 : 0, 0, 0);
-        UploaderCount.Text = _uploaders.Count == 0 ? L.T("Noch kein eigener Uploader") : L.F("{0} Uploader", _uploaders.Count);
+        foreach (var old in UploaderCard.Children.OfType<SettingRow>().Where(r => r.DataContext is UploaderRow).ToList()) UploaderCard.Children.Remove(old);
+        int at = UploaderCard.Children.IndexOf(UploaderHead);
+        foreach (var entry in _uploaders) UploaderCard.Children.Insert(++at, UploaderLine(new UploaderRow { Entry = entry, Info = UploaderInfo(entry.Item) }));
+        UploaderHead.Hint = _uploaders.Count == 0 ? L.T("Noch kein eigener Uploader") : L.F("{0} Uploader", _uploaders.Count);
     }
 
     private SettingRow UploaderLine(UploaderRow data)
     {
-        var test = new Button { Style = (Style)FindResource("Btn"), Content = L.T("Testen"), IsEnabled = data.Usable };
+        var test = new Button { Style = (Style)SettingsRoot.FindResource("Btn"), Content = L.T("Testen"), IsEnabled = data.Usable };
         ButtonGlyph.SetGlyph(test, "\uE768");
         test.Click += OnTestUploader;
         AutomationProperties.SetName(test, L.F("„{0}“ testen", data.Name));
@@ -109,7 +101,7 @@ public partial class MainWindow
         more.Click += (_, _) => OpenUploaderMenu(more, data);
         var row = new SettingRow
         {
-            Glyph = "\uE898", Title = data.Name, Hint = UploaderUse(data), DataContext = data, ToolTip = data.Info,
+            Title = data.Name, Hint = UploaderUse(data), DataContext = data, ToolTip = data.Info,
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { test, more } },
         };
         SettingRow.SetKeywords(row, data.Info);

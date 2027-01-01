@@ -74,7 +74,7 @@ public partial class MainWindow
             go();
             return;
         }
-        MarkTab(NavSettings);  // while asking, the old tab stays selected
+        MarkTab(_viewTab ?? NavGallery);  // while asking, the old tab stays selected
         Dispatcher.BeginInvoke(async () =>
         {
             if (!await ResolveChangesAsync()) stay?.Invoke();
@@ -126,7 +126,6 @@ public partial class MainWindow
         SettingsSearch.Clear();  // the search could hide the page or row
         if (SettingsRoot.Visibility != Visibility.Visible) ShowView(true);
         Tabs.SelectedItem = page;
-        MarkTab(NavSettings);
         row.Error = message;
         _errorRows.Add(row);
         if (field is TextBox box and not HotkeyBox)  // Hotkey boxes check themselves
@@ -162,7 +161,6 @@ public partial class MainWindow
                 SettingsSearch.Clear();
                 if (SettingsRoot.Visibility != Visibility.Visible) ShowView(true);
                 Tabs.SelectedItem = AudioTab;
-                MarkTab(NavSettings);
                 row.Problem = L.F("„{0}“ ist doppelt auf Spur {1} eingetragen.", row.Title, TrackNumber(row));
                 ShowAudioProblem(row);
                 return false;
@@ -171,11 +169,11 @@ public partial class MainWindow
             return FieldError(ReplayTab, ReplayLengthRow, L.T("Die Replay-Länge muss zwischen 0,5 und 120 Minuten liegen."),
                               ReplayLengths.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true));
         if (FileNamePattern.Text.Trim().Length == 0)
-            return FieldError(OutputTab, PatternRow, L.T("Gib einen Dateinamen ein."), FileNamePattern);
+            return FieldError(StorageTab, PatternRow, L.T("Gib einen Dateinamen ein."), FileNamePattern);
         if (!TryGetMinFreeMB(out _))
-            return FieldError(OutputTab, MinFreeRow, L.T("Gib eine Zahl von 0,25 bis 1024 GB ein."), MinFree);
+            return FieldError(StorageTab, MinFreeRow, L.T("Gib eine Zahl von 0,25 bis 1024 GB ein."), MinFree);
         if (LimitStorage.IsChecked == true && !TryGetStorageGB(out _))
-            return FieldError(OutputTab, LimitRow, L.F("Die Höchstgröße muss eine ganze Zahl von {0} bis {1} GB sein.", MinStorageGB, MaxStorageGB), MaxStorage);
+            return FieldError(StorageTab, LimitRow, L.F("Die Höchstgröße muss eine ganze Zahl von {0} bis {1} GB sein.", MinStorageGB, MaxStorageGB), MaxStorage);
         if (!int.TryParse(MaxUpload.Text, out int maxUpload) || maxUpload is < 0 or > 1 << 20)
             return FieldError(YouTubeTab, MaxUploadRow, L.F("Gib eine Zahl von 0 bis {0} ein.", 1 << 20), MaxUpload);
         foreach (var (_, box, row) in HotkeyRows)
@@ -193,7 +191,7 @@ public partial class MainWindow
         JsonObject ui = CollectFromUi();
         foreach (var (section, key, fallback, page, row, field) in new[]
         {
-            ("output", "folder", Core.DefaultVideoDir, OutputTab, FolderRow, OutputFolder),
+            ("output", "folder", Core.DefaultVideoDir, StorageTab, FolderRow, OutputFolder),
             ("replay", "bufferDir", Path.Combine(Core.LocalDir, "replay"), ReplayTab, ReplayDirRow, ReplayDir),
         })
         {
@@ -247,7 +245,7 @@ public partial class MainWindow
         // A sentence only if there is something to know: that things get deleted or the sign-in is missing
         string hint = ModeYouTube.IsChecked == true ? L.T("Die lokale Datei wird nach dem Hochladen gelöscht.") : "";
         if (ModeLocal.IsChecked != true && !Credentials.Exists(Credentials.RefreshToken))
-            hint = (hint + " " + L.T("YouTube ist noch nicht verbunden, das geht auf der Seite YouTube.")).TrimStart();
+            hint = (hint + " " + L.T("YouTube ist noch nicht verbunden.")).TrimStart();
         ModeRow.Hint = hint;
     }
 

@@ -396,36 +396,6 @@ public partial class MainWindow
         else UpdateSourceHint();
     }
 
-    // ------------------------------------------------------------------ advanced
-
-    private void OnAdvanced(object sender, RoutedEventArgs e) => ShowAdvanced(AdvancedPanel.Visibility != Visibility.Visible);
-
-    private void ShowAdvanced(bool open)
-    {
-        AdvancedPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        AdvancedButton.Content = open ? "\uE70E" : "\uE70D";
-        AdvancedButton.ToolTip = open ? L.T("Einklappen") : L.T("Ausklappen");
-    }
-
-    private void OnAdvancedRowClick(object sender, MouseButtonEventArgs e)
-    {
-        if (e.Handled) return;  // the arrow itself
-        OnAdvanced(sender, e);
-        e.Handled = true;
-    }
-
-    /// <summary>Collapsed, one line shows what is set.</summary>
-    private void UpdateAdvancedHint()
-    {
-        string codec = TagOf(Codec, "h264") switch { "hevc" => "HEVC", "av1" => "AV1", _ => "H.264" };
-        string encoder = TagOf(Encoder, "auto") switch
-        {
-            "nvenc" => "NVENC", "amf" => "AMF", "qsv" => "Quick Sync", "x264" => "x264", _ => L.T("Encoder automatisch"),
-        };
-        string rate = TagOf(RateControl, "vbr") switch { "cqp" => L.T("konstante Qualität"), "cbr" => L.T("konstante Bitrate"), _ => L.T("variable Bitrate") };
-        AdvancedRow.Hint = $"{codec}, {encoder}, {rate}";
-    }
-
     // ------------------------------------------------------------------ frame rate
 
     // Another number from the file (e.g. 144) shows 60 as in the core, but is kept until a frame rate is chosen

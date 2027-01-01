@@ -33,14 +33,12 @@ public partial class MainWindow
     {
         bool on = LimitStorage.IsChecked == true;
         MaxStorageBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        LimitRow.Hint = on ? L.T("Älteste Clips werden endgültig gelöscht, Favoriten bleiben")
-            : L.T("Löscht an der Grenze die ältesten Clips, Favoriten bleiben");
-        UpdateLimitBar();
+        UpdateLimitHint();
     }
 
     private void OnMaxStorageChanged(object sender, TextChangedEventArgs e)
     {
-        if (LimitRow != null && LimitStorage != null) UpdateLimitBar();
+        if (LimitRow != null && LimitStorage != null) UpdateLimitHint();
     }
 
     // ------------------------------------------------------------------ drive of the target folder
@@ -62,7 +60,7 @@ public partial class MainWindow
         Tabs.SelectionChanged += (_, e) =>
         {
             if (!ReferenceEquals(e.OriginalSource, Tabs)) return;
-            if (ReferenceEquals(Tabs.SelectedItem, OutputTab)) RefreshDrive();
+            if (ReferenceEquals(Tabs.SelectedItem, StorageTab)) RefreshDrive();
             if (ReferenceEquals(Tabs.SelectedItem, ReplayTab)) UpdateReplayHint();  // Hotkey and free space may have changed
         };
         SettingsRoot.IsVisibleChanged += (_, _) => RefreshDrive();
@@ -82,7 +80,7 @@ public partial class MainWindow
         if (version != _driveVersion || _closed) return;
         _drive = drive;
         ShowDrive();
-        UpdateLimitBar();
+        UpdateLimitHint();
     }
 
     /// <summary>null = drive missing or not readable. Clips are the video files directly in the target folder.</summary>
@@ -115,16 +113,18 @@ public partial class MainWindow
         DriveBar.ColumnDefinitions.Clear();
         if (_drive is not { } d)
         {
-            DriveRow.Title = L.T("Laufwerk");
-            DriveRow.Hint = L.T("Gerade nicht erreichbar");
-            DriveFree.Text = "";
+            DriveName.Text = L.T("Laufwerk");
+            DriveFree.Text = L.T("Gerade nicht erreichbar");
+            DriveBar.Visibility = DriveLegend.Visibility = Visibility.Collapsed;
             return;
         }
-        DriveRow.Title = L.F("Laufwerk {0}", d.Name);
+        DriveBar.Visibility = DriveLegend.Visibility = Visibility.Visible;
+        DriveName.Text = L.F("Laufwerk {0}", d.Name);
         DriveFree.Text = L.F("{0} frei", DriveSize(d.Free));
         long other = Math.Max(0, d.Total - d.Free - d.Clips);
         string label = L.F("Clips {0}, anderes {1}", DriveSize(d.Clips), DriveSize(other));
-        DriveRow.Hint = label;
+        DriveClips.Text = L.F("Clips {0}", DriveSize(d.Clips));
+        DriveOther.Text = L.F("Anderes {0}", DriveSize(other));
         DriveBar.ToolTip = L.F("{0} insgesamt", DriveSize(d.Total));
         AddBarPart(DriveBar, d.Clips, "AccentBrush", d.Clips > 0 ? 8 : 0);
         AddBarPart(DriveBar, other, "StrokeStrongBrush", 0);
@@ -141,34 +141,12 @@ public partial class MainWindow
         bar.Children.Add(part);
     }
 
-    private Grid? _limitBar;
-    private TextBlock? _limitText;
-
-    /// <summary>How full the maximum size already is; without a limit the row has no area.</summary>
-    private void UpdateLimitBar()
+    /// <summary>With a limit the row also says how much of it is already used.</summary>
+    private void UpdateLimitHint()
     {
-        if (LimitStorage.IsChecked != true || _drive is not { } d || !TryGetStorageGB(out int gb))
-        {
-            (LimitRow.Lane as DockPanel)?.Children.Clear();
-            LimitRow.Lane = null;
-            return;
-        }
-        _limitBar ??= new Grid { Height = 8 };
-        if (_limitText == null)
-        {
-            _limitText = new TextBlock { FontSize = 12.5, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            _limitText.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            DockPanel.SetDock(_limitText, Dock.Right);
-        }
-        _limitBar.Children.Clear();
-        _limitBar.ColumnDefinitions.Clear();
-        double max = gb * (double)(1L << 30), used = Math.Min(d.Clips, max);
-        string label = DriveSize(d.Clips);
-        _limitText.Text = label;
-        AddBarPart(_limitBar, used, "AccentBrush", used > 0 ? 8 : 0);
-        AddBarPart(_limitBar, max - used, "InnerBrush", 0);
-        AutomationProperties.SetName(_limitBar, label);
-        LimitRow.Lane ??= new DockPanel { Children = { _limitText, _limitBar } };
+        if (LimitStorage.IsChecked != true) LimitRow.Hint = L.T("Löscht an der Grenze die ältesten Clips, Favoriten bleiben");
+        else if (_drive is { } d && TryGetStorageGB(out int gb)) LimitRow.Hint = L.F("{0} von {1} GB belegt. Älteste Clips werden endgültig gelöscht, Favoriten bleiben", DriveSize(d.Clips), gb);
+        else LimitRow.Hint = L.T("Älteste Clips werden endgültig gelöscht, Favoriten bleiben");
     }
 
     private bool TryGetStorageGB(out int gb) => int.TryParse(MaxStorage.Text, out gb) && gb >= MinStorageGB && gb <= MaxStorageGB;

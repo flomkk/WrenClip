@@ -134,6 +134,13 @@ public static class TabDot
     public static readonly DependencyProperty AlertProperty =
         DependencyProperty.RegisterAttached("Alert", typeof(bool), typeof(TabDot), new PropertyMetadata(false));
 
+    /// <summary>Name of the group above the first page of a group in the settings, otherwise empty.</summary>
+    public static readonly DependencyProperty GroupProperty =
+        DependencyProperty.RegisterAttached("Group", typeof(string), typeof(TabDot), new PropertyMetadata(""));
+
+    public static string GetGroup(DependencyObject element) => (string)element.GetValue(GroupProperty);
+    public static void SetGroup(DependencyObject element, string value) => element.SetValue(GroupProperty, value);
+
     public static bool GetAlert(DependencyObject element) => (bool)element.GetValue(AlertProperty);
     public static void SetAlert(DependencyObject element, bool value) => element.SetValue(AlertProperty, value);
 }

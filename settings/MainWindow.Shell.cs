@@ -62,7 +62,7 @@ public partial class MainWindow
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
         if (DialogHost == null) return;
-        bool galleryOpen = GalleryRoot.Visibility == Visibility.Visible && PlayerView.Visibility != Visibility.Visible;
+        bool galleryOpen = GalleryInFront && PlayerView.Visibility != Visibility.Visible;
         if (SearchBox.Text.Length > 0 && !galleryOpen) Leave(() => ShowView(false), SearchBox.Clear);  // Searching leads from any view into the gallery
         else ApplyGalleryFilter();
     }
@@ -139,11 +139,10 @@ public partial class MainWindow
         RecordSign.Background = s.Recording ? Brushes.White : (Brush)FindResource("RecBrush");
         RecordButton.IsEnabled = s.Running;
         LayoutHeader();
-        CoreState.Text = s.Recording
-            ? L.T("WrenClip nimmt gerade auf. Änderungen an Aufnahme, Audio und Replay gelten danach.")
-            : s.Running
-            ? L.T("WrenClip läuft – Änderungen werden sofort übernommen.")
-            : L.T("WrenClip läuft gerade nicht. Änderungen gelten beim nächsten Start.");
+        // In the save bar: only if saving does not take effect right away
+        CoreState.Text = s.Recording ? L.T("Gerade läuft eine Aufnahme: Bild, Ton und Replay ändern sich erst danach.")
+            : s.Running ? "" : L.T("WrenClip läuft gerade nicht. Änderungen gelten beim nächsten Start.");
+        CoreState.Visibility = CoreState.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ------------------------------------------------------------------ running indicator
@@ -386,7 +385,6 @@ public partial class MainWindow
         MarkFeet();
         AnimateSettingsPage(e);
         UpdateResetButton();
-        if (SettingsRoot.Visibility == Visibility.Visible && !_switchingView) MarkTab(NavSettings);
         UpdateOverlayPreview();
     }
 
@@ -412,8 +410,7 @@ public partial class MainWindow
             !TagOf(OvPosition, "top-right").EndsWith("left")));
         HotkeyBox.ShowCaps(OvHotkeyCaps, HkOverlay.Value, L.T("nicht belegt"));
         OvOffText.Visibility = OvEnabled.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
-        OvCpuTempRow.IsOff = OvCpu.IsChecked != true;
-        OvGpuRow.IsOff = OvGpu.IsChecked != true;
+        OvState.Text = OvEnabled.IsChecked == true ? L.T("Ein") : L.T("Aus");
 
         OvPreview.Opacity = OvOpacity.Value / 100;
         OvScene.Show(TagOf(OvPosition, "top-right"), OvScale.Value / 100, OvEnabled.IsChecked == true);

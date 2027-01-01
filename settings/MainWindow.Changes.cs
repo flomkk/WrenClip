@@ -11,10 +11,10 @@ using System.Windows.Threading;
 namespace WrenClip.Settings;
 
 // Settings: floating save bar with the changed items, the notification at the bottom center and the
-// "Reset tab to defaults" button together with the comparison against the defaults
+// "Reset to defaults" button together with the comparison against the defaults
 public partial class MainWindow
 {
-    private const double PageBottom = 44, PageBottomWithBar = 104;
+    private const double PageBottom = 24, PageBottomWithBar = 96;
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private JsonObject? _defaults;
     private bool _defaultsAsked;
@@ -110,7 +110,7 @@ public partial class MainWindow
                 if (!JsonNode.DeepEquals(value, _uiState.Section(section)[key])) Add(section, key);
         foreach (var (section, node) in _pending)
             foreach (var (key, _) in (JsonObject)node!) Add(section, key);
-        if (ClientSecret.Password.Length > 0) names.Add("OAuth-Client-Secret");
+        if (ClientSecret.Password.Length > 0) names.Add(L.T("Client-Secret"));
         return names;
     }
 
@@ -124,11 +124,11 @@ public partial class MainWindow
         ("general", "startMinimized") => L.T("Minimiert starten"),
         ("general", "festive") => L.T("Festliche Deko"),
         ("general", "festiveMotion") => L.T("Schnee und Feuerwerk bewegen"),
-        ("general", "discordPresence") => L.T("In Discord anzeigen"),
+        ("general", "discordPresence") => L.T("Im Profil zeigen, was du clippst"),
         ("general", "logLevel") => L.T("Protokoll"),
         ("capture", "captureCursor") => L.T("Mauszeiger aufnehmen"),
         ("capture", _) => L.T("Quelle"),
-        ("video", "codec") => "Codec",
+        ("video", "codec") => L.T("Videoformat"),
         ("video", "encoder") => "Encoder",
         ("video", "fps") => L.T("Bildrate"),
         ("video", "width" or "height") => L.T("Auflösung"),
@@ -146,7 +146,7 @@ public partial class MainWindow
         ("output", "deleteAfterUpload") => L.T("Nach dem Hochladen löschen"),
         ("output", "minFreeSpaceMB") => L.T("Mindestens frei lassen"),
         ("output", _) => L.T("Speicherplatz begrenzen"),
-        ("youtube", "clientId") => "OAuth-Client-ID",
+        ("youtube", "clientId") => L.T("Client-ID"),
         ("youtube", "titleTemplate") => L.T("Titel"),
         ("youtube", "description") => L.T("Beschreibung"),
         ("youtube", "tags") => "Tags",
@@ -156,19 +156,19 @@ public partial class MainWindow
         ("screenshots", "edit") => L.T("Bildeditor öffnen"),
         ("screenshots", "save") => L.T("Speichern"),
         ("screenshots", "copyImage") => L.T("Bild kopieren"),
-        ("screenshots", "upload") => L.T("Hochladen"),
+        ("screenshots", "upload") => L.T("Automatisch hochladen"),
         ("screenshots", "copyLink") => L.T("Link kopieren"),
         ("screenshots", "openLink") => L.T("Link öffnen"),
         ("screenshots", "showCursor") => L.T("Mauszeiger mit aufnehmen"),
         ("screenshots", _) => "Uploader",
-        ("notifications", "enabled") => L.T("Einblendungen"),
-        ("notifications", _) => L.T("Ton##Hinweis"),
+        ("notifications", "enabled") => L.T("Im Spiel einblenden"),
+        ("notifications", _) => L.T("Ton dazu abspielen"),
         ("updates", "check") => L.T("Automatisch suchen"),
         ("updates", "notify") => L.T("Benachrichtigen"),
-        ("updates", "paused") => L.T("Updates auf unbestimmte Zeit pausieren"),
+        ("updates", "paused") => L.T("Updates pausieren"),
         ("updates", "beta") => L.T("Beta-Updates erhalten"),
         ("updates", "security") => L.T("Vor Sicherheitslücken warnen"),
-        ("updates", _) => L.T("CPU-Temperatur bei Sicherheitslücke pausieren"),
+        ("updates", _) => L.T("Bei Sicherheitslücke pausieren"),
         ("hotkeys", _) => "Hotkeys",
         ("overlay", _) => "Overlay",
         ("debug", _) => "Debug",
@@ -220,16 +220,18 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ comparison with the defaults
 
-    /// <summary>Sections and keys of a page that "Reset tab to defaults" affects; Keys null = the whole section.</summary>
+    /// <summary>Sections and keys of a page that "Reset to defaults" affects; Keys null = the whole section.</summary>
     private (string Section, string[]? Keys)[] ResetParts(TabItem? page) =>
         page == RecordingTab ? [("capture", null), ("video", null)]
         : page == AudioTab ? [("audio", null)]
         : page == ReplayTab ? [("replay", null), ("general", ["startReplayOnLaunch"])]
-        : page == OutputTab ? [("output", ["mode", "container", "fileNamePattern", "deleteAfterUpload", "minFreeSpaceMB", "limitStorage", "maxStorageGB"])]
+        : page == StorageTab ? [("output", ["mode", "container", "fileNamePattern", "deleteAfterUpload", "minFreeSpaceMB", "limitStorage", "maxStorageGB"])]
         : page == OverlayTab ? [("overlay", null)]
         : page == ScreenshotsTab ? [("screenshots", ["edit", "save", "copyImage", "upload", "copyLink", "openLink", "showCursor"])]
         : page == HotkeysTab ? [("hotkeys", null)]
-        : page == GeneralTab ? [("general", ["language", "autostart", "startMinimized", "logLevel", "accentColor", "festive", "festiveMotion", "discordPresence"]), ("notifications", null)]
+        : page == LookTab ? [("general", ["language", "accentColor", "festive", "festiveMotion"])]
+        : page == AppTab ? [("general", ["autostart", "startMinimized", "discordPresence"]), ("notifications", null)]
+        : page == HelpTab ? [("general", ["logLevel"])]
         : page == UpdatesTab ? [("updates", null)]
         : page == DebugTab ? [("debug", null)]
         : [];
@@ -242,7 +244,7 @@ public partial class MainWindow
         if (parts.Length == 0 || searching) return;
         bool standard = IsStandard(parts);
         ResetPageButton.IsEnabled = !standard;
-        ResetPageButton.ToolTip = standard ? L.T("In diesem Tab steht alles auf Standard") : L.T("Nur die Einstellungen in diesem Tab zurücksetzen");
+        ResetPageButton.ToolTip = standard ? L.T("Auf dieser Seite steht alles auf Standard") : L.T("Nur die Einstellungen auf dieser Seite");
     }
 
     private bool IsStandard((string Section, string[]? Keys)[] parts)

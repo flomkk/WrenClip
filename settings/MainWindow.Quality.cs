@@ -111,7 +111,6 @@ public partial class MainWindow
     {
         _ownPreset = true;
         UpdatePresets();
-        ShowAdvanced(true);  // codec, rate control and bitrate are there
     }
 
     private void OnResolutionChanged(object sender, SelectionChangedEventArgs e)
@@ -140,7 +139,6 @@ public partial class MainWindow
     private void UpdatePresets()
     {
         if (DialogHost == null) return;
-        UpdateAdvancedHint();
         Av1Row.Visibility = TagOf(Codec, "h264") == "av1" ? Visibility.Visible : Visibility.Collapsed;
         var now = (TagOf(Codec, "h264"), FpsValue, (int)Bitrate.Value);
         RadioButton[] choices = [PresetSmall, PresetGood, PresetBest];

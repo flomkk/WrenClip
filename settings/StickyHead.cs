@@ -29,28 +29,19 @@ public class HeadBack : Grid
     public double Amount { get => Opacity; set => Opacity = Math.Clamp(value, 0, 1); }
 }
 
-/// <summary>
-/// Head of a settings page. It sits above the scrolling page and contracts steplessly while scrolling: the heading
-/// gets smaller, the sentence below fades out. The page itself only starts below the small head, nothing disappears behind it.
-/// </summary>
+/// <summary>Head of a settings page above the scrolling page: once something passes underneath, it gets a surface of its own.</summary>
 public sealed class PageHead : Grid
 {
-    public const double Tall = 104, Small = 60;
-
     public static readonly DependencyProperty TargetProperty =
         DependencyProperty.Register(nameof(Target), typeof(ScrollViewer), typeof(PageHead), new PropertyMetadata(null, OnTargetChanged));
 
     public ScrollViewer? Target { get => (ScrollViewer?)GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
 
-    /// <summary>0 = at rest, 1 = fully contracted.</summary>
-    public double Amount { get; private set; }
-    public event Action? Moved;
-
     private readonly HeadBack _back = new();
 
     public PageHead()
     {
-        Height = Tall;
+        Height = 56;
         VerticalAlignment = VerticalAlignment.Top;
         Children.Add(_back);
     }
@@ -64,13 +55,6 @@ public sealed class PageHead : Grid
 
     private void OnScrolled(object sender, ScrollChangedEventArgs e)
     {
-        if (!ReferenceEquals(e.OriginalSource, Target) || Target is not { } page) return;
-        double amount = Math.Clamp(page.VerticalOffset / (Tall - Small), 0, 1);
-        _back.Amount = (page.VerticalOffset - 6) / 26;
-        if (amount == Amount) return;
-        Amount = amount;
-        Height = Tall - (Tall - Small) * amount;
-        if (Children.OfType<BannerHead>().FirstOrDefault() is { } text) text.Fold = amount;
-        Moved?.Invoke();
+        if (ReferenceEquals(e.OriginalSource, Target) && Target is { } page) _back.Amount = (page.VerticalOffset - 6) / 26;
     }
 }

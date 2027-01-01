@@ -218,18 +218,8 @@
       </ScrollViewer>
     </DockPanel>
 
-    <!-- Main area: lies light and rounded on the dark frame (UpdateSheet). The settings bring their own -->
-    <Border x:Name="Sheet" Grid.Row="2" Grid.Column="1" CornerRadius="6,0,0,0" Background="{StaticResource BgBrush}">
-      <Border.Style>
-        <Style TargetType="Border">
-          <Style.Triggers>
-            <DataTrigger Binding="{Binding Visibility, ElementName=SettingsRoot}" Value="Visible">
-              <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
-    </Border>
+    <!-- Main area: lies light and rounded on the dark frame -->
+    <Border x:Name="Sheet" Grid.Row="2" Grid.Column="1" CornerRadius="6,0,0,0" Background="{StaticResource BgBrush}"/>
     <Grid Grid.Row="2" Grid.Column="1">
 
       <!-- ===================== gallery (main view) ===================== -->
@@ -692,7 +682,7 @@
           </ScrollViewer>
           <local:EdgeFade x:Name="LibraryFade" Grid.Column="1" TopHeight="0" Target="{Binding ElementName=LibraryScroll}"/>
           <!-- Floats at the bottom while clips are selected (MainWindow.Pick.cs). Position, size and look like the bar of the settings (SaveBar) -->
-          <Grid Grid.ColumnSpan="2" Panel.ZIndex="6" LayoutTransform="{Binding LayoutTransform, ElementName=SettingsRoot}" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+          <Grid Grid.ColumnSpan="2" Panel.ZIndex="6" LayoutTransform="{Binding LayoutTransform, ElementName=SettingsBox}" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="PickBar" Height="56" Margin="22,0,22,20" Visibility="Collapsed">
             <local:SoftShadow Elevation="Bar" CornerRadius="6"/>
             <Border CornerRadius="6" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
@@ -1661,38 +1651,55 @@
       <local:EdgeFade Target="{Binding ElementName=UploadsScroll}"/>
       </Grid>
 
-      <!-- ===================== settings ===================== -->
-      <!-- The page list on the frame on the left, the page on the right, at most 920 wide and centered -->
-      <DockPanel x:Name="SettingsRoot" Visibility="Collapsed">
-        <!-- Messages (device check, "Saved") -->
-        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="270,0,28,10" FontSize="13" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis">
-          <TextBlock.Style>
-            <Style TargetType="TextBlock">
-              <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                  <Setter Property="Visibility" Value="Collapsed"/>
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-          </TextBlock.Style>
-        </TextBlock>
+      <local:CornerMask x:Name="SheetCorners" OnlyTopLeft="True"/>
+    </Grid>
 
-        <Grid>
-        <!-- Search in the settings. Sits outside the TabControl: otherwise it would pull the focus out of the box on a page switch.
-             The SettingsTabs style leaves room for it at the top of the sidebar. -->
-        <!-- To the right of the page heading -->
-        <Grid x:Name="PageTools" Panel.ZIndex="1" Margin="270,0,44,0" MaxWidth="920" Height="36" VerticalAlignment="Top">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="ResetPageButton" Style="{StaticResource BtnQuiet}" local:ButtonGlyph.Glyph="&#xE7A7;" Content="{local:T 'Tab auf Standard zurücksetzen'}"
-                    Padding="12,0" Margin="8,0,0,0" Click="OnResetPage" ToolTipService.ShowOnDisabled="True" Visibility="Collapsed"/>
-          </StackPanel>
-        </Grid>
-        <Grid Panel.ZIndex="1" Width="208" Height="36" Margin="14,2,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-          <TextBox x:Name="SettingsSearch" Style="{StaticResource FrameInput}" Padding="34,0,30,0" AutomationProperties.Name="{local:T 'Einstellung suchen'}"
+    <!-- Lights and snow or fireworks around the turn of the year (MainWindow.Festive.cs); clicks go through -->
+    <local:FestiveSky x:Name="Sky" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Hidden"/>
+
+    <!-- ===================== settings: a window over the current view (MainWindow.SettingsWindow.cs) ===================== -->
+    <Grid x:Name="SettingsRoot" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+      <Grid.Resources>
+        <!-- Compact controls: in the settings there are many of them below each other -->
+        <Style x:Key="Btn" TargetType="Button" BasedOn="{StaticResource Btn}">
+          <Setter Property="MinHeight" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="BtnPrimary" TargetType="Button" BasedOn="{StaticResource BtnPrimary}">
+          <Setter Property="MinHeight" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="BtnRemove" TargetType="Button" BasedOn="{StaticResource BtnRemove}">
+          <Setter Property="MinHeight" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="Input" TargetType="TextBox" BasedOn="{StaticResource Input}">
+          <Setter Property="MinHeight" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
+          <Setter Property="MinHeight" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+          <Setter Property="Height" Value="32"/>
+          <Setter Property="FontSize" Value="13"/>
+        </Style>
+      </Grid.Resources>
+      <!-- The title bar stays usable: recording, clip and window buttons -->
+      <Border x:Name="SettingsShade" Background="#A8000000" Margin="0,60,0,0" MouseLeftButtonDown="OnSettingsShade"/>
+      <Border Background="#A8000000" Height="60" VerticalAlignment="Top" IsHitTestVisible="False"/>
+      <Grid x:Name="SettingsBox" Width="1020" HorizontalAlignment="Center" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+        <local:SoftShadow Elevation="Dialog" CornerRadius="8"/>
+        <Border CornerRadius="8" Background="{StaticResource SheetBrush}"/>
+        <Border Width="212" HorizontalAlignment="Left" CornerRadius="8,0,0,8" Background="{StaticResource SheetSideBrush}"/>
+        <Grid Panel.ZIndex="1" Width="192" Height="34" Margin="10,16,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <!-- Sits outside the TabControl: otherwise it would pull the focus out of the box on a page switch. The SettingsTabs style leaves room for it -->
+          <TextBox x:Name="SettingsSearch" Style="{StaticResource FrameInput}" Padding="34,0,30,0" MinHeight="34" FontSize="13" AutomationProperties.Name="{local:T 'Einstellung suchen'}"
                    TextChanged="OnSettingsSearchChanged" PreviewKeyDown="OnSettingsSearchKey"/>
           <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" IsHitTestVisible="False"
                      Foreground="{StaticResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-          <TextBlock Text="{local:T 'Einstellung suchen …'}" IsHitTestVisible="False" Foreground="{StaticResource MutedBrush}" Margin="36,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="{local:T 'Suchen'}" IsHitTestVisible="False" Foreground="{StaticResource MutedBrush}" Margin="36,0,0,0" FontSize="13" VerticalAlignment="Center">
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -1707,23 +1714,43 @@
           <Button x:Name="ClearSettingsSearch" Style="{StaticResource BtnIcon}" Width="26" Height="26" MinHeight="26" FontSize="10" Margin="0,0,5,0" HorizontalAlignment="Right"
                   Content="&#xE8BB;" ToolTip="{local:T 'Suche leeren'}" Click="OnClearSettingsSearch" Visibility="Collapsed"/>
         </Grid>
-        <TextBlock x:Name="SettingsNoHits" Panel.ZIndex="1" Visibility="Collapsed" Margin="236,120,10,0" HorizontalAlignment="Center" VerticalAlignment="Top"
-                   TextAlignment="Center" FontSize="14" LineHeight="22" Foreground="{StaticResource MutedBrush}" Text="{local:T 'Keine Einstellung gefunden. Versuch es mit einem anderen Wort.'}"/>
-        <TabControl x:Name="Tabs" Style="{StaticResource SettingsTabs}" SelectionChanged="OnSettingsPageChanged">
+        <StackPanel Panel.ZIndex="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,13,20,0">
+          <Button x:Name="ResetPageButton" Style="{StaticResource BtnQuiet}" local:ButtonGlyph.Glyph="&#xE7A7;" Content="{local:T 'Auf Standard zurücksetzen'}"
+                  FontSize="13" FontWeight="Medium" MinHeight="32" Padding="10,0" Margin="0,0,6,0" Click="OnResetPage" ToolTipService.ShowOnDisabled="True" Visibility="Collapsed"/>
+          <Button x:Name="SettingsClose" Style="{StaticResource BtnIcon}" Width="32" Height="32" MinHeight="32" FontSize="13" Background="Transparent" BorderThickness="0"
+                  Content="&#xE711;" ToolTip="{local:T 'Schließen'}" Click="OnCloseSettings"/>
+        </StackPanel>
+        <TextBlock x:Name="SettingsNoHits" Panel.ZIndex="1" Visibility="Collapsed" Margin="240,120,28,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                   TextAlignment="Center" FontSize="13.5" LineHeight="21" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Text="{local:T 'Keine Einstellung gefunden. Versuch es mit einem anderen Wort.'}"/>
+        <DockPanel>
+          <!-- Messages (device check, "Saved") -->
+          <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="240,8,28,12" FontSize="12.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          <TabControl x:Name="Tabs" Style="{StaticResource SettingsTabs}" SelectionChanged="OnSettingsPageChanged">
           <TabControl.Resources>
             <!-- The SettingsTabs style shows the page header fixed above the scrolling page -->
             <Style TargetType="local:BannerHead">
               <Setter Property="Visibility" Value="Collapsed"/>
             </Style>
           </TabControl.Resources>
-          <!-- ========== recording (including video) ========== -->
           <TabItem x:Name="RecordingTab" Header="{local:T 'Aufnahme'}" Tag="{StaticResource IconRecording}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE7C8;" Title="{local:T 'Aufnahme'}"
-                              Text="{local:T 'Was WrenClip aufnimmt und wie gut es aussieht.'}"/>
-            <!-- Always the same height, no matter how many screens or windows (MainWindow.Source.cs) -->
+            <local:BannerHead Title="{local:T 'Aufnahme'}"/>
+            <TextBlock Text="{local:T 'Was aufgenommen wird'}" Style="{StaticResource FirstHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <!-- Always the same height, no matter how many screens or windows (MainWindow.Source.cs) -->
             <Border Style="{StaticResource SettingStage}">
-            <Grid x:Name="SourceStage" Height="236">
+            <Grid x:Name="SourceStage" Height="176">
               <Canvas x:Name="ScreenMap"/>
               <Border x:Name="PauseNote" Style="{StaticResource PauseNote}">
                 <StackPanel Orientation="Horizontal">
@@ -1818,10 +1845,7 @@
               </Grid>
             </Grid>
             </Border>
-            <TextBlock Text="{local:T 'Bild'}" Style="{StaticResource GroupHead}"/>
-            <Border Style="{StaticResource SettingCard}">
-              <StackPanel>
-                <local:SettingRow x:Name="SourceRow" Icon="{StaticResource IconRecording}" Title="{local:T 'Quelle'}" local:SettingRow.Keywords="{local:T 'Monitor Fenster Programm Spiel'}">
+                <local:SettingRow x:Name="SourceRow" Title="{local:T 'Quelle'}" local:SettingRow.Keywords="{local:T 'Monitor Fenster Programm Spiel'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="SrcGame" GroupName="src" Style="{StaticResource Seg}" Content="{local:T 'Spiel'}" Checked="OnSourceChanged"/>
@@ -1830,7 +1854,37 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow x:Name="PresetRow" Glyph="&#xF21D;" Title="{local:T 'Qualität'}" local:SettingRow.Keywords="{local:T 'Klein Gut Beste Eigene Größe Speicherplatz Qualität Preset'}">
+                <local:SettingRow x:Name="TitleRow" Title="{local:T 'Fenstertitel enthält'}" Hint="{local:T 'Nur nötig, wenn ein Programm mehrere Fenster hat. Ein Klick in der Fensterliste füllt das Feld aus.'}">
+                  <TextBox x:Name="WindowTitle" Style="{StaticResource Input}" Width="240" TextChanged="OnWindowTitleChanged"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Bild'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="ResolutionRow" local:SettingRow.Keywords="1080p 1440p 720p 4K" Title="{local:T 'Auflösung'}" ToolTip="{local:T 'Kleiner als die Quelle spart Platz, das Bild wird weniger scharf'}">
+                  <ComboBox x:Name="Resolution" Width="240" SelectionChanged="OnResolutionChanged">
+                    <ComboBoxItem Tag="0x0" Content="{local:T 'Wie die Quelle'}"/>
+                  </ComboBox>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Bildrate'}" local:SettingRow.Keywords="fps Hz" ToolTip="{local:T 'Mehr wirkt flüssiger, kostet aber Platz und Leistung'}">
+                  <Border Style="{StaticResource SegBox}">
+                    <StackPanel Orientation="Horizontal">
+                      <RadioButton x:Name="Fps30" GroupName="fps" Style="{StaticResource Seg}" Content="30 fps" Checked="OnFpsChanged"/>
+                      <RadioButton x:Name="Fps60" GroupName="fps" Style="{StaticResource Seg}" Content="60 fps" Checked="OnFpsChanged"/>
+                      <RadioButton x:Name="Fps120" GroupName="fps" Style="{StaticResource Seg}" Content="120 fps" Checked="OnFpsChanged"/>
+                    </StackPanel>
+                  </Border>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Mauszeiger aufnehmen'}" local:SettingRow.Keywords="{local:T 'Cursor Maus'}" ToolTip="{local:T 'Der Zeiger ist in Aufnahmen und Clips zu sehen'}">
+                  <CheckBox x:Name="CaptureCursor" Style="{StaticResource Switch}"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Qualität und Dateigröße'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="PresetRow" Title="{local:T 'Qualität'}" local:SettingRow.Keywords="{local:T 'Klein Gut Beste Eigene Größe Speicherplatz Qualität Preset'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="PresetSmall" GroupName="preset" Style="{StaticResource Seg}" Content="{local:T 'Klein'}" Tag="0" Click="OnPreset"/>
@@ -1840,38 +1894,35 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow x:Name="ResolutionRow" Glyph="&#xF21B;" local:SettingRow.Keywords="1080p 1440p 720p 4K" Title="{local:T 'Auflösung'}" Hint="{local:T 'Kleiner als die Quelle spart Platz, das Bild wird weniger scharf'}">
-                  <ComboBox x:Name="Resolution" Width="240" SelectionChanged="OnResolutionChanged">
-                    <ComboBoxItem Tag="0x0" Content="{local:T 'Wie die Quelle'}"/>
+                <local:SettingRow x:Name="BitrateRow" Title="Bitrate" Hint="{local:T 'Mehr sieht besser aus, macht Dateien aber größer'}" ToolTip="{local:T 'Richtwert für 1440p mit 60 fps: 25 bis 40'}">
+                  <StackPanel Orientation="Horizontal">
+                    <Slider x:Name="Bitrate" Style="{StaticResource Range}" Width="200" Minimum="1" Maximum="150" TickFrequency="1"
+                            IsSnapToTickEnabled="True" ValueChanged="OnBitrateChanged"/>
+                    <TextBlock x:Name="BitrateValue" Width="72" Margin="8,0,0,0" TextAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
+                  </StackPanel>
+                </local:SettingRow>
+                <local:SettingRow x:Name="QualityRow" Title="{local:T 'Qualitätsstufe'}">
+                  <StackPanel Orientation="Horizontal">
+                    <Slider x:Name="Quality" Style="{StaticResource Range}" Width="200" Minimum="15" Maximum="35" TickFrequency="1"
+                            IsSnapToTickEnabled="True" IsDirectionReversed="True" ValueChanged="OnQualityChanged"/>
+                    <TextBlock x:Name="QualityValue" Width="72" Margin="8,0,0,0" TextAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
+                  </StackPanel>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Steuerung'}" local:SettingRow.Keywords="{local:T 'Bitrate Qualitätsstufe CRF CQ VBR CBR'}" Hint="{local:T 'Variabel passt die Datenmenge dem Bild an'}">
+                  <ComboBox x:Name="RateControl" Width="240" SelectionChanged="OnRateControlChanged">
+                    <ComboBoxItem Tag="vbr" Content="{local:T 'Variable Bitrate'}"/>
+                    <ComboBoxItem Tag="cbr" Content="{local:T 'Konstante Bitrate'}"/>
+                    <ComboBoxItem Tag="cqp" Content="{local:T 'Konstante Qualität'}"/>
                   </ComboBox>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE768;" Title="{local:T 'Bildrate'}" local:SettingRow.Keywords="fps Hz" Hint="{local:T 'Mehr wirkt flüssiger, kostet aber Platz und Leistung'}">
-                  <Border Style="{StaticResource SegBox}">
-                    <StackPanel Orientation="Horizontal">
-                      <RadioButton x:Name="Fps30" GroupName="fps" Style="{StaticResource Seg}" Content="30 fps" Checked="OnFpsChanged"/>
-                      <RadioButton x:Name="Fps60" GroupName="fps" Style="{StaticResource Seg}" Content="60 fps" Checked="OnFpsChanged"/>
-                      <RadioButton x:Name="Fps120" GroupName="fps" Style="{StaticResource Seg}" Content="120 fps" Checked="OnFpsChanged"/>
-                    </StackPanel>
-                  </Border>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xF20D;" Title="{local:T 'Mauszeiger aufnehmen'}" local:SettingRow.Keywords="{local:T 'Cursor Maus'}" Hint="{local:T 'Der Zeiger ist in Aufnahmen und Clips zu sehen'}">
-                  <CheckBox x:Name="CaptureCursor" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="AdvancedRow" Glyph="&#xE712;" Title="{local:T 'Erweitert'}" MouseLeftButtonUp="OnAdvancedRowClick">
-                  <Button x:Name="AdvancedButton" Style="{StaticResource BtnIcon}" Content="&#xE70D;" ToolTip="{local:T 'Ausklappen'}" Click="OnAdvanced"/>
-                </local:SettingRow>
-                <StackPanel x:Name="AdvancedPanel" Visibility="Collapsed">
-                <local:SettingRow x:Name="TitleRow" IsSub="True" Title="{local:T 'Fenstertitel enthält'}" Hint="{local:T 'Nur nötig, wenn ein Programm mehrere Fenster hat. Ein Klick in der Fensterliste füllt das Feld aus.'}">
-                  <TextBox x:Name="WindowTitle" Style="{StaticResource Input}" Width="240" TextChanged="OnWindowTitleChanged"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="CodecRow" IsSub="True" Title="Codec">
+                <local:SettingRow x:Name="CodecRow" local:SettingRow.Keywords="Codec" Title="{local:T 'Videoformat'}">
                   <ComboBox x:Name="Codec" Width="240" SelectionChanged="OnCodecChanged">
                     <ComboBoxItem Tag="h264" Content="{local:T 'H.264, läuft überall'}"/>
                     <ComboBoxItem Tag="hevc" Content="{local:T 'HEVC, kleinere Dateien'}"/>
                     <ComboBoxItem Tag="av1" Content="{local:T 'AV1, am kleinsten'}"/>
                   </ComboBox>
                 </local:SettingRow>
-                <local:SettingRow x:Name="EncoderRow" IsSub="True" Title="Encoder" Hint="{local:T 'Verfügbarkeit wird geprüft …'}">
+                <local:SettingRow x:Name="EncoderRow" Title="Encoder" Hint="{local:T 'Verfügbarkeit wird geprüft …'}">
                   <ComboBox x:Name="Encoder" Width="240" SelectionChanged="OnCodecChanged">
                     <ComboBoxItem Tag="auto" Content="{local:T 'Automatisch'}"/>
                     <ComboBoxItem Tag="nvenc" Content="NVIDIA NVENC"/>
@@ -1880,46 +1931,23 @@
                     <ComboBoxItem Tag="x264" Content="Software (x264)"/>
                   </ComboBox>
                 </local:SettingRow>
-                <local:SettingRow IsSub="True" Title="{local:T 'Steuerung'}" local:SettingRow.Keywords="{local:T 'Bitrate Qualitätsstufe CRF CQ VBR CBR'}" Hint="{local:T 'Variabel passt die Datenmenge dem Bild an'}">
-                  <ComboBox x:Name="RateControl" Width="240" SelectionChanged="OnRateControlChanged">
-                    <ComboBoxItem Tag="vbr" Content="{local:T 'Variable Bitrate'}"/>
-                    <ComboBoxItem Tag="cbr" Content="{local:T 'Konstante Bitrate'}"/>
-                    <ComboBoxItem Tag="cqp" Content="{local:T 'Konstante Qualität'}"/>
-                  </ComboBox>
-                </local:SettingRow>
-                <local:SettingRow x:Name="BitrateRow" IsSub="True" Title="Bitrate" Hint="{local:T 'Richtwert für 1440p mit 60 fps: 25 bis 40'}">
-                  <StackPanel Orientation="Horizontal">
-                    <Slider x:Name="Bitrate" Style="{StaticResource Range}" Width="200" Minimum="1" Maximum="150" TickFrequency="1"
-                            IsSnapToTickEnabled="True" ValueChanged="OnBitrateChanged"/>
-                    <TextBlock x:Name="BitrateValue" Width="72" Margin="8,0,0,0" TextAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow x:Name="QualityRow" IsSub="True" Title="{local:T 'Qualitätsstufe'}">
-                  <StackPanel Orientation="Horizontal">
-                    <Slider x:Name="Quality" Style="{StaticResource Range}" Width="200" Minimum="15" Maximum="35" TickFrequency="1"
-                            IsSnapToTickEnabled="True" IsDirectionReversed="True" ValueChanged="OnQualityChanged"/>
-                    <TextBlock x:Name="QualityValue" Width="72" Margin="8,0,0,0" TextAlignment="Right" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow x:Name="Av1Row" IsSub="True" Title="{local:T 'AV1-Umwandlung nur ohne Spiel'}" Hint="{local:T 'Wartet, solange ein Spiel im Vollbild läuft'}">
+                <local:SettingRow x:Name="Av1Row" Title="{local:T 'AV1-Umwandlung nur ohne Spiel'}" Hint="{local:T 'Wartet, solange ein Spiel im Vollbild läuft'}">
                   <CheckBox x:Name="Av1Idle" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                </StackPanel>
               </StackPanel>
             </Border>
             </StackPanel>
           </TabItem>
 
-          <!-- ========== audio ========== -->
           <TabItem x:Name="AudioTab" Header="Audio" Tag="{StaticResource IconAudio}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE767;" Title="Audio" Text="{local:T 'Jede Zeile ist eine Tonspur in deinen Clips.'}"/>
-            <TextBlock Text="{local:T 'Tonspuren'}" Style="{StaticResource FirstHead}"/>
+            <local:BannerHead Title="Audio"/>
+            <TextBlock Text="{local:T 'Tonspuren in deinen Clips'}" Style="{StaticResource FirstHead}"/>
             <local:AudioPanel x:Name="AudioView" local:SettingRow.Keywords="{local:T 'Mikrofon Headset Lautsprecher Gerät System-Ton Spur Discord Aufnahmegerät Mix Lautstärke Rauschsperre Versatz Programm'}"/>
             <TextBlock Text="{local:T 'Qualität'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xF21D;" Title="{local:T 'Tonqualität'}" Hint="{local:T '160 kbit/s reichen für Spiel und Sprache'}"
+                <local:SettingRow Title="{local:T 'Tonqualität'}" Hint="{local:T '160 kbit/s reichen für Spiel und Sprache'}"
                                   local:SettingRow.Keywords="{local:T 'Bitrate kbit'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel x:Name="AudioQuality" Orientation="Horizontal" AutomationProperties.Name="{local:T 'Tonqualität'}"/>
@@ -1930,33 +1958,36 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== Replay ========== -->
           <TabItem x:Name="ReplayTab" Header="Replay" Tag="{StaticResource IconReplay}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE81C;" Title="Replay"
-                              Text="{local:T 'Schneidet laufend mit. Ein Tastendruck macht daraus einen Clip.'}"/>
-            <!-- Timeline (MainWindow.Replay.cs) -->
-            <Border Style="{StaticResource SettingStage}" Padding="16,18,16,16">
-              <StackPanel>
-                <TextBlock x:Name="ReplaySentence" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}" Margin="0,0,0,16"/>
-                <local:TimeRuler Fill="1" IsPlain="True" Height="26"/>
-                <Grid x:Name="ReplayTicks"/>
-              </StackPanel>
-            </Border>
-            <TextBlock Text="{local:T 'Puffer'}" Style="{StaticResource GroupHead}"/>
+            <local:BannerHead Title="Replay"/>
+            <TextBlock Text="{local:T 'Wie weit Replay zurückreicht'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="ReplayLengthRow" Glyph="&#xE81C;" Title="{local:T 'Länge'}" local:SettingRow.Keywords="{local:T 'Replay-Länge Minuten Größe Speicherplatz'}">
+                <!-- Timeline (MainWindow.Replay.cs) -->
+                <Border Style="{StaticResource SettingStage}" Padding="16,16,16,14">
+                  <StackPanel>
+                    <TextBlock x:Name="ReplaySentence" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}" Margin="0,0,0,14"/>
+                    <local:TimeRuler Fill="1" IsPlain="True" Height="26"/>
+                    <Grid x:Name="ReplayTicks"/>
+                  </StackPanel>
+                </Border>
+                <local:SettingRow x:Name="ReplayLengthRow" Title="{local:T 'Länge'}" local:SettingRow.Keywords="{local:T 'Replay-Länge Minuten Größe Speicherplatz'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel x:Name="ReplayLengths" Orientation="Horizontal"/>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7E8;" Title="{local:T 'Automatisch starten'}" local:SettingRow.Keywords="{local:T 'Replay Autostart PC-Start Puffer'}" Hint="{local:T 'Bei jedem Start von WrenClip, auch nach einem PC-Neustart'}">
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Start und Ordner'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Automatisch starten'}" local:SettingRow.Keywords="{local:T 'Replay Autostart PC-Start Puffer'}" Hint="{local:T 'Bei jedem Start von WrenClip, auch nach einem PC-Neustart'}">
                   <CheckBox x:Name="ReplayOnLaunch" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="ReplayDirRow" Glyph="&#xE838;" Title="{local:T 'Ordner'}" local:SettingRow.Keywords="{local:T 'Speicherort Pfad Verzeichnis Replay-Datei'}" Hint="{local:T 'Am besten auf einer SSD'}">
+                <local:SettingRow x:Name="ReplayDirRow" Title="{local:T 'Ordner'}" local:SettingRow.Keywords="{local:T 'Speicherort Pfad Verzeichnis Replay-Datei'}" Hint="{local:T 'Am besten auf einer SSD'}">
                   <StackPanel Orientation="Horizontal">
-                    <Grid Width="300">
+                    <Grid Width="230">
                       <TextBox x:Name="ReplayDir" Style="{StaticResource Input}" TextChanged="OnReplayDirChanged" ToolTip="{local:T 'Leer = %LOCALAPPDATA%\\WrenClip\\replay'}"/>
                       <TextBlock Text="{local:T 'Standardordner'}" IsHitTestVisible="False" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="13,0,8,0" VerticalAlignment="Center">
                         <TextBlock.Style>
@@ -1979,41 +2010,22 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== output ========== -->
-          <TabItem x:Name="OutputTab" Header="{local:T 'Ausgabe'}" Tag="{StaticResource IconOutput}">
+          <TabItem x:Name="StorageTab" Header="{local:T 'Speicherort'}" Tag="{StaticResource IconOutput}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE8B7;" Title="{local:T 'Ausgabe'}"
-                              Text="{local:T 'Wohin Aufnahmen und Clips gespeichert werden und wie sie heißen.'}"/>
+            <local:BannerHead Title="{local:T 'Speicherort'}"/>
             <TextBlock Text="{local:T 'Dateien'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="ModeRow" Glyph="&#xE74E;" Title="{local:T 'Aufnahmen und Clips'}">
-                  <Border Style="{StaticResource SegBox}">
-                    <StackPanel Orientation="Horizontal">
-                      <RadioButton x:Name="ModeLocal" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Lokal speichern'}" Checked="OnModeChanged"/>
-                      <RadioButton x:Name="ModeYouTube" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Nur YouTube'}" Checked="OnModeChanged"/>
-                      <RadioButton x:Name="ModeBoth" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Beides'}" Checked="OnModeChanged"/>
-                    </StackPanel>
-                  </Border>
-                </local:SettingRow>
-                <local:SettingRow x:Name="DeleteUploadRow" IsSub="True" Visibility="Collapsed" Title="{local:T 'Nach dem Hochladen löschen'}" Hint="{local:T 'Legt die lokale Datei in den Papierkorb, sobald sie oben ist'}">
-                  <CheckBox x:Name="DeleteAfterUpload" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="FolderRow" Glyph="&#xE838;" Title="{local:T 'Zielordner'}" local:SettingRow.Keywords="{local:T 'Speicherort Pfad Verzeichnis'}" Hint="{local:T 'Hier landen alle Aufnahmen und Clips'}">
+                <local:SettingRow x:Name="FolderRow" Title="{local:T 'Zielordner'}" local:SettingRow.Keywords="{local:T 'Speicherort Pfad Verzeichnis'}" Hint="{local:T 'Hier landen alle Aufnahmen und Clips'}">
                   <StackPanel Orientation="Horizontal">
-                    <TextBox x:Name="OutputFolder" Style="{StaticResource Input}" Width="300"/>
+                    <TextBox x:Name="OutputFolder" Style="{StaticResource Input}" Width="230"/>
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Durchsuchen …'}" Click="OnBrowseOutput" Margin="8,0,0,0"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow x:Name="PatternRow" Glyph="&#xE8AC;" Title="{local:T 'Dateiname'}" Hint="{}{type}, {date}, {time}, {program}">
-                  <local:SettingRow.Lane>
-                    <Border Padding="0,0,4,0">
-                      <TextBlock x:Name="FileNamePreview" FontSize="13" VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
-                    </Border>
-                  </local:SettingRow.Lane>
-                  <TextBox x:Name="FileNamePattern" Style="{StaticResource Input}" Width="250" TextChanged="OnPatternChanged"/>
+                <local:SettingRow x:Name="PatternRow" Title="{local:T 'Dateiname'}">
+                  <TextBox x:Name="FileNamePattern" Style="{StaticResource Input}" Width="300" TextChanged="OnPatternChanged"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="FormatRow" Glyph="&#xE8B2;" Title="{local:T 'Dateiformat'}">
+                <local:SettingRow x:Name="FormatRow" Title="{local:T 'Dateiformat'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="FormatMp4" GroupName="container" Style="{StaticResource Seg}" Content="MP4" Checked="OnContainerChanged"/>
@@ -2023,24 +2035,43 @@
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <StackPanel>
-              <TextBlock Text="{local:T 'Speicherplatz'}" Style="{StaticResource GroupHead}"/>
-              <Border Style="{StaticResource SettingCard}">
-                <StackPanel>
-                  <!-- Drive of the target folder (MainWindow.Storage.cs) -->
-                  <local:SettingRow x:Name="DriveRow" Glyph="&#xE8FD;" Title="{local:T 'Laufwerk'}" local:SettingRow.Keywords="{local:T 'Speicherplatz Größe frei belegt'}">
-                    <local:SettingRow.Lane>
-                      <Grid x:Name="DriveBar" Height="8" Background="Transparent"/>
-                    </local:SettingRow.Lane>
-                    <TextBlock x:Name="DriveFree" FontSize="12.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-                  </local:SettingRow>
-                  <local:SettingRow x:Name="MinFreeRow" Glyph="&#xE7BA;" Title="{local:T 'Mindestens frei lassen'}" local:SettingRow.Keywords="GB" Hint="{local:T 'Darunter startet keine Aufnahme'}">
+            <TextBlock Text="{local:T 'Lokal oder online'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="ModeRow" Title="{local:T 'Aufnahmen und Clips'}">
+                  <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
-                      <TextBox x:Name="MinFree" Style="{StaticResource Input}" Width="70"/>
-                      <TextBlock Text="GB" FontSize="12.5" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                      <RadioButton x:Name="ModeLocal" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Lokal speichern'}" Checked="OnModeChanged"/>
+                      <RadioButton x:Name="ModeYouTube" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Nur YouTube'}" Checked="OnModeChanged"/>
+                      <RadioButton x:Name="ModeBoth" GroupName="mode" Style="{StaticResource Seg}" Content="{local:T 'Beides'}" Checked="OnModeChanged"/>
                     </StackPanel>
-                  </local:SettingRow>
-                  <local:SettingRow x:Name="LimitRow" Glyph="&#xE74D;" Title="{local:T 'Speicherplatz begrenzen'}" local:SettingRow.Keywords="{local:T 'automatisch löschen GB Limit Höchstgröße'}">
+                  </Border>
+                </local:SettingRow>
+                <local:SettingRow x:Name="DeleteUploadRow" Visibility="Collapsed" Title="{local:T 'Nach dem Hochladen löschen'}" Hint="{local:T 'Legt die lokale Datei in den Papierkorb, sobald sie oben ist'}">
+                  <CheckBox x:Name="DeleteAfterUpload" Style="{StaticResource Switch}"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Speicherplatz'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <!-- Drive of the target folder (MainWindow.Storage.cs) -->
+                <Border x:Name="DriveBox" Padding="16,13,16,14" local:SettingRow.Keywords="{local:T 'Laufwerk Speicherplatz Größe frei belegt'}">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock x:Name="DriveFree" DockPanel.Dock="Right" FontSize="13" Foreground="{StaticResource TextBrush}"/>
+                      <TextBlock x:Name="DriveName" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}"/>
+                    </DockPanel>
+                    <Grid x:Name="DriveBar" Height="8" Margin="0,10,0,0" Background="Transparent"/>
+                    <StackPanel x:Name="DriveLegend" Orientation="Horizontal" Margin="0,9,0,0">
+                      <Border Width="8" Height="8" CornerRadius="2" Background="{DynamicResource AccentBrush}" Margin="0,1,7,0" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="DriveClips" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                      <Border Width="8" Height="8" CornerRadius="2" Background="{StaticResource StrokeStrongBrush}" Margin="18,1,7,0" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="DriveOther" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+                <local:SettingRow x:Name="LimitRow" Title="{local:T 'Speicherplatz begrenzen'}" local:SettingRow.Keywords="{local:T 'automatisch löschen GB Limit Höchstgröße'}">
                     <StackPanel Orientation="Horizontal">
                       <StackPanel x:Name="MaxStorageBox" Orientation="Horizontal" Margin="0,0,8,0" Visibility="Collapsed">
                         <TextBox x:Name="MaxStorage" Style="{StaticResource Input}" Width="60" Text="50" AutomationProperties.Name="{local:T 'Höchstgröße (GB)'}" TextChanged="OnMaxStorageChanged"/>
@@ -2049,19 +2080,22 @@
                       <CheckBox x:Name="LimitStorage" Style="{StaticResource Switch}" Checked="OnLimitStorageToggled" Unchecked="OnLimitStorageToggled"/>
                     </StackPanel>
                   </local:SettingRow>
-                </StackPanel>
-              </Border>
-            </StackPanel>
+                <local:SettingRow x:Name="MinFreeRow" Title="{local:T 'Mindestens frei lassen'}" local:SettingRow.Keywords="GB" Hint="{local:T 'Darunter startet keine Aufnahme'}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBox x:Name="MinFree" Style="{StaticResource Input}" Width="70"/>
+                      <TextBlock Text="GB" FontSize="12.5" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                  </local:SettingRow>
+              </StackPanel>
+            </Border>
             </StackPanel>
           </TabItem>
 
-          <!-- ========== screenshots (MainWindow.Uploaders.cs) ========== -->
           <TabItem x:Name="ScreenshotsTab" Header="Screenshots" Tag="{StaticResource IconScreenshots}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE722;" Title="Screenshots"
-                              Text="{local:T 'Was nach einem Screenshot der Reihe nach passiert.'}"/>
-            <!-- Numbers and explanations of the steps: UpdateShotSteps (MainWindow.Uploaders.cs) -->
-            <TextBlock Text="{local:T 'Ablauf'}" Style="{StaticResource FirstHead}"/>
+            <local:BannerHead Title="Screenshots"/>
+            <!-- Explanations of the steps: UpdateShotSteps (MainWindow.Uploaders.cs) -->
+            <TextBlock Text="{local:T 'Nach jedem Screenshot'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
                 <local:SettingRow x:Name="ShotEditRow" Title="{local:T 'Bildeditor öffnen'}" local:SettingRow.Keywords="{local:T 'Bearbeiten nach der Aufnahme'}">
@@ -2073,7 +2107,12 @@
                 <local:SettingRow x:Name="ShotCopyImageRow" Title="{local:T 'Bild kopieren'}" local:SettingRow.Keywords="{local:T 'Zwischenablage'}">
                   <CheckBox x:Name="ShotCopyImage" Style="{StaticResource Switch}" Checked="OnShotStepChanged" Unchecked="OnShotStepChanged"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="ShotUploadRow" Title="{local:T 'Hochladen'}" local:SettingRow.Keywords="{local:T 'Upload ShareX'}">
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Hochladen'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel x:Name="UploaderCard">
+                <local:SettingRow x:Name="ShotUploadRow" Title="{local:T 'Automatisch hochladen'}" local:SettingRow.Keywords="{local:T 'Upload ShareX'}">
                   <CheckBox x:Name="ShotUpload" Style="{StaticResource Switch}" Checked="OnShotStepChanged" Unchecked="OnShotStepChanged"/>
                 </local:SettingRow>
                 <local:SettingRow x:Name="ShotCopyLinkRow" Title="{local:T 'Link kopieren'}">
@@ -2082,42 +2121,32 @@
                 <local:SettingRow x:Name="ShotOpenLinkRow" Title="{local:T 'Link öffnen'}">
                   <CheckBox x:Name="ShotOpenLink" Style="{StaticResource Switch}" Checked="OnShotStepChanged" Unchecked="OnShotStepChanged"/>
                 </local:SettingRow>
+                <!-- The custom uploaders follow below as rows of their own -->
+                <local:SettingRow x:Name="UploaderHead" Title="{local:T 'Eigene Uploader'}" local:SettingRow.Keywords="{local:T 'Uploader hinzufügen bearbeiten testen löschen ShareX sxcu importieren API Schlüssel Bilder Dateien Text'}">
+                  <Button x:Name="AddUploaderButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE710;" Content="{local:T 'Hinzufügen'}" Click="OnAddUploaderMenu">
+                    <Button.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Tag="&#xE710;" Header="{local:T 'Neu anlegen'}" Click="OnAddUploader"/>
+                        <MenuItem Tag="&#xE896;" Header="{local:T 'Aus ShareX übernehmen'}" Click="OnImportShareX"/>
+                        <MenuItem Tag="&#xE8A7;" Header="{local:T '.sxcu-Datei öffnen'}" Click="OnImportSxcuFile"/>
+                        <MenuItem Tag="&#xE8C8;" Header="{local:T 'Aus der Zwischenablage'}" Click="OnImportSxcuClipboard"/>
+                      </ContextMenu>
+                    </Button.ContextMenu>
+                  </Button>
+                </local:SettingRow>
               </StackPanel>
             </Border>
             <TextBlock Text="{local:T 'Bild'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xF20D;" Title="{local:T 'Mauszeiger mit aufnehmen'}" local:SettingRow.Keywords="{local:T 'Cursor Maus'}" Hint="{local:T 'Der Zeiger ist dann im Bild'}">
+                <local:SettingRow Title="{local:T 'Mauszeiger mit aufnehmen'}" local:SettingRow.Keywords="{local:T 'Cursor Maus'}" ToolTip="{local:T 'Der Zeiger ist dann im Bild'}">
                   <CheckBox x:Name="ShotCursor" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <StackPanel local:SettingRow.Keywords="{local:T 'Uploader hinzufügen bearbeiten testen löschen ShareX sxcu importieren API Schlüssel Bilder Dateien Text'}">
-              <TextBlock Text="{local:T 'Eigene Uploader'}" Style="{StaticResource GroupHead}"/>
-              <Border Style="{StaticResource SettingCard}">
-                <StackPanel x:Name="UploaderCard">
-                  <Border x:Name="UploaderFoot" Style="{StaticResource SettingFoot}">
-                    <DockPanel>
-                      <Button x:Name="AddUploaderButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE710;" Content="{local:T 'Hinzufügen'}" Click="OnAddUploaderMenu" DockPanel.Dock="Left">
-                        <Button.ContextMenu>
-                          <ContextMenu>
-                            <MenuItem Tag="&#xE710;" Header="{local:T 'Neu anlegen'}" Click="OnAddUploader"/>
-                            <MenuItem Tag="&#xE896;" Header="{local:T 'Aus ShareX übernehmen'}" Click="OnImportShareX"/>
-                            <MenuItem Tag="&#xE8A7;" Header="{local:T '.sxcu-Datei öffnen'}" Click="OnImportSxcuFile"/>
-                            <MenuItem Tag="&#xE8C8;" Header="{local:T 'Aus der Zwischenablage'}" Click="OnImportSxcuClipboard"/>
-                          </ContextMenu>
-                        </Button.ContextMenu>
-                      </Button>
-                      <TextBlock x:Name="UploaderCount" Style="{StaticResource SettingFootText}" Margin="12,0,4,0"/>
-                    </DockPanel>
-                  </Border>
-                </StackPanel>
-              </Border>
-            </StackPanel>
             </StackPanel>
           </TabItem>
 
-          <!-- ========== YouTube ========== -->
           <TabItem x:Name="YouTubeTab" Header="YouTube" Tag="{StaticResource IconYouTube}">
             <StackPanel>
             <StackPanel.Resources>
@@ -2130,13 +2159,13 @@
                 <Setter Property="Visibility" Value="Collapsed"/>
               </Style>
             </StackPanel.Resources>
-            <local:BannerHead Glyph="&#xE786;" Title="YouTube"
-                              Text="{local:T 'Lädt Clips direkt auf deinen Kanal. Dafür brauchst du einen eigenen Google-Zugang.'}"/>
+            <local:BannerHead Title="YouTube"/>
+            <TextBlock Text="{local:T 'Konto'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE8EC;" Title="{local:T 'OAuth-Client-ID'}" Hint="{local:T 'Endet auf .apps.googleusercontent.com'}"
-                                  local:SettingRow.Keywords="{local:T 'Google-Zugang Anleitung'}">
-                  <Grid Width="380">
+                <local:SettingRow Title="{local:T 'Client-ID'}"
+                                  local:SettingRow.Keywords="{local:T 'OAuth Google-Zugang Anleitung'}" Hint="{local:T 'Aus deinem eigenen Google-Zugang'}">
+                  <Grid Width="300">
                     <TextBox x:Name="ClientId" Style="{StaticResource Input}"
                              ToolTip="{local:T 'Benötigt ein eigenes Google-Cloud-Projekt mit aktivierter YouTube Data API v3 und einer OAuth-Client-ID vom Typ „Desktop-App“ (Anleitung: docs\\YOUTUBE.md).'}"/>
                     <TextBlock Text="{local:T 'Noch leer'}">
@@ -2152,13 +2181,13 @@
                     </TextBlock>
                   </Grid>
                 </local:SettingRow>
-                <local:SettingRow x:Name="SecretRow" Glyph="&#xE7E8;" Title="{local:T 'OAuth-Client-Secret'}">
-                  <Grid Width="380">
+                <local:SettingRow x:Name="SecretRow" local:SettingRow.Keywords="OAuth" Title="{local:T 'Client-Secret'}">
+                  <Grid Width="300">
                     <PasswordBox x:Name="ClientSecret" PasswordChanged="OnSecretTyped"/>
                     <TextBlock x:Name="SecretEmpty" Style="{StaticResource Placeholder}" Text="{local:T 'Noch leer'}"/>
                   </Grid>
                 </local:SettingRow>
-                <local:SettingRow x:Name="ConnectionRow" Glyph="&#xE71B;" Title="{local:T 'Verbindung'}">
+                <local:SettingRow x:Name="ConnectionRow" Title="{local:T 'YouTube-Verbindung'}">
                   <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource BtnPrimary}" Content="{local:T 'Mit YouTube verbinden'}" Click="OnConnect" x:Name="ConnectButton"/>
                     <Button Style="{StaticResource BtnRemove}" Content="{local:T 'Trennen'}" Click="OnDisconnect" x:Name="DisconnectButton" Visibility="Collapsed"/>
@@ -2166,23 +2195,18 @@
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <TextBlock Text="{local:T 'Angaben zum Video'}" Style="{StaticResource GroupHead}"/>
+            <TextBlock Text="{local:T 'Angaben für jedes Video'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE8AC;" Title="{local:T 'Titel'}" Hint="{}{date}, {time}, {program}">
-                  <local:SettingRow.Lane>
-                    <Border Padding="0,0,4,0">
-                      <TextBlock x:Name="TitlePreview" FontSize="13" VerticalAlignment="Center" TextAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
-                    </Border>
-                  </local:SettingRow.Lane>
-                  <TextBox x:Name="TitleTemplate" Style="{StaticResource Input}" Width="250" TextChanged="OnTitleTemplateChanged"/>
+                <local:SettingRow x:Name="VideoTitleRow" Title="{local:T 'Titel'}">
+                  <TextBox x:Name="TitleTemplate" Style="{StaticResource Input}" Width="300" ToolTip="{}{date}, {time}, {program}" TextChanged="OnTitleTemplateChanged"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8FD;" Title="{local:T 'Beschreibung'}" Hint="{local:T 'Steht unter jedem Video'}">
-                  <TextBox x:Name="Description" Style="{StaticResource Input}" Width="380" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="110"
+                <local:SettingRow Title="{local:T 'Beschreibung'}" Hint="{local:T 'Steht unter jedem Video'}">
+                  <TextBox x:Name="Description" Style="{StaticResource Input}" Width="300" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="110"
                            VerticalScrollBarVisibility="Auto"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8EC;" Title="Tags" Hint="{local:T 'Durch Komma getrennt'}">
-                  <Grid Width="380">
+                <local:SettingRow Title="Tags" Hint="{local:T 'Durch Komma getrennt'}">
+                  <Grid Width="300">
                     <TextBox x:Name="Tags" Style="{StaticResource Input}"/>
                     <TextBlock Text="gaming, clip">
                       <TextBlock.Style>
@@ -2197,7 +2221,16 @@
                     </TextBlock>
                   </Grid>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE721;" Title="{local:T 'Sichtbarkeit'}" Hint="{local:T 'Privat siehst nur du, nicht gelistet jeder mit dem Link'}">
+                <local:SettingRow Title="{local:T 'Kategorie'}" ToolTip="{local:T 'Rubrik, unter der YouTube das Video einordnet'}">
+                  <ComboBox x:Name="Category" Width="220">
+                    <ComboBoxItem Tag="20" Content="Gaming"/>
+                    <ComboBoxItem Tag="22" Content="{local:T 'Menschen &amp; Blogs'}"/>
+                    <ComboBoxItem Tag="24" Content="{local:T 'Unterhaltung'}"/>
+                    <ComboBoxItem Tag="27" Content="{local:T 'Bildung'}"/>
+                    <ComboBoxItem Tag="28" Content="{local:T 'Wissenschaft &amp; Technik'}"/>
+                  </ComboBox>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Sichtbarkeit'}" Hint="{local:T 'Privat siehst nur du, nicht gelistet jeder mit dem Link'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="PrivacyPrivate" GroupName="privacy" Tag="private" Style="{StaticResource Seg}" Content="{local:T 'Privat'}" IsChecked="True"/>
@@ -2206,16 +2239,12 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8A9;" Title="{local:T 'Kategorie'}" Hint="{local:T 'Rubrik, unter der YouTube das Video einordnet'}">
-                  <ComboBox x:Name="Category" Width="240">
-                    <ComboBoxItem Tag="20" Content="Gaming"/>
-                    <ComboBoxItem Tag="22" Content="{local:T 'Menschen &amp; Blogs'}"/>
-                    <ComboBoxItem Tag="24" Content="{local:T 'Unterhaltung'}"/>
-                    <ComboBoxItem Tag="27" Content="{local:T 'Bildung'}"/>
-                    <ComboBoxItem Tag="28" Content="{local:T 'Wissenschaft &amp; Technik'}"/>
-                  </ComboBox>
-                </local:SettingRow>
-                <local:SettingRow x:Name="MaxUploadRow" Glyph="&#xE898;" Title="{local:T 'Upload begrenzen'}" Hint="{local:T '0 heißt unbegrenzt'}">
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Hochladen'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="MaxUploadRow" Title="{local:T 'Upload begrenzen'}" Hint="{local:T '0 heißt unbegrenzt'}">
                   <StackPanel Orientation="Horizontal">
                     <TextBox x:Name="MaxUpload" Style="{StaticResource Input}" Width="90"/>
                     <TextBlock Text="kbit/s" FontSize="12.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -2226,44 +2255,44 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== overlay ========== -->
           <TabItem x:Name="OverlayTab" Header="Overlay" Tag="{StaticResource IconOverlay}">
             <StackPanel>
             <StackPanel.Resources>
               <Style x:Key="SliderValue" TargetType="TextBlock">
-                <Setter Property="Width" Value="56"/>
+                <Setter Property="Width" Value="52"/>
                 <Setter Property="TextAlignment" Value="Right"/>
                 <Setter Property="VerticalAlignment" Value="Center"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
                 <Setter Property="Margin" Value="8,0,0,0"/>
               </Style>
-              <Style x:Key="SwitchLabel" TargetType="TextBlock">
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="FontSize" Value="12.5"/>
-                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                <Setter Property="Margin" Value="16,0,8,0"/>
-              </Style>
             </StackPanel.Resources>
-            <local:BannerHead Glyph="&#xE9D9;" Title="Overlay" Text="{local:T 'Messwerte über dem Spiel. Mausklicks gehen hindurch.'}"/>
-            <!-- Enlarged screen section with game pictures and sample values; follows the settings immediately -->
-            <Border Style="{StaticResource SettingStage}" Height="320">
-              <Grid>
-                <local:OverlayScene x:Name="OvScene">
-                  <!-- Same font as the overlay in the core -->
-                  <local:OverlayPreview x:Name="OvPreview" TextElement.FontFamily="{StaticResource UiFont}"/>
-                </local:OverlayScene>
-                <TextBlock x:Name="OvOffText" Text="{local:T 'Overlay ist aus'}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-              </Grid>
-            </Border>
-            <TextBlock Text="{local:T 'Anzeige'}" Style="{StaticResource GroupHead}"/>
+            <local:BannerHead Title="Overlay"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE7E8;" Title="{local:T 'Overlay einschalten'}" local:SettingRow.Keywords="{local:T 'Vorschau'}" Hint="{local:T 'Erscheint bei Spielen im Vollbild'}">
-                  <CheckBox x:Name="OvEnabled" Style="{StaticResource Switch}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
+                <local:SettingRow Title="{local:T 'Overlay im Spiel anzeigen'}" local:SettingRow.Keywords="{local:T 'Vorschau'}" Hint="{local:T 'Liegt über dem Spiel, sobald es im Vollbild läuft'}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="OvState" FontSize="13" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <CheckBox x:Name="OvEnabled" Style="{StaticResource Switch}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
+                  </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF21C;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Stil'}" local:SettingRow.Keywords="{local:T 'Karte Leiste'}">
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Aussehen'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <!-- Enlarged screen section with game pictures and sample values; follows the settings immediately -->
+                <Border Style="{StaticResource SettingStage}" Height="176">
+                  <Grid>
+                    <local:OverlayScene x:Name="OvScene">
+                      <!-- Same font as the overlay in the core -->
+                      <local:OverlayPreview x:Name="OvPreview" TextElement.FontFamily="{StaticResource UiFont}"/>
+                    </local:OverlayScene>
+                    <TextBlock x:Name="OvOffText" Text="{local:T 'Overlay ist aus'}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                  </Grid>
+                </Border>
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Stil'}" local:SettingRow.Keywords="{local:T 'Karte Leiste'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="OvStyleCard" GroupName="ovstyle" Style="{StaticResource Seg}" Content="{local:T 'Karte'}" IsChecked="True" Checked="OnOverlayPreviewChanged"/>
@@ -2272,8 +2301,8 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF201;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="Position" Hint="{local:T 'In welcher Ecke des Bildschirms'}">
-                  <ComboBox x:Name="OvPosition" Width="200" SelectionChanged="OnOverlayPreviewChanged">
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="Position" ToolTip="{local:T 'In welcher Ecke des Bildschirms'}">
+                  <ComboBox x:Name="OvPosition" Width="170" SelectionChanged="OnOverlayPreviewChanged">
                     <ComboBoxItem Tag="top-left" Content="{local:T 'Oben links'}"/>
                     <ComboBoxItem Tag="top-center" Content="{local:T 'Oben mittig'}"/>
                     <ComboBoxItem Tag="top-right" Content="{local:T 'Oben rechts'}"/>
@@ -2282,28 +2311,58 @@
                     <ComboBoxItem Tag="bottom-right" Content="{local:T 'Unten rechts'}"/>
                   </ComboBox>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF210;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Deckkraft'}" Hint="{local:T 'Weniger lässt das Spiel durchscheinen'}">
-                  <StackPanel Orientation="Horizontal">
-                    <Slider x:Name="OvOpacity" Style="{StaticResource Range}" Width="200" Minimum="20" Maximum="100" TickFrequency="5"
-                            IsSnapToTickEnabled="True" ValueChanged="OnOverlaySliderChanged"/>
-                    <TextBlock x:Name="OvOpacityValue" Style="{StaticResource SliderValue}"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xF21B;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Größe'}">
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Größe'}">
                   <StackPanel Orientation="Horizontal">
                     <Slider x:Name="OvScale" Style="{StaticResource Range}" Width="200" Minimum="70" Maximum="200" TickFrequency="5"
                             IsSnapToTickEnabled="True" ValueChanged="OnOverlaySliderChanged"/>
                     <TextBlock x:Name="OvScaleValue" Style="{StaticResource SliderValue}"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE740;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Dauerhaft anzeigen'}" Hint="{local:T 'Auch ohne Spiel, dann auf dem Hauptbildschirm'}">
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Deckkraft'}" ToolTip="{local:T 'Weniger lässt das Spiel durchscheinen'}">
+                  <StackPanel Orientation="Horizontal">
+                    <Slider x:Name="OvOpacity" Style="{StaticResource Range}" Width="200" Minimum="20" Maximum="100" TickFrequency="5"
+                            IsSnapToTickEnabled="True" ValueChanged="OnOverlaySliderChanged"/>
+                    <TextBlock x:Name="OvOpacityValue" Style="{StaticResource SliderValue}"/>
+                  </StackPanel>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Was angezeigt wird'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="OvTempRow" Title="{local:T 'Temperatur'}" local:SettingRow.Keywords="{local:T 'CPU GPU Prozessor Grafikkarte SSD Laufwerk Temperatur'}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
+                  <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="OvCpuTemp" Style="{StaticResource Check}" Content="{local:T 'Prozessor'}" AutomationProperties.Name="{local:T 'CPU-Temperatur'}" Checked="OnCpuTempChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
+                    <CheckBox x:Name="OvGpuTemp" Style="{StaticResource Check}" Content="{local:T 'Grafikkarte'}" AutomationProperties.Name="{local:T 'GPU-Temperatur'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" ToolTip="{local:T 'Rot ab 85 °C'}" Width="152"/>
+                    <CheckBox x:Name="OvDriveTemp" Style="{StaticResource Check}" Content="SSD" AutomationProperties.Name="{local:T 'SSD-Temperatur'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" ToolTip="{local:T 'Rot ab 75 °C'}" Width="152"/>
+                  </StackPanel>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Auslastung'}" local:SettingRow.Keywords="{local:T 'CPU GPU RAM Prozessor Grafikkarte Arbeitsspeicher Auslastung'}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
+                  <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="OvCpu" Style="{StaticResource Check}" Content="{local:T 'Prozessor'}" AutomationProperties.Name="{local:T 'CPU-Auslastung'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
+                    <CheckBox x:Name="OvGpu" Style="{StaticResource Check}" Content="{local:T 'Grafikkarte'}" AutomationProperties.Name="{local:T 'GPU-Auslastung'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
+                    <CheckBox x:Name="OvRam" Style="{StaticResource Check}" Content="{local:T 'Arbeitsspeicher'}" AutomationProperties.Name="RAM" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" Width="152"/>
+                  </StackPanel>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Aufnahme'}" local:SettingRow.Keywords="{local:T 'Status Hotkey Replay Clip-Taste Verworfene Bilder'}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
+                  <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="OvStatus" Style="{StaticResource Check}" Content="{local:T 'Replay-Status'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" ToolTip="{local:T 'Ob Aufnahme oder Replay läuft'}" Width="152"/>
+                    <CheckBox x:Name="OvHotkey" Style="{StaticResource Check}" Content="{local:T 'Clip-Taste'}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged" ToolTip="{local:T 'Erinnert an die Taste zum Speichern'}" Width="152"/>
+                    <CheckBox x:Name="OvDrops" Style="{StaticResource Check}" Content="{local:T 'Verworfene Bilder'}" ToolTip="{local:T 'Nur wenn beim Aufnehmen Bilder verloren gehen'}" Width="152"/>
+                  </StackPanel>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Wann es zu sehen ist'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Auch ohne Spiel anzeigen'}" Hint="{local:T 'Bleibt dann auch auf dem Desktop stehen'}">
                   <CheckBox x:Name="OvAlways" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7C8;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Aus Aufnahmen ausblenden'}"
-                                  Hint="{local:T 'Bei Spielen mit Anti-Cheat besser aus lassen, Cheats nutzen dieselbe Technik'}">
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Aus Aufnahmen ausblenden'}" Hint="{local:T 'Bei Anti-Cheat besser aus lassen'}" ToolTip="{local:T 'Bei Spielen mit Anti-Cheat besser aus lassen, Cheats nutzen dieselbe Technik'}">
                   <CheckBox x:Name="OvHideCapture" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Icon="{StaticResource IconHotkeys}" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Ein- und ausblenden'}"
+                <local:SettingRow IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Ein- und ausblenden'}"
                                   local:SettingRow.Keywords="Hotkey" Hint="{local:T 'Gilt bis zum nächsten Start'}">
                   <Button x:Name="OvHotkeyButton" Style="{StaticResource BtnQuiet}" Height="40" Padding="6,0" Click="OnShowHotkeys"
                           ToolTip="{local:T 'Auf der Seite Hotkeys ändern'}">
@@ -2312,164 +2371,182 @@
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <TextBlock Text="{local:T 'Messwerte'}" Style="{StaticResource GroupHead}"/>
-            <Border Style="{StaticResource SettingCard}">
-              <StackPanel>
-                <local:SettingRow x:Name="OvCpuTempRow" Glyph="&#xF21D;" Title="{local:T 'Prozessor'}" local:SettingRow.Keywords="{local:T 'CPU-Temperatur CPU Auslastung'}">
-                  <StackPanel Orientation="Horizontal">
-                    <Button x:Name="OvSensorRemove" Style="{StaticResource BtnRemove}" Content="{local:T 'Entfernen'}" Click="OnRemoveSensor" Visibility="Collapsed"/>
-                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}">
-                      <TextBlock Style="{StaticResource SwitchLabel}" Text="{local:T 'Temperatur'}"/>
-                      <CheckBox x:Name="OvCpuTemp" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{local:T 'CPU-Temperatur'}"
-                                Checked="OnCpuTempChanged" Unchecked="OnOverlayPreviewChanged"/>
-                      <TextBlock Style="{StaticResource SwitchLabel}" Text="{local:T 'Auslastung'}"/>
-                      <CheckBox x:Name="OvCpu" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{local:T 'CPU-Auslastung'}"
-                                Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                    </StackPanel>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow x:Name="OvGpuRow" Glyph="&#xE8A9;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Grafikkarte'}"
-                                  local:SettingRow.Keywords="{local:T 'GPU Temperatur Auslastung'}" Hint="{local:T 'Rot ab 85 °C'}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource SwitchLabel}" Text="{local:T 'Temperatur'}"/>
-                    <CheckBox x:Name="OvGpuTemp" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{local:T 'GPU-Temperatur'}"
-                              Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                    <TextBlock Style="{StaticResource SwitchLabel}" Text="{local:T 'Auslastung'}"/>
-                    <CheckBox x:Name="OvGpu" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{local:T 'GPU-Auslastung'}"
-                              Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8FD;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Arbeitsspeicher'}"
-                                  local:SettingRow.Keywords="RAM" Hint="{local:T 'Belegter Arbeitsspeicher'}">
-                  <CheckBox x:Name="OvRam" Style="{StaticResource Switch}" AutomationProperties.Name="RAM" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE74E;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="SSD" local:SettingRow.Keywords="{local:T 'Temperatur Laufwerk'}" Hint="{local:T 'Rot ab 75 °C'}">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Style="{StaticResource SwitchLabel}" Text="{local:T 'Temperatur'}"/>
-                    <CheckBox x:Name="OvDriveTemp" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{local:T 'SSD-Temperatur'}"
-                              Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE81C;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="Status" Hint="{local:T 'Ob Aufnahme oder Replay läuft'}">
-                  <CheckBox x:Name="OvStatus" Style="{StaticResource Switch}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7BA;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Verworfene Bilder'}" Hint="{local:T 'Nur wenn beim Aufnehmen Bilder verloren gehen'}">
-                  <CheckBox x:Name="OvDrops" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8B2;" IsEnabled="{Binding IsChecked, ElementName=OvEnabled}" Title="{local:T 'Clip-Taste'}" local:SettingRow.Keywords="Hotkey" Hint="{local:T 'Erinnert an die Taste zum Speichern'}">
-                  <CheckBox x:Name="OvHotkey" Style="{StaticResource Switch}" Checked="OnOverlayPreviewChanged" Unchecked="OnOverlayPreviewChanged"/>
-                </local:SettingRow>
-              </StackPanel>
-            </Border>
             </StackPanel>
           </TabItem>
 
-          <!-- ========== hotkeys ========== -->
           <TabItem x:Name="HotkeysTab" Header="Hotkeys" Tag="{StaticResource IconHotkeys}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE765;" Title="Hotkeys" Text="{local:T 'Auf ein Kürzel klicken und die neue Kombination drücken.'}"/>
+            <local:BannerHead Title="Hotkeys"/>
             <TextBlock Text="Videos" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="HkSaveRow" Glyph="&#xE8B2;" Title="{local:T 'Clip speichern'}">
-                  <local:HotkeyBox x:Name="HkSave" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkSaveRow" Title="{local:T 'Clip speichern'}">
+                  <local:HotkeyBox x:Name="HkSave" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkRecordRow" Glyph="&#xE7C8;" Title="{local:T 'Aufnahme starten und stoppen'}" Hint="{local:T 'Läuft, bis du erneut drückst'}">
-                  <local:HotkeyBox x:Name="HkRecord" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkRecordRow" Title="{local:T 'Aufnahme starten und stoppen'}" Hint="{local:T 'Läuft, bis du erneut drückst'}">
+                  <local:HotkeyBox x:Name="HkRecord" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkReplayRow" Glyph="&#xE81C;" Title="{local:T 'Replay an und aus'}" Hint="{local:T 'Startet oder beendet das Mitschneiden'}">
-                  <local:HotkeyBox x:Name="HkReplay" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkReplayRow" Title="{local:T 'Replay an und aus'}" Hint="{local:T 'Startet oder beendet das Mitschneiden'}">
+                  <local:HotkeyBox x:Name="HkReplay" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkOverlayRow" Icon="{StaticResource IconOverlay}" Title="{local:T 'Overlay ein- und ausblenden'}" Hint="{local:T 'Messwerte über dem Spiel'}">
-                  <local:HotkeyBox x:Name="HkOverlay" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkOverlayRow" Title="{local:T 'Overlay ein- und ausblenden'}" Hint="{local:T 'Messwerte über dem Spiel'}">
+                  <local:HotkeyBox x:Name="HkOverlay" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
               </StackPanel>
             </Border>
             <TextBlock Text="Screenshots" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="HkScreenshotRow" Glyph="&#xE722;" Title="{local:T 'Ganzer Bildschirm'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto Bild PNG'}" Hint="{local:T 'Speichert das aktuelle Bild'}">
-                  <local:HotkeyBox x:Name="HkScreenshot" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkScreenshotRow" Title="{local:T 'Ganzer Bildschirm'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto Bild PNG'}" Hint="{local:T 'Speichert das aktuelle Bild'}">
+                  <local:HotkeyBox x:Name="HkScreenshot" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkRegionRow" Glyph="&#xF200;" Title="{local:T 'Bereich##Screenshot'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Bildschirm einfrieren und markieren'}">
-                  <local:HotkeyBox x:Name="HkRegion" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkRegionRow" Title="{local:T 'Bereich##Screenshot'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Bildschirm einfrieren und markieren'}">
+                  <local:HotkeyBox x:Name="HkRegion" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkLastRegionRow" Glyph="&#xE72C;" Title="{local:T 'Letzter Bereich'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Derselbe Ausschnitt wie zuletzt'}">
-                  <local:HotkeyBox x:Name="HkLastRegion" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkLastRegionRow" Title="{local:T 'Letzter Bereich'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Derselbe Ausschnitt wie zuletzt'}">
+                  <local:HotkeyBox x:Name="HkLastRegion" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <local:SettingRow x:Name="HkWindowRow" Glyph="&#xE8A9;" Title="{local:T 'Aktives Fenster'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Nur das Fenster, das gerade vorn ist'}">
-                  <local:HotkeyBox x:Name="HkWindow" Style="{StaticResource HotkeyCaps}"/>
+                <local:SettingRow x:Name="HkWindowRow" Title="{local:T 'Aktives Fenster'}" local:SettingRow.Keywords="{local:T 'Screenshot Bildschirmfoto'}" Hint="{local:T 'Nur das Fenster, das gerade vorn ist'}">
+                  <local:HotkeyBox x:Name="HkWindow" Style="{StaticResource HotkeyCaps}" Margin="0,0,-5,0"/>
                 </local:SettingRow>
-                <Border Style="{StaticResource SettingFoot}" local:SettingRow.Keywords="{local:T 'Hotkeys testen prüfen Ausprobieren NVIDIA'}">
-                  <DockPanel>
-                    <Button x:Name="HotkeyTestButton" DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;"
-                            Content="{local:T 'Hotkeys testen'}" Click="OnTestHotkeys"/>
-                    <TextBlock x:Name="HotkeyTestNote" Style="{StaticResource SettingFootText}" Margin="16,0,0,0" TextWrapping="Wrap" TextAlignment="Right"
-                               Text="{local:T 'Alt+F9 und Alt+F10 belegt oft die NVIDIA App'}"/>
-                  </DockPanel>
-                </Border>
+              </StackPanel>
+            </Border>
+            <DockPanel Margin="0,14,0,0" local:SettingRow.Keywords="{local:T 'Hotkeys testen prüfen Ausprobieren NVIDIA'}">
+              <Button x:Name="HotkeyTestButton" DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;"
+                      Content="{local:T 'Hotkeys testen'}" Click="OnTestHotkeys"/>
+              <TextBlock x:Name="HotkeyTestNote" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap"
+                         Text="{local:T 'Alt+F9 und Alt+F10 belegt oft die NVIDIA App'}"/>
+            </DockPanel>
+            </StackPanel>
+          </TabItem>
+
+          <TabItem x:Name="LookTab" Header="{local:T 'Sprache und Aussehen'}" Tag="{StaticResource IconLook}">
+            <StackPanel>
+            <local:BannerHead Title="{local:T 'Sprache und Aussehen'}"/>
+            <TextBlock Text="{local:T 'Oberfläche'}" Style="{StaticResource FirstHead}"/>
+            <!-- The languages are always written in their own spelling, the search words in both languages -->
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Sprache'}" local:SettingRow.Keywords="Sprache Language Englisch Deutsch English German"
+                                  Hint="{local:T 'Das Fenster öffnet sich kurz neu, Replay läuft weiter'}">
+                  <ComboBox x:Name="LanguageBox" Width="220">
+                    <ComboBoxItem Tag="de" Content="{local:T 'Deutsch'}"/>
+                    <ComboBoxItem Tag="en" Content="English (United States)"/>
+                  </ComboBox>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Akzentfarbe'}" local:SettingRow.Keywords="{local:T 'Farbe Design Aussehen Gelb'}" Hint="{local:T 'Für Knöpfe, Schalter und alles Ausgewählte'}">
+                  <StackPanel x:Name="AccentChoices" Orientation="Horizontal"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Feiertage'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Festliche Deko'}" local:SettingRow.Keywords="{local:T 'Weihnachten Silvester Neujahr Schnee Feuerwerk Lichterkette'}" Hint="{local:T 'An Weihnachten und Silvester'}" ToolTip="{local:T 'Weihnachten vom 1. bis 26. Dezember, Silvester vom 27. Dezember bis 1. Januar'}">
+                  <CheckBox x:Name="FestiveOn" Style="{StaticResource Switch}" IsChecked="True"/>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Schnee und Feuerwerk bewegen'}" local:SettingRow.Keywords="{local:T 'Animation Weihnachten Silvester Deko'}" Hint="{local:T 'Pausiert, sobald das Fenster nicht im Vordergrund ist'}">
+                  <CheckBox x:Name="FestiveMoves" Style="{StaticResource Switch}" IsChecked="True"/>
+                </local:SettingRow>
               </StackPanel>
             </Border>
             </StackPanel>
           </TabItem>
 
-          <!-- ========== general ========== -->
-          <TabItem x:Name="GeneralTab" Header="{local:T 'Allgemein'}" Tag="{StaticResource IconGeneral}">
+          <TabItem x:Name="AppTab" Header="{local:T 'App-Verhalten'}" Tag="{StaticResource IconGeneral}">
             <StackPanel>
-            <local:BannerHead Glyph="&#xE713;" Title="{local:T 'Allgemein'}" Text="{local:T 'Sprache, Farbe, Start und Benachrichtigungen.'}"/>
-            <TextBlock Text="{local:T 'Programm'}" Style="{StaticResource FirstHead}"/>
+            <local:BannerHead Title="{local:T 'App-Verhalten'}"/>
+            <TextBlock Text="{local:T 'Start'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <!-- The languages are always written in their own spelling, the search words in both languages -->
-                <local:SettingRow Glyph="&#xF207;" Title="{local:T 'Sprache'}" local:SettingRow.Keywords="Sprache Language Englisch Deutsch English German"
-                                  Hint="{local:T 'Das Fenster öffnet sich kurz neu, Replay läuft weiter'}">
-                  <ComboBox x:Name="LanguageBox" Width="240">
-                    <ComboBoxItem Tag="de" Content="{local:T 'Deutsch'}"/>
-                    <ComboBoxItem Tag="en" Content="English (United States)"/>
-                  </ComboBox>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE790;" Title="{local:T 'Akzentfarbe'}" local:SettingRow.Keywords="{local:T 'Farbe Design Aussehen Gelb'}" Hint="{local:T 'Für Knöpfe, Schalter und alles Ausgewählte'}">
-                  <StackPanel x:Name="AccentChoices" Orientation="Horizontal"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7E8;" Title="{local:T 'Mit Windows starten'}" local:SettingRow.Keywords="{local:T 'Autostart PC-Start'}" Hint="{local:T 'Nach dem Anmelden sofort bereit'}">
+                <local:SettingRow Title="{local:T 'Mit Windows starten'}" local:SettingRow.Keywords="{local:T 'Autostart PC-Start'}" Hint="{local:T 'Nach dem Anmelden sofort bereit'}">
                   <CheckBox x:Name="Autostart" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE73F;" Title="{local:T 'Minimiert starten'}" local:SettingRow.Keywords="Tray" Hint="{local:T 'Nur das Symbol neben der Uhr'}">
+                <local:SettingRow Title="{local:T 'Minimiert starten'}" local:SettingRow.Keywords="Tray" Hint="{local:T 'Nur das Symbol neben der Uhr'}">
                   <CheckBox x:Name="StartMinimized" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung'}" local:SettingRow.Keywords="{local:T 'Erster Start Assistent Einrichten'}" Hint="{local:T 'Quelle, Ton und Tasten noch einmal Schritt für Schritt'}">
-                  <Button Style="{StaticResource Btn}" Content="{local:T 'Öffnen'}" Click="OnOpenSetup"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8BD;" Title="{local:T 'In Discord anzeigen'}" local:SettingRow.Keywords="Discord Rich Presence RPC Status" Hint="{local:T 'Dein Profil zeigt, welches Spiel du gerade clippst oder dass es der Desktop ist'}">
-                  <CheckBox x:Name="DiscordOn" Style="{StaticResource Switch}" IsChecked="True"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" local:SettingRow.Keywords="{local:T 'Weihnachten Silvester Neujahr Schnee Feuerwerk Lichterkette'}" Hint="{local:T 'Weihnachten vom 1. bis 26. Dezember, Silvester vom 27. Dezember bis 1. Januar'}">
-                  <CheckBox x:Name="FestiveOn" Style="{StaticResource Switch}" IsChecked="True"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE768;" Title="{local:T 'Schnee und Feuerwerk bewegen'}" local:SettingRow.Keywords="{local:T 'Animation Weihnachten Silvester Deko'}" Hint="{local:T 'Pausiert, sobald das Fenster nicht im Vordergrund ist'}">
-                  <CheckBox x:Name="FestiveMoves" Style="{StaticResource Switch}" IsChecked="True"/>
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <TextBlock Text="{local:T 'Benachrichtigungen'}" Style="{StaticResource GroupHead}"/>
+            <TextBlock Text="{local:T 'Einblendungen'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="NotificationsRow" Glyph="&#xE946;" Title="{local:T 'Einblendungen'}" local:SettingRow.Keywords="{local:T 'Toast Banner Meldung'}"
-                                  Hint="{local:T 'Oben links, etwa bei gespeicherten Clips. Fehler kommen immer.'}">
+                <!-- What a notification looks like over a game; the picture is only loaded with the page (MainWindow.Pages.cs) -->
+                <Border x:Name="NoticeStage" Style="{StaticResource SettingStage}" Height="112">
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,14,0,0" CornerRadius="5" Background="#F21A1A1A" Padding="13,9,18,10">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,13,0"/>
+                      <StackPanel>
+                        <TextBlock Text="{local:T 'Clip gespeichert'}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <TextBlock x:Name="NoticeSample" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0"/>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </Border>
+                <local:SettingRow x:Name="NotificationsRow" Title="{local:T 'Im Spiel einblenden'}" local:SettingRow.Keywords="{local:T 'Toast Banner Meldung'}" Hint="{local:T 'Fehler kommen immer'}">
                   <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Testen'}" Click="OnTestNotice" Margin="0,0,8,0"/>
+                    <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Testen'}" Click="OnTestNotice" Margin="0,0,12,0"/>
                     <CheckBox x:Name="Notifications" Style="{StaticResource Switch}" VerticalAlignment="Center"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE767;" Title="{local:T 'Ton##Hinweis'}" local:SettingRow.Keywords="{local:T 'Sound Klang Lautstärke Benachrichtigungston'}" Hint="{local:T 'Kurzer WrenClip-Klang zu jeder Einblendung'}">
+                <local:SettingRow Title="{local:T 'Ton dazu abspielen'}" local:SettingRow.Keywords="{local:T 'Sound Klang Lautstärke Benachrichtigungston'}" ToolTip="{local:T 'Kurzer WrenClip-Klang zu jeder Einblendung'}">
                   <CheckBox x:Name="NotificationSound" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
               </StackPanel>
             </Border>
-            <TextBlock Text="{local:T 'Sichern und Protokoll'}" Style="{StaticResource GroupHead}"/>
+            <TextBlock Text="Discord" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE8FD;" Title="{local:T 'Protokoll'}" local:SettingRow.Keywords="Log" Hint="{local:T 'Wie ausführlich WrenClip mitschreibt'}">
+                <local:SettingRow Title="{local:T 'Im Profil zeigen, was du clippst'}" local:SettingRow.Keywords="Discord Rich Presence RPC Status">
+                  <StackPanel Orientation="Horizontal">
+                    <!-- The status in Discord is always English -->
+                    <Border Width="34" Height="34" CornerRadius="5" Background="{StaticResource InnerBrush}" VerticalAlignment="Center">
+                      <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="10,0,28,0" VerticalAlignment="Center">
+                      <TextBlock Text="Clipping Call of Duty" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource TextBrush}"/>
+                      <TextBlock Text="with WrenClip" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="DiscordOn" Style="{StaticResource Switch}" IsChecked="True" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            </StackPanel>
+          </TabItem>
+
+          <TabItem x:Name="HelpTab" Header="{local:T 'Hilfe und Sicherung'}" Tag="{StaticResource IconHelp}">
+            <StackPanel>
+            <local:BannerHead Title="{local:T 'Hilfe und Sicherung'}"/>
+            <TextBlock Text="{local:T 'Hilfe'}" Style="{StaticResource FirstHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Einrichtung wiederholen'}" local:SettingRow.Keywords="{local:T 'Erster Start Assistent Einrichten'}" Hint="{local:T 'Quelle, Ton und Tasten noch einmal Schritt für Schritt'}">
+                  <Button Style="{StaticResource Btn}" Content="{local:T 'Öffnen'}" Click="OnOpenSetup"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Deine Einstellungen'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Sichern und übertragen'}" local:SettingRow.Keywords="{local:T 'Export Import Datei Backup'}" Hint="{local:T 'Zugangsdaten sind nie enthalten'}">
+                  <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource Btn}" Content="{local:T 'Exportieren'}" Click="OnExportSettings" Margin="0,0,8,0"
+                            AutomationProperties.Name="{local:T 'Einstellungen exportieren'}"/>
+                    <Button Style="{StaticResource Btn}" Content="{local:T 'Importieren'}" Click="OnImportSettings"/>
+                  </StackPanel>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Konfigurationsordner'}" Hint="{local:T 'Hier liegen Einstellungen und Datenbank'}">
+                  <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE838;" Content="{local:T 'Öffnen'}" Click="OnOpenConfigDir" AutomationProperties.Name="{local:T 'Konfigurationsordner öffnen'}"/>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Alles auf Standard zurücksetzen'}" local:SettingRow.Keywords="{local:T 'Standard Werkseinstellungen Reset'}" Hint="{local:T 'Deine Clips und Screenshots bleiben'}" ToolTip="{local:T 'Zurückgesetzt werden Aufnahme, Audio-Quellen, Replay, Ordner und Dateinamen, Screenshots und eigene Uploader, YouTube-Zugang, Overlay, Hotkeys, Sprache (wie Windows, sonst Englisch), Akzentfarbe, Autostart, Einblendungen, Updates und Debug.'}">
+                  <Button Style="{StaticResource BtnRemove}" Content="{local:T 'Zurücksetzen'}" Click="OnResetAll" AutomationProperties.Name="{local:T 'Alles auf Standard zurücksetzen'}"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Wenn etwas nicht stimmt'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow Title="{local:T 'Protokoll'}" local:SettingRow.Keywords="Log" Hint="{local:T 'Wie ausführlich WrenClip mitschreibt'}">
                   <StackPanel Orientation="Horizontal">
                     <ComboBox x:Name="LogLevel" Width="160" Margin="0,0,8,0">
                       <ComboBoxItem Tag="error" Content="{local:T 'Nur Fehler'}"/>
@@ -2481,33 +2558,10 @@
                             AutomationProperties.Name="{local:T 'Protokoll öffnen'}"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE896;" Title="{local:T 'Einstellungen sichern'}" local:SettingRow.Keywords="{local:T 'Export Import Datei Backup'}" Hint="{local:T 'Zugangsdaten sind nie enthalten'}">
-                  <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource Btn}" Content="{local:T 'Exportieren'}" Click="OnExportSettings" Margin="0,0,8,0"
-                            AutomationProperties.Name="{local:T 'Einstellungen exportieren'}"/>
-                    <Button Style="{StaticResource Btn}" Content="{local:T 'Importieren'}" Click="OnImportSettings"/>
-                  </StackPanel>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE72C;" Title="{local:T 'Alle Tabs auf Standard zurücksetzen'}" local:SettingRow.Keywords="{local:T 'Standard Werkseinstellungen Reset'}"
-                                  Hint="{local:T 'Bringt WrenClip auf den Stand direkt nach der Installation. Zurückgesetzt werden Aufnahme, Audio-Quellen, Replay, Ordner und Dateinamen, Screenshots und eigene Uploader, YouTube-Zugang, Overlay, Hotkeys, Sprache (wie Windows, sonst Englisch), Akzentfarbe, Autostart, Benachrichtigungen, Updates und Debug. Deine Clips und Screenshots bleiben.'}">
-                  <Button Style="{StaticResource BtnRemove}" Content="{local:T 'Zurücksetzen'}" Click="OnResetAll" AutomationProperties.Name="{local:T 'Alle Tabs auf Standard zurücksetzen'}"/>
-                </local:SettingRow>
-                <Border Style="{StaticResource SettingFoot}" local:SettingRow.Keywords="{local:T 'Konfiguration Ordner'}">
-                  <DockPanel>
-                    <Button DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE838;" Content="{local:T 'Konfigurationsordner öffnen'}" Click="OnOpenConfigDir"/>
-                    <TextBlock x:Name="CoreState" Style="{StaticResource SettingFootText}" Margin="16,0,0,0" TextWrapping="Wrap"/>
-                  </DockPanel>
-                </Border>
-              </StackPanel>
-            </Border>
-            <TextBlock Text="{local:T 'Erweitert'}" Style="{StaticResource GroupHead}"/>
-            <Border Style="{StaticResource SettingCard}">
-              <StackPanel>
-                <local:SettingRow x:Name="TraceRow" Glyph="&#xE9D9;" Title="{local:T 'Leistung aufzeichnen'}" local:SettingRow.Keywords="{local:T 'Leistungstest Performance ruckelt langsam Fehler melden Support'}"
-                                  Hint="{local:T 'Misst WrenClip 30 Sekunden lang und legt eine Datei in Downloads ab, die du mit einer Fehlermeldung mitschicken kannst. Namen von Clips, Ordnern oder anderen Programmen stehen nicht darin.'}">
+                <local:SettingRow x:Name="TraceRow" Title="{local:T 'Leistung aufzeichnen'}" local:SettingRow.Keywords="{local:T 'Leistungstest Performance ruckelt langsam Fehler melden Support'}" Hint="{local:T '30 Sekunden messen, ohne persönliche Angaben'}" ToolTip="{local:T 'Misst WrenClip 30 Sekunden lang und legt eine Datei in Downloads ab, die du mit einer Fehlermeldung mitschicken kannst. Namen von Clips, Ordnern oder anderen Programmen stehen nicht darin.'}">
                   <StackPanel Orientation="Horizontal">
                     <Button x:Name="TraceShow" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE838;" Content="{local:T 'Datei zeigen'}" Click="OnShowTrace" Margin="0,0,8,0" Visibility="Collapsed"/>
-                    <Button x:Name="TraceButton" Style="{StaticResource Btn}" Content="{local:T 'Aufzeichnen'}" Click="OnRecordTrace"/>
+                    <Button x:Name="TraceButton" Style="{StaticResource Btn}" Content="{local:T 'Starten'}" Click="OnRecordTrace"/>
                   </StackPanel>
                 </local:SettingRow>
               </StackPanel>
@@ -2515,72 +2569,70 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== updates ========== -->
           <TabItem x:Name="UpdatesTab" Header="Updates" Tag="{StaticResource IconUpdates}">
             <StackPanel>
-            <local:BannerHead x:Name="UpdHead" Glyph="&#xE896;" Title="Updates"/>
-            <TextBlock Text="{local:T 'Versionen'}" Style="{StaticResource FirstHead}"/>
+            <local:BannerHead Title="Updates"/>
+            <TextBlock Text="{local:T 'Installierte Version'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
                 <local:SettingRow x:Name="UpdAppRow" Title="WrenClip" local:SettingRow.Keywords="{local:T 'Update Aktualisieren neue Version'}">
                   <StackPanel Orientation="Horizontal">
                     <Button x:Name="UpdAppNews" Style="{StaticResource Btn}" Content="{local:T 'Was ist neu'}" Click="OnAppNews" Visibility="Collapsed"/>
                     <Button x:Name="UpdAppButton" Style="{StaticResource BtnPrimary}" Content="{local:T 'Jetzt updaten'}" Click="OnInstallApp" Visibility="Collapsed"/>
+                    <Button x:Name="CheckUpdatesButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE72C;" Content="{local:T 'Jetzt prüfen'}" Click="OnCheckUpdates" MinWidth="126" Margin="8,0,0,0"/>
                   </StackPanel>
                 </local:SettingRow>
                 <DockPanel Tag="row" Visibility="Collapsed">
-                  <Border DockPanel.Dock="Left" Width="34"/>
                   <StackPanel x:Name="UpdAppExtra" Margin="16,0,16,14"/>
                 </DockPanel>
+                <local:SettingRow x:Name="UpdBuildRow" Title="{local:T 'Versionsangaben'}" local:SettingRow.Keywords="{local:T 'Version Build Windows Kopieren Update Jetzt prüfen'}">
+                  <Button Style="{StaticResource Btn}" Content="{local:T 'Kopieren'}" Click="OnCopyVersion" AutomationProperties.Name="{local:T 'Versionen kopieren'}"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'Neue Versionen'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
+                <local:SettingRow x:Name="UpdCheckRow" Title="{local:T 'Automatisch suchen'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Nach dem Start und danach einmal am Tag'}">
+                  <CheckBox x:Name="UpdCheck" Style="{StaticResource Switch}"/>
+                </local:SettingRow>
+                <local:SettingRow x:Name="UpdNotifyRow" Title="{local:T 'Benachrichtigen'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Nie während eines Spiels, sondern erst danach'}">
+                  <CheckBox x:Name="UpdNotify" Style="{StaticResource Switch}"/>
+                </local:SettingRow>
+                <local:SettingRow x:Name="UpdBetaRow" Title="{local:T 'Beta-Updates erhalten'}" local:SettingRow.Keywords="{local:T 'Beta Vorabversion Pre-Release testen anmelden abmelden Update'}" Hint="{local:T 'Früher ausprobieren, kann noch Fehler haben'}">
+                  <CheckBox x:Name="UpdBeta" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused"/>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Updates pausieren'}" local:SettingRow.Keywords="{local:T 'Update ausschalten abschalten deaktivieren'}" Hint="{local:T 'WrenClip meldet dann keine neuen Versionen mehr'}">
+                  <CheckBox x:Name="UpdOff" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused"/>
+                </local:SettingRow>
+                <local:SettingRow Title="{local:T 'Vor Sicherheitslücken warnen'}" local:SettingRow.Keywords="{local:T 'Update Sicherheitsupdate Lücke CVE Warnung'}" Hint="{local:T 'Auch wenn Updates pausiert sind'}">
+                  <CheckBox x:Name="UpdSecurity" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused" Click="OnSecurityWarnings"/>
+                </local:SettingRow>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{local:T 'CPU-Temperatur'}" Style="{StaticResource GroupHead}"/>
+            <Border Style="{StaticResource SettingCard}">
+              <StackPanel>
                 <local:SettingRow x:Name="UpdDriverRow" Title="PawnIO" local:SettingRow.Keywords="{local:T 'Update Aktualisieren PawnIO Treiber Sensor Module CVE Sicherheitslücke'}">
                   <StackPanel Orientation="Horizontal">
-                    <StackPanel x:Name="UpdDriverLinks"/>
+                    <StackPanel x:Name="UpdDriverLinks" VerticalAlignment="Center"/>
                     <Button x:Name="UpdDriverButton" Style="{StaticResource BtnPrimary}" Content="{local:T 'Jetzt updaten'}" Click="OnInstallDriver" Visibility="Collapsed"/>
+                    <Button x:Name="OvSensorRemove" Style="{StaticResource BtnRemove}" Content="{local:T 'Entfernen'}" Click="OnRemoveSensor" Margin="18,0,0,0" Visibility="Collapsed"/>
                   </StackPanel>
                 </local:SettingRow>
                 <DockPanel Tag="row" Visibility="Collapsed">
-                  <Border DockPanel.Dock="Left" Width="34"/>
                   <StackPanel x:Name="UpdDriverExtra" Margin="16,0,16,14"/>
                 </DockPanel>
                 <local:SettingRow x:Name="UpdModulesRow" Title="{local:T 'Sensor-Module'}" local:SettingRow.Keywords="{local:T 'Update Aktualisieren PawnIO Treiber Sensor Module CVE Sicherheitslücke'}">
                   <StackPanel Orientation="Horizontal">
-                    <StackPanel x:Name="UpdModulesLinks"/>
+                    <StackPanel x:Name="UpdModulesLinks" VerticalAlignment="Center"/>
                     <Button x:Name="UpdModulesButton" Style="{StaticResource BtnPrimary}" Content="{local:T 'Jetzt updaten'}" Click="OnInstallModules" Visibility="Collapsed"/>
                   </StackPanel>
                 </local:SettingRow>
                 <DockPanel Tag="row" Visibility="Collapsed">
-                  <Border DockPanel.Dock="Left" Width="34"/>
                   <StackPanel x:Name="UpdModulesExtra" Margin="16,0,16,14"/>
                 </DockPanel>
-                <Border Style="{StaticResource SettingFoot}" local:SettingRow.Keywords="{local:T 'Version Build Windows Kopieren Update Jetzt prüfen'}">
-                  <DockPanel>
-                    <Button x:Name="CheckUpdatesButton" DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE72C;"
-                            Content="{local:T 'Jetzt prüfen'}" Click="OnCheckUpdates" MinWidth="150" Margin="0,0,8,0"/>
-                    <Button DockPanel.Dock="Left" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE8C8;" Content="{local:T 'Versionen kopieren'}" Click="OnCopyVersion"/>
-                    <TextBlock x:Name="UpdBuildText" Style="{StaticResource SettingFootText}" Margin="16,0,0,0"/>
-                  </DockPanel>
-                </Border>
-              </StackPanel>
-            </Border>
-            <TextBlock Text="{local:T 'Verhalten'}" Style="{StaticResource GroupHead}"/>
-            <Border Style="{StaticResource SettingCard}">
-              <StackPanel>
-                <local:SettingRow Glyph="&#xE769;" Title="{local:T 'Updates auf unbestimmte Zeit pausieren'}" local:SettingRow.Keywords="{local:T 'Update ausschalten abschalten deaktivieren'}" Hint="{local:T 'WrenClip meldet dann keine neuen Versionen mehr'}">
-                  <CheckBox x:Name="UpdOff" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7BA;" Title="{local:T 'Vor Sicherheitslücken warnen'}" local:SettingRow.Keywords="{local:T 'Update Sicherheitsupdate Lücke CVE Warnung'}" Hint="{local:T 'Sicherheitsupdates kommen auch durch, wenn Updates pausiert sind'}">
-                  <CheckBox x:Name="UpdSecurity" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused" Click="OnSecurityWarnings"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="UpdBetaRow" Glyph="&#xF224;" Title="{local:T 'Beta-Updates erhalten'}" local:SettingRow.Keywords="{local:T 'Beta Vorabversion Pre-Release testen anmelden abmelden Update'}" Hint="{local:T 'Neue Versionen früher ausprobieren, sie können noch Fehler haben'}">
-                  <CheckBox x:Name="UpdBeta" Style="{StaticResource Switch}" Checked="OnUpdatesPaused" Unchecked="OnUpdatesPaused"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="UpdCheckRow" Glyph="&#xE721;" Title="{local:T 'Automatisch suchen'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Nach dem Start und danach einmal am Tag'}">
-                  <CheckBox x:Name="UpdCheck" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow x:Name="UpdNotifyRow" Glyph="&#xE946;" Title="{local:T 'Benachrichtigen'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Nie während eines Spiels, sondern erst danach'}">
-                  <CheckBox x:Name="UpdNotify" Style="{StaticResource Switch}"/>
-                </local:SettingRow>
-                <local:SettingRow Glyph="&#xF21D;" Title="{local:T 'CPU-Temperatur bei Sicherheitslücke pausieren'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Bis der Treiber aktualisiert ist'}">
+                <local:SettingRow Title="{local:T 'Bei Sicherheitslücke pausieren'}" local:SettingRow.Keywords="Update" Hint="{local:T 'Bis der Treiber aktualisiert ist'}">
                   <CheckBox x:Name="UpdPause" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
               </StackPanel>
@@ -2588,7 +2640,7 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== debug ========== -->
+          <!-- Only with "debug": true in debug.json; not in the list but below it -->
           <TabItem x:Name="DebugTab" Header="Debug" Tag="{StaticResource IconDebug}" Visibility="Collapsed">
             <StackPanel>
             <StackPanel.Resources>
@@ -2601,19 +2653,19 @@
                 <Setter Property="Margin" Value="8,0,0,0"/>
               </Style>
             </StackPanel.Resources>
-            <local:BannerHead Glyph="&#xEBE8;" Title="Debug" Text="{local:T 'Protokoll der Oberfläche, nur zur Fehlersuche nötig.'}"/>
-            <!-- The last lines of the log, only while the page is visible -->
-            <Border Style="{StaticResource SettingStage}" Height="168" Padding="16,12" ClipToBounds="True">
-              <TextBlock x:Name="DbgTail" VerticalAlignment="Bottom" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource MutedBrush}"
-                         TextTrimming="CharacterEllipsis" AutomationProperties.Name="{local:T 'Letzte Protokollzeilen'}"/>
-            </Border>
-            <TextBlock Text="{local:T 'Protokoll'}" Style="{StaticResource GroupHead}"/>
+            <local:BannerHead Title="Debug"/>
+            <TextBlock Text="{local:T 'Protokoll'}" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE7C8;" Title="{local:T 'Protokollieren'}" local:SettingRow.Keywords="Log" Hint="{local:T 'Hält fest, was in der Oberfläche passiert'}">
+                <!-- The last lines of the log, only while the page is visible -->
+                <Border Style="{StaticResource SettingStage}" Height="168" Padding="16,12" ClipToBounds="True">
+                  <TextBlock x:Name="DbgTail" VerticalAlignment="Bottom" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                             TextTrimming="CharacterEllipsis" AutomationProperties.Name="{local:T 'Letzte Protokollzeilen'}"/>
+                </Border>
+                <local:SettingRow Title="{local:T 'Protokollieren'}" local:SettingRow.Keywords="Log" Hint="{local:T 'Hält fest, was in der Oberfläche passiert'}">
                   <CheckBox x:Name="DbgEnabled" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'In Datei schreiben'}" local:SettingRow.Keywords="Log" Hint="wrenclip-debug.log">
+                <local:SettingRow Title="{local:T 'In Datei schreiben'}" local:SettingRow.Keywords="Log" Hint="wrenclip-debug.log">
                   <CheckBox x:Name="DbgFile" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource SettingFoot}" local:SettingRow.Keywords="{local:T 'Protokoll Datei Log'}">
@@ -2627,26 +2679,26 @@
             <TextBlock Text="{local:T 'Debug-Fenster'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE8A7;" Title="{local:T 'Fenster anzeigen'}" Hint="{local:T 'Das Protokoll läuft dort live mit'}">
+                <local:SettingRow Title="{local:T 'Fenster anzeigen'}" Hint="{local:T 'Das Protokoll läuft dort live mit'}">
                   <CheckBox x:Name="DbgShowWindow" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF21E;" Title="{local:T 'Immer im Vordergrund'}" Hint="{local:T 'Wie der Task-Manager'}">
+                <local:SettingRow Title="{local:T 'Immer im Vordergrund'}" Hint="{local:T 'Wie der Task-Manager'}">
                   <CheckBox x:Name="DbgTopmost" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE740;" Title="{local:T 'Beim Start nach vorn holen'}" Hint="{local:T 'Nie minimiert'}">
+                <local:SettingRow Title="{local:T 'Beim Start nach vorn holen'}" Hint="{local:T 'Nie minimiert'}">
                   <CheckBox x:Name="DbgRaise" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE70D;" Title="{local:T 'Mitscrollen'}" Hint="{local:T 'Springt zur neuesten Zeile'}">
+                <local:SettingRow Title="{local:T 'Mitscrollen'}" Hint="{local:T 'Springt zur neuesten Zeile'}">
                   <CheckBox x:Name="DbgAutoScroll" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF210;" Title="{local:T 'Deckkraft'}">
+                <local:SettingRow Title="{local:T 'Deckkraft'}">
                   <StackPanel Orientation="Horizontal">
                     <Slider x:Name="DbgOpacity" Style="{StaticResource Range}" Width="200" Minimum="30" Maximum="100" TickFrequency="5"
                             IsSnapToTickEnabled="True" ValueChanged="OnDebugSliderChanged"/>
                     <TextBlock x:Name="DbgOpacityValue" Style="{StaticResource SliderValue}"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xF207;" Title="{local:T 'Schriftgröße'}">
+                <local:SettingRow Title="{local:T 'Schriftgröße'}">
                   <StackPanel Orientation="Horizontal">
                     <Slider x:Name="DbgFontSize" Style="{StaticResource Range}" Width="200" Minimum="9" Maximum="20" TickFrequency="1"
                             IsSnapToTickEnabled="True" ValueChanged="OnDebugSliderChanged"/>
@@ -2658,16 +2710,16 @@
             <TextBlock Text="{local:T 'Was protokolliert wird'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Icon="{StaticResource IconHotkeys}" Title="{local:T 'Eingaben'}" Hint="{local:T 'Klicks, Tasten, Schalter, Regler'}">
+                <local:SettingRow Title="{local:T 'Eingaben'}" Hint="{local:T 'Klicks, Tasten, Schalter, Regler'}">
                   <CheckBox x:Name="DbgInput" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8A9;" Title="{local:T 'Fenster und Layout'}" Hint="{local:T 'Öffnen, Schließen, Größen'}">
+                <local:SettingRow Title="{local:T 'Fenster und Layout'}" Hint="{local:T 'Öffnen, Schließen, Größen'}">
                   <CheckBox x:Name="DbgLayout" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE8FD;" Title="{local:T 'Zeilen des Kerns'}" Hint="wrenclip.log">
+                <local:SettingRow Title="{local:T 'Zeilen des Kerns'}" Hint="wrenclip.log">
                   <CheckBox x:Name="DbgCore" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE838;" Title="{local:T 'Dateien'}" Hint="{local:T 'Ausgabeordner und Konfiguration'}">
+                <local:SettingRow Title="{local:T 'Dateien'}" Hint="{local:T 'Ausgabeordner und Konfiguration'}">
                   <CheckBox x:Name="DbgFiles" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
               </StackPanel>
@@ -2675,7 +2727,7 @@
             <TextBlock Text="{local:T 'Ausprobieren'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Icon="{StaticResource IconTest}" Title="{local:T 'Testing-Tab anzeigen'}" local:SettingRow.Keywords="Test" Hint="{local:T 'Unten in der Seitenleiste, zum Auslösen von Meldungen und Updates'}">
+                <local:SettingRow Title="{local:T 'Testing-Tab anzeigen'}" local:SettingRow.Keywords="Test" Hint="{local:T 'Unten in der Seitenleiste, zum Auslösen von Meldungen und Updates'}">
                   <CheckBox x:Name="DbgTestTab" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
               </StackPanel>
@@ -2683,14 +2735,13 @@
             </StackPanel>
           </TabItem>
 
-          <!-- ========== Testing (MainWindow.Test.cs): not in the list but below it (TestFoot in SettingsTabs) ========== -->
           <TabItem x:Name="TestTab" Header="Testing" Tag="{StaticResource IconTest}" Visibility="Collapsed">
             <StackPanel>
-            <local:BannerHead Glyph="&#xEBE8;" Title="Testing" Text="{local:T 'Zum Ausprobieren. Deine Clips und Einstellungen bleiben, wie sie sind.'}"/>
+            <local:BannerHead Title="Testing"/>
             <TextBlock Text="Updates" Style="{StaticResource FirstHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE896;" Title="{local:T 'Update vortäuschen'}" Hint="{local:T 'Bis du es ausschaltest oder das Fenster schließt'}">
+                <local:SettingRow Title="{local:T 'Update vortäuschen'}" Hint="{local:T 'Bis du es ausschaltest oder das Fenster schließt'}">
                   <Border Style="{StaticResource SegBox}">
                     <StackPanel Orientation="Horizontal">
                       <RadioButton x:Name="TestUpdateOff" GroupName="testUpdate" Style="{StaticResource Seg}" Tag="" Content="{local:T 'Aus'}" Checked="OnTestUpdate" IsChecked="True"/>
@@ -2701,7 +2752,7 @@
                     </StackPanel>
                   </Border>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'Update laden'}" Hint="{local:T 'Zeigt nur den Ladebalken'}">
+                <local:SettingRow Title="{local:T 'Update laden'}" Hint="{local:T 'Zeigt nur den Ladebalken'}">
                   <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Update-Seite öffnen'}" Click="OnTestUpdatesPage" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Testen'}" Click="OnTestDownload"/>
@@ -2712,7 +2763,7 @@
             <TextBlock Text="{local:T 'Einblendungen am Bildschirmrand'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow x:Name="TestToastRow" Glyph="&#xE946;" Title="{local:T 'Einblendung'}" Hint="{local:T 'Mit Beispieltext, sonst wie echt'}">
+                <local:SettingRow x:Name="TestToastRow" Title="{local:T 'Einblendung'}" Hint="{local:T 'Mit Beispieltext, sonst wie echt'}">
                   <StackPanel Orientation="Horizontal">
                     <ComboBox x:Name="TestToastBox" Width="220" SelectedIndex="0" Margin="0,0,8,0">
                       <ComboBoxItem Tag="7" Content="{local:T 'Clip gespeichert'}"/>
@@ -2729,7 +2780,7 @@
                     <Button x:Name="TestToastButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Zeigen'}" Click="OnTestToast"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE767;" Title="{local:T 'Mit Ton'}" Hint="{local:T 'Gilt nur für diesen Test'}">
+                <local:SettingRow Title="{local:T 'Mit Ton'}" Hint="{local:T 'Gilt nur für diesen Test'}">
                   <CheckBox x:Name="TestSound" Style="{StaticResource Switch}" IsChecked="True"/>
                 </local:SettingRow>
               </StackPanel>
@@ -2737,7 +2788,7 @@
             <TextBlock Text="{local:T 'Im Programm'}" Style="{StaticResource GroupHead}"/>
             <Border Style="{StaticResource SettingCard}">
               <StackPanel>
-                <local:SettingRow Glyph="&#xE8A7;" Title="Dialog" Hint="{local:T 'Kein Knopf darin ändert etwas'}">
+                <local:SettingRow Title="Dialog" Hint="{local:T 'Kein Knopf darin ändert etwas'}">
                   <StackPanel Orientation="Horizontal">
                     <ComboBox x:Name="TestDialogBox" Width="220" SelectedIndex="0" Margin="0,0,8,0">
                       <ComboBoxItem Tag="question" Content="{local:T 'Frage'}"/>
@@ -2748,19 +2799,19 @@
                     <Button x:Name="TestDialogButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Zeigen'}" Click="OnTestDialog"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE73E;" Title="{local:T 'Kurze Meldung unten'}" Hint="{local:T 'Wie nach dem Speichern der Einstellungen'}">
+                <local:SettingRow Title="{local:T 'Kurze Meldung unten'}" Hint="{local:T 'Wie nach dem Speichern der Einstellungen'}">
                   <StackPanel Orientation="Horizontal">
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Erfolg'}" Click="OnTestOkay" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Btn}" Content="{local:T 'Fehler'}" Click="OnTestFailed"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7FC;" Title="{local:T 'Einrichtung beim ersten Start'}" Hint="{local:T 'Startet sie sofort, wie nach einer neuen Installation'}">
+                <local:SettingRow Title="{local:T 'Einrichtung beim ersten Start'}" Hint="{local:T 'Startet sie sofort, wie nach einer neuen Installation'}">
                   <Button x:Name="TestSetupButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Starten'}" Click="OnTestSetup"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE74E;" Title="{local:T 'Einrichtung speichert'}" Hint="{local:T 'An: Deine Auswahl gilt danach wirklich. Aus: Es ändert sich nichts.'}">
+                <local:SettingRow Title="{local:T 'Einrichtung speichert'}" Hint="{local:T 'An: Deine Auswahl gilt danach wirklich. Aus: Es ändert sich nichts.'}">
                   <CheckBox x:Name="TestSetupSave" Style="{StaticResource Switch}"/>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE734;" Title="{local:T 'Festliche Deko'}" Hint="{local:T 'Bis WrenClip schließt. Mitternacht zeigt die Galerie.'}">
+                <local:SettingRow Title="{local:T 'Festliche Deko'}" Hint="{local:T 'Bis WrenClip schließt. Mitternacht zeigt die Galerie.'}">
                   <StackPanel Orientation="Horizontal">
                     <ComboBox x:Name="TestFestiveBox" Width="220" SelectedIndex="0" Margin="0,0,8,0" SelectionChanged="OnTestFestive">
                       <ComboBoxItem Tag="" Content="{local:T 'Nach Datum'}"/>
@@ -2770,7 +2821,7 @@
                     <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T 'Mitternacht'}" Click="OnTestMidnight"/>
                   </StackPanel>
                 </local:SettingRow>
-                <local:SettingRow Glyph="&#xE7C8;" Title="{local:T 'Protokollzeilen'}" Hint="{local:T 'Eine normale Zeile, eine Warnung und ein Fehler'}">
+                <local:SettingRow Title="{local:T 'Protokollzeilen'}" Hint="{local:T 'Eine normale Zeile, eine Warnung und ein Fehler'}">
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Schreiben'}" Click="OnTestLog"/>
                 </local:SettingRow>
               </StackPanel>
@@ -2778,9 +2829,10 @@
             </StackPanel>
           </TabItem>
 
-        </TabControl>
+          </TabControl>
+        </DockPanel>
         <!-- Floats at the bottom once something is changed (MainWindow.Changes.cs). The shadow is on its own area, otherwise the text would blur -->
-        <Grid Panel.ZIndex="4" Margin="256,0,32,30" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+        <Grid Panel.ZIndex="4" Margin="240,0,28,20" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="SaveBar" Height="56" Visibility="Collapsed">
             <local:SoftShadow Elevation="Bar" CornerRadius="6"/>
             <Border CornerRadius="6" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
@@ -2790,18 +2842,16 @@
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Übernehmen'}" Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="Transparent" Margin="0,0,8,0" Click="OnApply"/>
                   <Button Style="{StaticResource BtnPrimary}" Content="{local:T 'Speichern'}" Height="36" Click="OnSave" IsDefault="True"/>
                 </StackPanel>
-                <TextBlock x:Name="ChangedText" FontSize="13" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="ChangedText" FontSize="13" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock x:Name="CoreState" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                </StackPanel>
               </DockPanel>
             </Border>
           </Grid>
         </Grid>
-        </Grid>
-      </DockPanel>
-      <local:CornerMask x:Name="SheetCorners" OnlyTopLeft="True"/>
+      </Grid>
     </Grid>
-
-    <!-- Lights and snow or fireworks around the turn of the year (MainWindow.Festive.cs); clicks go through -->
-    <local:FestiveSky x:Name="Sky" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Hidden"/>
 
     <!-- Short notification at the bottom center: green "saved", red with the reason (MainWindow.Changes.cs) -->
     <Grid x:Name="NoticeHost" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">

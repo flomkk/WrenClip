@@ -108,7 +108,7 @@ public partial class MainWindow
     private double GalleryBottom => _pickBarShown ? PageBottomWithBar : 28;
 
     /// <summary>Short notifications sit above the bar that is currently floating at the bottom.</summary>
-    private double NoticeBottom => SettingsRoot.IsVisible && _saveBarShown || LibraryView.IsVisible && _pickBarShown ? 92 : 24;
+    private double NoticeBottom => SettingsOpen ? _saveBarShown ? SaveBarBottom : 24 : LibraryView.IsVisible && _pickBarShown ? 92 : 24;
 
     // ------------------------------------------------------------------ operation
 

@@ -35,8 +35,8 @@
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
       <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="MaxLength" Value="48"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -63,7 +63,7 @@
     </Style>
 
     <Style x:Key="Small" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
@@ -78,7 +78,7 @@
     <DataTemplate x:Key="Source" DataType="{x:Type local:AudioSourceRow}">
       <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Background="Transparent">
         <StackPanel>
-          <Grid MinHeight="71" Margin="4,0,12,0" Background="Transparent">
+          <Grid MinHeight="60" Margin="2,0,12,0" Background="Transparent">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="16"/>
@@ -96,7 +96,7 @@
               <TextBlock x:Name="Problem" Style="{StaticResource Small}" Text="{Binding Problem}" FontWeight="SemiBold" Margin="0,3,0,0"
                          Foreground="{StaticResource DangerHoverBrush}" AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
-            <Grid Grid.Column="2" Height="46" VerticalAlignment="Center">
+            <Grid Grid.Column="2" Height="36" VerticalAlignment="Center">
               <local:AudioLane Wave="{Binding Wave}" Blank="{Binding LaneBlank, Mode=OneWay}" Gate="{Binding GateDb}" ShowGate="{Binding IsFine}"/>
               <TextBlock x:Name="LaneText" Style="{StaticResource Small}" Text="{Binding LaneText}" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0"/>
             </Grid>
@@ -198,7 +198,7 @@
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <Border Margin="6,0,0,0">
-            <TextBlock Text="{Binding Number}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Number}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <!-- The line above the first source is omitted -->
           <ItemsControl Grid.Column="1" ItemsSource="{Binding Sources}" ItemTemplate="{StaticResource Source}" Focusable="False" Margin="0,-1,0,0"/>
@@ -217,9 +217,9 @@
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <Border Margin="6,0,0,0">
-            <TextBlock x:Name="MixNumber" Text="1" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock x:Name="MixNumber" Text="1" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
-          <Grid Grid.Column="1" MinHeight="70" Margin="4,0,12,0">
+          <Grid Grid.Column="1" MinHeight="60" Margin="2,0,12,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>
               <ColumnDefinition Width="16"/>
@@ -228,10 +228,10 @@
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel x:Name="MixName" VerticalAlignment="Center" Width="{DynamicResource AudioNameWidth}">
-              <TextBlock Text="Mix" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+              <TextBlock Text="Mix" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextBrush}"/>
               <TextBlock Style="{StaticResource Small}" Text="{local:T 'Alles zusammen'}"/>
             </StackPanel>
-            <Grid Grid.Column="2" Height="46" VerticalAlignment="Center">
+            <Grid Grid.Column="2" Height="36" VerticalAlignment="Center">
               <local:AudioLane x:Name="MixWaveLane"/>
               <TextBlock x:Name="MixOffText" Style="{StaticResource Small}" Text="{local:T 'Aus'}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
@@ -251,8 +251,8 @@
 
       <Border Style="{StaticResource SettingFoot}" BorderThickness="0">
         <DockPanel>
-          <Button x:Name="AddButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE710;" Content="{local:T 'Hinzufügen'}" Margin="0,0,10,0" Click="OnAdd"/>
-          <Button x:Name="TestButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T '5 Sekunden testen'}" Click="OnTest"/>
+          <Button x:Name="AddButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE710;" Content="{local:T 'Hinzufügen'}" MinHeight="32" FontSize="13" Margin="0,0,10,0" Click="OnAdd"/>
+          <Button x:Name="TestButton" Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE768;" Content="{local:T '5 Sekunden testen'}" MinHeight="32" FontSize="13" Click="OnTest"/>
           <TextBlock x:Name="Summary" Style="{StaticResource SettingFootText}" Margin="12,0,4,0"/>
         </DockPanel>
       </Border>

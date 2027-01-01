@@ -55,22 +55,22 @@ public partial class MainWindow
     {
         if (Tabs.SelectedItem is not TabItem page || ResetParts(page) is not { Length: > 0 } parts || _saving) return;
         string tab = page.Header + "";
-        string keeps = page == OutputTab ? L.T("Der Zielordner bleibt.")
+        string keeps = page == StorageTab ? L.T("Der Zielordner bleibt.")
             : page == ScreenshotsTab ? L.T("Deine Uploader bleiben.")
-            : page == GeneralTab ? L.T("Die Sprache richtet sich wieder nach Windows.")
+            : page == LookTab ? L.T("Die Sprache richtet sich wieder nach Windows.")
             : page == AudioTab ? L.T("Deine Quellen und Spuren werden dabei entfernt.") : "";
-        if (!AppDialog.Confirm(this, L.F("Tab „{0}“ auf Standard zurücksetzen?", tab),
-                string.Join(' ', new[] { L.T("Nur die Einstellungen in diesem Tab werden zurückgesetzt, alle anderen Tabs bleiben unverändert."), keeps, L.T("Das gilt sofort.") }.Where(t => t.Length > 0)),
+        if (!AppDialog.Confirm(this, L.F("„{0}“ auf Standard zurücksetzen?", tab),
+                string.Join(' ', new[] { L.T("Nur die Einstellungen auf dieser Seite werden zurückgesetzt, alle anderen bleiben unverändert."), keeps, L.T("Das gilt sofort.") }.Where(t => t.Length > 0)),
                 L.T("Zurücksetzen"), danger: true)) return;
-        await ResetAsync(parts, L.F("Tab „{0}“ auf Standard zurückgesetzt", tab));
+        await ResetAsync(parts, L.F("„{0}“ auf Standard zurückgesetzt", tab));
     }
 
     private async void OnResetAll(object sender, RoutedEventArgs e)
     {
-        if (_saving || !AppDialog.Confirm(this, L.T("Alle Tabs auf Standard zurücksetzen?"),
+        if (_saving || !AppDialog.Confirm(this, L.T("Alles auf Standard zurücksetzen?"),
                 L.T("Alle Einstellungen gehen auf Standard, auch Farbe, Ordner, Hotkeys und Audio-Quellen. YouTube-Zugang und eigene Uploader werden entfernt und müssen neu eingerichtet werden. Die Sprache richtet sich wieder nach Windows, sonst Englisch. Deine Clips und Screenshots werden nicht gelöscht. Das gilt sofort."),
                 L.T("Zurücksetzen"), danger: true)) return;
-        await ResetAsync(null, L.T("Alle Tabs auf Standard zurückgesetzt"));
+        await ResetAsync(null, L.T("Alles auf Standard zurückgesetzt"));
     }
 
     /// <summary>parts null = everything, including the YouTube access and custom uploaders.</summary>

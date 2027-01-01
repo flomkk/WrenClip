@@ -38,18 +38,18 @@ public partial class MainWindow
 
     private string PrivacyName(string tag) => PrivacyChoices.FirstOrDefault(b => (string)b.Tag == tag)?.Content?.ToString() ?? tag;
 
-    /// <summary>Preview next to the box: the same placeholders as the core (src/output/FileNamer.cpp), with sample values.</summary>
+    /// <summary>Preview as the explanation of the row: the same placeholders as the core (src/output/FileNamer.cpp), with sample values.</summary>
     private void OnTitleTemplateChanged(object sender, TextChangedEventArgs e)
     {
         DateTime now = DateTime.Now;
-        TitlePreview.Text = Regex.Replace(TitleTemplate.Text, @"\{(date|time|programm|program|source|type)\}", m => m.Groups[1].Value.ToLowerInvariant() switch
+        VideoTitleRow.Hint = L.F("Wird zu: {0}", Regex.Replace(TitleTemplate.Text, @"\{(date|time|programm|program|source|type)\}", m => m.Groups[1].Value.ToLowerInvariant() switch
         {
             "date" => now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             "time" => now.ToString("HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture),
             "source" => "Monitor1",
             "type" => "Clip",
             _ => L.T("Spiel"),
-        }, RegexOptions.IgnoreCase);
+        }, RegexOptions.IgnoreCase));
     }
 
     private void OnSecretTyped(object sender, RoutedEventArgs e) => UpdateSecretPlaceholder();

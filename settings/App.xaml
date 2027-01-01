@@ -25,6 +25,12 @@
     <SolidColorBrush x:Key="FloatStrokeBrush" Color="#4A4A4A"/>
     <!-- Input fields and selection bars are inset, hence darker than the card -->
     <SolidColorBrush x:Key="InputBrush" Color="#101010"/>
+    <!-- Window over the current view (settings): page and page list -->
+    <SolidColorBrush x:Key="SheetBrush" Color="#1A1A1A"/>
+    <SolidColorBrush x:Key="SheetSideBrush" Color="#131313"/>
+    <!-- Trough of a choice and its selected option -->
+    <SolidColorBrush x:Key="SegBrush" Color="#171717"/>
+    <SolidColorBrush x:Key="SegOnBrush" Color="#3A3A3A"/>
     <SolidColorBrush x:Key="InputStrokeBrush" Color="#353535"/>
     <!-- Areas of the editor view, they sit directly on the frame -->
     <SolidColorBrush x:Key="EdPanelBrush" Color="#1A1A1A"/>
@@ -100,6 +106,8 @@
     <Geometry x:Key="IconTest">F0 M8,2.4 H16 A1.1,1.1 0 0 1 16,4.6 H15.2 V9.4 L20.6,18.3 A2.4,2.4 0 0 1 18.6,21.9 H5.4 A2.4,2.4 0 0 1 3.4,18.3 L8.8,9.4 V4.6 H8 A1.1,1.1 0 0 1 8,2.4 Z M11,4.6 V10 L8.5,14.2 H15.5 L13,10 V4.6 Z</Geometry>
     <Geometry x:Key="IconHotkeys">F1 M4.5,4.5 H19.5 A3,3 0 0 1 22.5,7.5 V16.5 A3,3 0 0 1 19.5,19.5 H4.5 A3,3 0 0 1 1.5,16.5 V7.5 A3,3 0 0 1 4.5,4.5 Z M5.6,8 A0.6,0.6 0 0 0 5,8.6 V9.7 A0.6,0.6 0 0 0 5.6,10.3 H6.7 A0.6,0.6 0 0 0 7.3,9.7 V8.6 A0.6,0.6 0 0 0 6.7,8 Z M9.5,8 A0.6,0.6 0 0 0 8.9,8.6 V9.7 A0.6,0.6 0 0 0 9.5,10.3 H10.6 A0.6,0.6 0 0 0 11.2,9.7 V8.6 A0.6,0.6 0 0 0 10.6,8 Z M13.4,8 A0.6,0.6 0 0 0 12.8,8.6 V9.7 A0.6,0.6 0 0 0 13.4,10.3 H14.5 A0.6,0.6 0 0 0 15.1,9.7 V8.6 A0.6,0.6 0 0 0 14.5,8 Z M17.3,8 A0.6,0.6 0 0 0 16.7,8.6 V9.7 A0.6,0.6 0 0 0 17.3,10.3 H18.4 A0.6,0.6 0 0 0 19,9.7 V8.6 A0.6,0.6 0 0 0 18.4,8 Z M8.3,13.3 A0.8,0.8 0 0 0 7.5,14.1 V14.8 A0.8,0.8 0 0 0 8.3,15.6 H15.7 A0.8,0.8 0 0 0 16.5,14.8 V14.1 A0.8,0.8 0 0 0 15.7,13.3 Z</Geometry>
     <Geometry x:Key="IconUpdates">F1 M10.7,2.3 H13.3 A0.7,0.7 0 0 1 14,3 V8.5 H17 A0.7,0.7 0 0 1 17.5,9.7 L12.5,15.1 A0.7,0.7 0 0 1 11.5,15.1 L6.5,9.7 A0.7,0.7 0 0 1 7,8.5 H10 V3 A0.7,0.7 0 0 1 10.7,2.3 Z M4,13.95 A1.45,1.45 0 0 1 5.45,15.4 V17.8 A0.95,0.95 0 0 0 6.4,18.75 H17.6 A0.95,0.95 0 0 0 18.55,17.8 V15.4 A1.45,1.45 0 0 1 21.45,15.4 V17.8 A3.85,3.85 0 0 1 17.6,21.65 H6.4 A3.85,3.85 0 0 1 2.55,17.8 V15.4 A1.45,1.45 0 0 1 4,13.95 Z</Geometry>
+    <Geometry x:Key="IconLook">F1 M4,3.5 H20 V8.8 H17.5 V6.3 H13.4 V17.9 H15.8 V20.5 H8.2 V17.9 H10.6 V6.3 H6.5 V8.8 H4 Z</Geometry>
+    <Geometry x:Key="IconHelp">F0 M10.3,2 h3.4 l.5,2.6 1.7,.7 2.2,-1.5 2.4,2.4 -1.5,2.2 .7,1.7 2.6,.5 v3.4 l-2.6,.5 -.7,1.7 1.5,2.2 -2.4,2.4 -2.2,-1.5 -1.7,.7 -.5,2.6 h-3.4 l-.5,-2.6 -1.7,-.7 -2.2,1.5 -2.4,-2.4 1.5,-2.2 -.7,-1.7 L1.7,14 v-3.4 l2.6,-.5 .7,-1.7 -1.5,-2.2 2.4,-2.4 2.2,1.5 1.7,-.7 Z M8.6,12.2 A3.4,3.4 0 1 0 15.4,12.2 A3.4,3.4 0 1 0 8.6,12.2 Z</Geometry>
     <Geometry x:Key="IconGeneral">F1 M3.4,6 H11.2 A1.4,1.4 0 0 1 12.6,7.4 V7.6 A1.4,1.4 0 0 1 11.2,9 H3.4 A1.4,1.4 0 0 1 2,7.6 V7.4 A1.4,1.4 0 0 1 3.4,6 Z M19.8,6 H20.6 A1.4,1.4 0 0 1 22,7.4 V7.6 A1.4,1.4 0 0 1 20.6,9 H19.8 A1.4,1.4 0 0 1 18.4,7.6 V7.4 A1.4,1.4 0 0 1 19.8,6 Z M11.3,7.5 A4.2,4.2 0 1 1 19.7,7.5 A4.2,4.2 0 1 1 11.3,7.5 Z M13.9,7.5 A1.6,1.6 0 1 0 17.1,7.5 A1.6,1.6 0 1 0 13.9,7.5 Z M3.4,15 H4.2 A1.4,1.4 0 0 1 5.6,16.4 V16.6 A1.4,1.4 0 0 1 4.2,18 H3.4 A1.4,1.4 0 0 1 2,16.6 V16.4 A1.4,1.4 0 0 1 3.4,15 Z M12.8,15 H20.6 A1.4,1.4 0 0 1 22,16.4 V16.6 A1.4,1.4 0 0 1 20.6,18 H12.8 A1.4,1.4 0 0 1 11.4,16.6 V16.4 A1.4,1.4 0 0 1 12.8,15 Z M4.3,16.5 A4.2,4.2 0 1 1 12.7,16.5 A4.2,4.2 0 1 1 4.3,16.5 Z M6.9,16.5 A1.6,1.6 0 1 0 10.1,16.5 A1.6,1.6 0 1 0 6.9,16.5 Z</Geometry>
 
     <!-- Match the Fluent theme's corner radii (input fields, lists) to the design system -->
@@ -424,9 +432,9 @@
     <!-- Segmented selection (All / Clips / Recordings): sits in a SegBox frame -->
     <Style x:Key="SegBox" TargetType="Border">
       <Setter Property="CornerRadius" Value="5"/>
-      <Setter Property="Padding" Value="3"/>
-      <Setter Property="Background" Value="{StaticResource InputBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource InputBrush}"/>
+      <Setter Property="Padding" Value="2"/>
+      <Setter Property="Background" Value="{StaticResource SegBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SegBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="HorizontalAlignment" Value="Left"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
@@ -441,10 +449,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="5" Padding="13,6" Background="Transparent"/>
+              <Border x:Name="Bd" CornerRadius="4" Padding="12,5" Background="Transparent"/>
               <!-- Selection surface: separate element, glides to the new option on change (Motion.WireSegments) -->
-              <Border x:Name="Sel" CornerRadius="5" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="13,6"/>
+              <Border x:Name="Sel" CornerRadius="4" Background="{StaticResource SegOnBrush}" Visibility="Collapsed"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,5"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -453,7 +461,7 @@
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Sel" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1942,8 +1950,8 @@
     <!-- Color swatch of the accent picker: Background is the color, Content a glyph (only on the swatch for the custom color) -->
     <Style x:Key="AccentSwatch" TargetType="RadioButton">
       <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
-      <Setter Property="Width" Value="42"/>
-      <Setter Property="Height" Value="42"/>
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
       <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -1951,10 +1959,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid Background="Transparent">
-              <Ellipse x:Name="Ring" Stroke="White" StrokeThickness="2" Opacity="0"/>
-              <Ellipse x:Name="Hov" Margin="2" Stroke="{StaticResource StrokeStrongBrush}" StrokeThickness="2" Opacity="0"/>
-              <Ellipse Margin="5" Fill="{TemplateBinding Background}"/>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontFamily="{StaticResource IconFont}" TextElement.FontSize="14"/>
+              <Border x:Name="Ring" Margin="1" CornerRadius="7" BorderBrush="{TemplateBinding Background}" BorderThickness="2" Opacity="0"/>
+              <Border x:Name="Hov" Margin="1" CornerRadius="7" BorderBrush="{StaticResource StrokeStrongBrush}" BorderThickness="2" Opacity="0"/>
+              <Border Margin="5" CornerRadius="4" Background="{TemplateBinding Background}"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontFamily="{StaticResource IconFont}" TextElement.FontSize="12"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -2038,7 +2046,6 @@
       <Setter Property="local:RoundClip.Radius" Value="6"/>
       <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
-    <!-- Stage above the cards of a page: preview, timeline, log -->
     <!-- Short note on top of the paused screen preview -->
     <Style x:Key="PauseNote" TargetType="Border">
       <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
@@ -2049,14 +2056,13 @@
       <Setter Property="IsHitTestVisible" Value="False"/>
       <Setter Property="Opacity" Value="0"/>
     </Style>
+    <!-- Top of a card: preview, timeline, log. The card itself rounds the corners -->
     <Style x:Key="SettingStage" TargetType="Border">
       <Setter Property="Background" Value="{StaticResource InnerBrush}"/>
-      <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="local:RoundClip.Radius" Value="6"/>
     </Style>
     <!-- Footer as the last element of a card: buttons on the left, short summary on the right -->
     <Style x:Key="SettingFoot" TargetType="Border">
-      <Setter Property="Padding" Value="12"/>
+      <Setter Property="Padding" Value="16,12"/>
       <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}"/>
       <Setter Property="BorderThickness" Value="0,1,0,0"/>
     </Style>
@@ -2069,14 +2075,14 @@
     </Style>
     <!-- Heading between two cards -->
     <Style x:Key="GroupHead" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-      <Setter Property="Margin" Value="0,28,0,12"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Margin" Value="2,18,0,8"/>
     </Style>
     <!-- The same directly below the page header -->
     <Style x:Key="FirstHead" TargetType="TextBlock" BasedOn="{StaticResource GroupHead}">
-      <Setter Property="Margin" Value="0,10,0,12"/>
+      <Setter Property="Margin" Value="2,0,0,8"/>
     </Style>
     <!-- Quiet button next to the page heading -->
     <Style x:Key="BtnQuiet" TargetType="Button" BasedOn="{StaticResource Btn}">
@@ -2099,18 +2105,13 @@
             <Setter Property="TextElement.FontSize" Value="12"/>
     </Style>
 
-    <!-- Header of a page: heading and one sentence about it -->
+    <!-- Title of a settings page -->
     <Style TargetType="local:BannerHead">
       <Setter Property="Focusable" Value="False"/>
-      <Setter Property="Margin" Value="0,0,0,18"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="local:BannerHead">
-            <StackPanel>
-              <TextBlock x:Name="HeadTitle" Text="{TemplateBinding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock x:Name="HeadText" Text="{TemplateBinding Text}" FontSize="14" Margin="0,2,0,0" MaxWidth="600" HorizontalAlignment="Left"
-                         TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-            </StackPanel>
+            <TextBlock Text="{TemplateBinding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -2121,72 +2122,33 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="local:SettingRow">
-            <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" SnapsToDevicePixels="True">
-              <Grid>
+            <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Background="Transparent" SnapsToDevicePixels="True">
+              <Grid x:Name="Main" MinHeight="50" Margin="16,0">
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="50"/>
                   <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="Side" Margin="4,0,0,0">
-                  <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock x:Name="GlyphText" Text="{TemplateBinding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{StaticResource MutedBrush}"/>
-                    <Viewbox x:Name="IconBox" Width="18" Height="18">
-                      <Canvas Width="24" Height="24">
-                        <Path x:Name="IconPath" Data="{TemplateBinding Icon}" Fill="{StaticResource MutedBrush}"/>
-                      </Canvas>
-                    </Viewbox>
-                    <TextBlock Text="{TemplateBinding Number}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
-                  </Grid>
-                </Border>
-                <Border x:Name="Main" Grid.Column="1" BorderBrush="{StaticResource StrokeBrush}" Padding="12,10,18,10">
-                  <Grid MinHeight="48">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition x:Name="TextColumn" Width="*"/>
-                      <ColumnDefinition x:Name="LaneColumn" Width="0"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                      <WrapPanel>
-                        <TextBlock Text="{TemplateBinding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextBrush}"/>
-                        <TextBlock x:Name="AlertText" Text="{TemplateBinding Alert}" FontSize="15" FontWeight="SemiBold" Margin="5,0,0,0"
-                                   Foreground="{StaticResource DangerHoverBrush}"/>
-                      </WrapPanel>
-                      <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" FontSize="12.5" FontWeight="Normal" LineHeight="17" MaxWidth="600" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                 Foreground="{StaticResource MutedBrush}"/>
-                      <TextBlock x:Name="ErrorText" Text="{TemplateBinding Error}" FontSize="12.5" FontWeight="SemiBold" Margin="0,3,0,0" MaxWidth="600" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                 Foreground="{StaticResource DangerHoverBrush}" AutomationProperties.LiveSetting="Assertive"/>
-                    </StackPanel>
-                    <ContentPresenter x:Name="LaneHost" Grid.Column="1" Content="{TemplateBinding Lane}" ContentTemplate="{x:Null}" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                    <ContentPresenter Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                  </Grid>
-                </Border>
+                <StackPanel VerticalAlignment="Center" Margin="0,7,0,8">
+                  <WrapPanel>
+                    <TextBlock Text="{TemplateBinding Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock x:Name="AlertText" Text="{TemplateBinding Alert}" FontSize="13" FontWeight="SemiBold" Margin="5,0,0,0"
+                               Foreground="{StaticResource DangerHoverBrush}"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" FontSize="12" FontWeight="Normal" LineHeight="17" HorizontalAlignment="Left" TextWrapping="Wrap"
+                             Foreground="{StaticResource MutedBrush}"/>
+                  <TextBlock x:Name="ErrorText" Text="{TemplateBinding Error}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" HorizontalAlignment="Left" TextWrapping="Wrap"
+                             Foreground="{StaticResource DangerHoverBrush}" AutomationProperties.LiveSetting="Assertive"/>
+                </StackPanel>
+                <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="16,7,0,7"/>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="Error" Value="">
                 <Setter TargetName="ErrorText" Property="Visibility" Value="Collapsed"/>
               </Trigger>
-              <Trigger Property="Icon" Value="{x:Null}">
-                <Setter TargetName="IconBox" Property="Visibility" Value="Collapsed"/>
-              </Trigger>
-              <Trigger Property="Lane" Value="{x:Null}">
-                <Setter TargetName="LaneHost" Property="Visibility" Value="Collapsed"/>
-              </Trigger>
-              <Trigger Property="IsOff" Value="True">
-                <Setter TargetName="GlyphText" Property="Foreground" Value="#6E6E6E"/>
-                <Setter TargetName="IconPath" Property="Fill" Value="#6E6E6E"/>
-              </Trigger>
-              <!-- Sub-row: the line only starts at the text -->
-              <Trigger Property="IsSub" Value="True">
-                <Setter TargetName="Line" Property="BorderThickness" Value="0"/>
-                <Setter TargetName="Main" Property="BorderThickness" Value="0,1,0,0"/>
-              </Trigger>
               <!-- Tested hotkey: the whole row in the accent color -->
               <Trigger Property="IsLit" Value="True">
                 <Setter TargetName="Line" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-                <Setter TargetName="GlyphText" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                <Setter TargetName="IconPath" Property="Fill" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
               <Trigger Property="IsFirst" Value="True">
                 <Setter TargetName="Line" Property="BorderThickness" Value="0"/>
@@ -2202,8 +2164,6 @@
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Main" Property="Opacity" Value="0.5"/>
-                <Setter TargetName="GlyphText" Property="Foreground" Value="#6E6E6E"/>
-                <Setter TargetName="IconPath" Property="Fill" Value="#6E6E6E"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2220,20 +2180,20 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Bd" Width="42" Height="24" CornerRadius="12" Background="#505157">
+            <Border x:Name="Bd" Width="34" Height="20" CornerRadius="10" Background="#505157">
               <!-- State change glides (VisualStateManager); the initial state on first display is set at once -->
               <VisualStateManager.VisualStateGroups>
                 <VisualStateGroup x:Name="CheckStates">
                   <VisualStateGroup.Transitions>
                     <VisualTransition To="Checked" GeneratedDuration="{x:Static local:Motion.Normal}">
                       <Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" From="0" To="18" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOutStrong}"/>
+                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" From="0" To="14" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOutStrong}"/>
                         <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOut}"/>
                       </Storyboard>
                     </VisualTransition>
                     <VisualTransition To="Unchecked" GeneratedDuration="{x:Static local:Motion.Normal}">
                       <Storyboard>
-                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" From="18" To="0" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOutStrong}"/>
+                        <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" From="14" To="0" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOutStrong}"/>
                         <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="{x:Static local:Motion.Normal}" EasingFunction="{StaticResource MotionOut}"/>
                       </Storyboard>
                     </VisualTransition>
@@ -2242,16 +2202,16 @@
                   <VisualState x:Name="Indeterminate"/>
                   <VisualState x:Name="Checked">
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="18" Duration="0"/>
+                      <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="14" Duration="0"/>
                       <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
                     </Storyboard>
                   </VisualState>
                 </VisualStateGroup>
               </VisualStateManager.VisualStateGroups>
               <Grid>
-                <Border x:Name="Hov" CornerRadius="12" Background="#5E5F65" Opacity="0"/>
-                <Border x:Name="On" CornerRadius="12" Background="{TemplateBinding Background}" Opacity="0"/>
-                <Grid Width="18" Height="18" HorizontalAlignment="Left" Margin="3,0,0,0">
+                <Border x:Name="Hov" CornerRadius="10" Background="#5E5F65" Opacity="0"/>
+                <Border x:Name="On" CornerRadius="10" Background="{TemplateBinding Background}" Opacity="0"/>
+                <Grid Width="14" Height="14" HorizontalAlignment="Left" Margin="3,0,0,0">
                   <Grid.RenderTransform>
                     <TranslateTransform x:Name="KnobSlide"/>
                   </Grid.RenderTransform>
@@ -2521,20 +2481,20 @@
 
     <!-- ============ "About WrenClip" (AboutButton.cs): button in the sidebar and rows in the window ============ -->
     <Style x:Key="About" TargetType="local:AboutButton">
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Foreground" Value="#B8B8B8"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Height" Value="32"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="local:AboutButton">
-            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" Padding="13,0,14,0">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" Padding="12,0,14,0">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Grid Width="16" Height="16" Margin="0,0,8,0">
+                <Grid Width="16" Height="16" Margin="0,0,11,0">
                   <Ellipse Fill="{TemplateBinding Foreground}"/>
-                  <Path Data="M8,7.4 V11.4 M8,4.7 V4.8" Stroke="{StaticResource FrameBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  <Path Data="M8,7.4 V11.4 M8,4.7 V4.8" Stroke="{StaticResource SheetSideBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Grid>
                 <ContentPresenter VerticalAlignment="Center"/>
               </StackPanel>
@@ -2654,21 +2614,21 @@
 
     <!-- "Debug" and "Testing" tabs at the bottom of the sidebar: look like the tabs above (SettingsTabs), IsChecked = selected -->
     <Style x:Key="FootTab" TargetType="ToggleButton">
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="#B8B8B8"/>
+      <Setter Property="FontSize" Value="13"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bg" CornerRadius="5" Padding="12,8" Background="Transparent">
+            <Border x:Name="Bg" CornerRadius="5" Height="32" Padding="12,0" Background="Transparent">
               <DockPanel>
-                <Viewbox Width="20" Height="20" Margin="0,0,13,0" VerticalAlignment="Center">
+                <Viewbox Width="15" Height="15" Margin="0,0,12,0" VerticalAlignment="Center">
                   <Canvas Width="24" Height="24">
-                    <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                    <Path x:Name="Glyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Fill="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
                   </Canvas>
                 </Viewbox>
-                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.FontWeight="SemiBold"/>
+                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
@@ -2677,8 +2637,9 @@
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bg" Property="Background" Value="{StaticResource FrameSelectedBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Bg" Property="Background" Value="#272727"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Glyph" Property="Fill" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2686,48 +2647,55 @@
       </Setter>
     </Style>
 
-    <!-- ============ Settings: page list on the left, page on the right (scrolls) ============ -->
+    <!-- First page of a group: the ring only surrounds the page, not the group name above it -->
+    <Style x:Key="FocusRingGrouped">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <local:FocusFrame Margin="-2,29,-2,-1" CornerRadius="5" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- ============ Settings: grouped page list on the left, page on the right (scrolls) ============ -->
     <Style x:Key="SettingsTabs" TargetType="TabControl">
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabControl">
             <Grid>
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="236"/>
+                <ColumnDefinition Width="212"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
-              <!-- The page list sits directly on the dark frame -->
-              <DockPanel Margin="14,50,0,12">
-                <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0" Width="208" HorizontalAlignment="Left">
+              <!-- Above it the search box (MainWindow.xaml) -->
+              <DockPanel Margin="10,54,10,12">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                   <Button x:Name="UpdateFoot" Style="{StaticResource UpdateCard}" Height="50" Margin="0,0,0,8" Visibility="Collapsed"/>
                   <!-- Only with "debug": true in debug.json (DebugMode) -->
                   <ToggleButton x:Name="DebugFoot" Style="{StaticResource FootTab}" Tag="{StaticResource IconDebug}" Content="Debug" Visibility="Collapsed"/>
                   <ToggleButton x:Name="TestFoot" Style="{StaticResource FootTab}" Tag="{StaticResource IconTest}" Content="Testing" Margin="0,0,0,8" Visibility="Collapsed"/>
-                  <TextBlock Text="{Binding Path=(local:AppInfo.Title), Mode=OneWay}" Margin="14,0,0,2" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
-                  <local:AboutButton Style="{StaticResource About}" Content="{local:T 'Über WrenClip'}" HorizontalAlignment="Left"/>
+                  <local:AboutButton Style="{StaticResource About}" Content="{local:T 'Über WrenClip'}" ToolTip="{Binding Path=(local:AppInfo.Title), Mode=OneWay}"/>
                 </StackPanel>
                 <!-- In low windows not all pages fit below each other: the list then scrolls -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                  <StackPanel IsItemsHost="True" Width="208" HorizontalAlignment="Left" KeyboardNavigation.TabNavigation="Once"
+                <ScrollViewer x:Name="PageList" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-10,0">
+                  <StackPanel IsItemsHost="True" Width="192" HorizontalAlignment="Left" KeyboardNavigation.TabNavigation="Once"
                               KeyboardNavigation.DirectionalNavigation="Cycle"/>
                 </ScrollViewer>
               </DockPanel>
-              <Border Grid.Column="1" Margin="0,0,10,10" CornerRadius="6" Background="{StaticResource BgBrush}"/>
-              <Grid Grid.Column="1" Margin="0,0,10,10">
-                <!-- The page starts below the small header (PageHead.Small), the tall one extends beyond it at rest. The bar is always
-                     there but only shows when needed: that way every page is in the same place -->
-                <ScrollViewer x:Name="PageScroll" Margin="0,60,0,0" VerticalScrollBarVisibility="Visible" Focusable="False">
-                  <Grid x:Name="PageBody" Margin="34,44,34,44" MaxWidth="920">
+              <Grid Grid.Column="1">
+                <!-- The bar is always there but only shows when needed: that way every page is in the same place -->
+                <ScrollViewer x:Name="PageScroll" Margin="0,56,4,6" VerticalScrollBarVisibility="Visible" Focusable="False">
+                  <Grid x:Name="PageBody" Margin="28,4,12,24">
                     <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
                   </Grid>
                 </ScrollViewer>
-                <local:EdgeFade x:Name="PageFade" TopHeight="0" Margin="0,60,16,0" Target="{Binding ElementName=PageScroll}"/>
-                <!-- The page header (first element of every page) stays fixed. To its right is "Reset tab to defaults" (MainWindow.xaml) -->
+                <local:EdgeFade x:Name="PageFade" TopHeight="0" Margin="0,56,16,6" Ground="SheetBrush" Target="{Binding ElementName=PageScroll}"/>
+                <!-- The title (first element of every page) stays. To its right are "Reset to defaults" and the X (MainWindow.xaml) -->
                 <local:PageHead x:Name="PageHead" Target="{Binding ElementName=PageScroll}">
-                  <local:BannerHead Style="{StaticResource {x:Type local:BannerHead}}" Margin="34,0,34,0" MaxWidth="920" VerticalAlignment="Top" DataContext="{Binding SelectedContent.Children[0], RelativeSource={RelativeSource TemplatedParent}}"
-                                    Title="{Binding Title}" Text="{Binding Text}" Fold="0"/>
+                  <local:BannerHead Style="{StaticResource {x:Type local:BannerHead}}" Margin="28,2,290,0" VerticalAlignment="Center" DataContext="{Binding SelectedContent.Children[0], RelativeSource={RelativeSource TemplatedParent}}"
+                                    Title="{Binding Title}"/>
                 </local:PageHead>
-                <local:CornerMask/>
               </Grid>
             </Grid>
           </ControlTemplate>
@@ -2736,48 +2704,56 @@
       <Setter Property="ItemContainerStyle">
         <Setter.Value>
           <Style TargetType="TabItem">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Foreground" Value="#B8B8B8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingGrouped}"/>
             <Setter Property="Template">
               <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
+                  <StackPanel>
+                  <!-- Name of the group above its first page (MainWindow.SettingsWindow.cs) -->
+                  <TextBlock x:Name="Group" Text="{TemplateBinding local:TabDot.Group}" FontSize="12" FontWeight="SemiBold" Foreground="#858585" Margin="12,11,0,4" Height="16"/>
                   <!-- The finger belongs to the tab itself: on the TabItem it would also apply to everything on its page -->
-                  <Grid x:Name="Tab" Margin="0,0,0,2" Cursor="Hand">
+                  <Grid x:Name="Tab" Cursor="Hand" Height="32">
                     <Border x:Name="Bg" CornerRadius="5" Background="Transparent"/>
                     <!-- Selection; "Bar" glides on page change (Motion.Glide) -->
-                    <Border x:Name="Bar" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
-                    <Border x:Name="Front" Padding="12,8" Background="Transparent">
+                    <Border x:Name="Bar" CornerRadius="5" Background="#272727" Visibility="Collapsed"/>
+                    <Border x:Name="Front" Padding="12,0" Background="Transparent">
                       <DockPanel>
                         <!-- Dot: there is something new on this page -->
                         <Ellipse x:Name="Dot" DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center" Fill="{StaticResource UpdateBrush}" Visibility="Collapsed"/>
                         <!-- Icon of the page, stored in the tab's Tag -->
-                        <Viewbox Width="20" Height="20" Margin="0,0,13,0" VerticalAlignment="Center">
+                        <Viewbox Width="15" Height="15" Margin="0,0,12,0" VerticalAlignment="Center">
                           <Canvas Width="24" Height="24">
                             <!-- Fills with the text color so that selection and Motion.Glide look as with text -->
                             <Path x:Name="Glyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                                   Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
                           </Canvas>
                         </Viewbox>
-                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.FontWeight="SemiBold"/>
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Left" VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
                       </DockPanel>
                     </Border>
                   </Grid>
+                  </StackPanel>
                   <ControlTemplate.Triggers>
+                    <Trigger Property="local:TabDot.Group" Value="">
+                      <Setter TargetName="Group" Property="Visibility" Value="Collapsed"/>
+                      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+                    </Trigger>
                     <Trigger Property="local:TabDot.Show" Value="True">
                       <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
                     </Trigger>
                     <Trigger Property="local:TabDot.Alert" Value="True">
                       <Setter TargetName="Dot" Property="Fill" Value="{StaticResource DangerBrush}"/>
                     </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Bg" Property="Background" Value="{StaticResource FrameHoverBrush}"/>
+                    <Trigger SourceName="Tab" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Bg" Property="Background" Value="#1D1D1D"/>
                       <Setter TargetName="Front" Property="TextElement.Foreground" Value="{StaticResource TextBrush}"/>
                     </Trigger>
                     <Trigger Property="IsSelected" Value="True">
                       <Setter TargetName="Tab" Property="Cursor" Value="Arrow"/>
                       <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                      <Setter TargetName="Front" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
+                      <Setter TargetName="Front" Property="TextElement.Foreground" Value="{StaticResource TextBrush}"/>
                       <!-- Final color at once; Motion.Glide handles the short delay while gliding (skipped when animations are off) -->
                       <Setter TargetName="Glyph" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
                     </Trigger>
@@ -2805,7 +2781,7 @@
     <!-- Hotkey: individual keys instead of a text field; in the accent color while capturing (HotkeyBox.cs) -->
     <Style x:Key="HotkeyCaps" TargetType="local:HotkeyBox">
       <Setter Property="MinWidth" Value="220"/>
-      <Setter Property="Height" Value="40"/>
+      <Setter Property="Height" Value="36"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -2813,7 +2789,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="local:HotkeyBox">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="5" Padding="5,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+              <Border x:Name="Bd" CornerRadius="5" Padding="4,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
                 <StackPanel x:Name="Caps" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
               </Border>
               <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>

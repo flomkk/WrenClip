@@ -126,7 +126,6 @@ public partial class MainWindow
         if (held.Box == null) return false;
         ShowView(true);
         Tabs.SelectedItem = HotkeysTab;
-        MarkTab(NavSettings);
         _ = Dispatcher.BeginInvoke(held.Row.BringIntoView, DispatcherPriority.Background);
         return true;
     }
