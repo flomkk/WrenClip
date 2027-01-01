@@ -1,18 +1,20 @@
 {
-    "version":  "0.7.2",
+    "version":  "0.7.3",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.2/WrenClip-Update.exe",
-    "size":  67623936,
-    "sha256":  "86c827744edc2e84aa5f6a740df2ebc60857c60a1dcd9146aeb67957b131bc2c",
-    "signature":  "CfUc6ACJ28aeeflG//MJM1xR5S3U/XGbPWeOQWgw4OFuXXn/ORQqLfyLco/nUtkpY1KiaZUU97cpqf5BcyMpJg==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.3/WrenClip-Update.exe",
+    "size":  67624448,
+    "sha256":  "51625599903abef4b978670cecfe0386a5d9f189f7be8cd130f35df93447a4d4",
+    "signature":  "pptul6rkPerxmYVDCr4CJjJtkfe6PbnUs7DY9XFOU1OTioP24klnJE/ClrSSmDn6X3HPthb9c1eGqfXPXCaI8A==",
     "notes":  {
                   "de":  [
-                             "Öffnest du WrenClip über das angeheftete Symbol in der Taskleiste, startet der Recorder wieder mit, und das Replay auch, wenn es automatisch starten soll"
+                             "„Tags“ über der Galerie ist jetzt hervorgehoben, solange das Menü offen ist, wie die anderen Filter",
+                             "„Tags verwalten“ ist so breit wie das Menü"
                          ],
                   "en":  [
-                             "Opening WrenClip from its pinned taskbar icon starts the recorder again, and the replay too if it is set to start automatically"
+                             "Tags above the gallery is now highlighted while its menu is open, like the other filters",
+                             "Manage tags is as wide as its menu"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.2",
-    "published":  "2027-01-01T21:02:48Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.3",
+    "published":  "2027-01-01T21:16:29Z"
 }
