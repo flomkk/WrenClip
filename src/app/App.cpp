@@ -204,6 +204,7 @@ bool App::Init() {
   msgOpenSettings_ = RegisterWindowMessageW(kMsgOpenSettings);
   msgAction_ = RegisterWindowMessageW(kMsgAction);
   msgQueryStatus_ = RegisterWindowMessageW(kMsgQueryStatus);
+  msgQueryGame_ = RegisterWindowMessageW(kMsgQueryGame);
   msgPerformance_ = RegisterWindowMessageW(kMsgPerformance);
   msgHotkeyMode_ = RegisterWindowMessageW(kMsgHotkeyMode);
   msgHotkeyStatus_ = RegisterWindowMessageW(kMsgHotkeyStatus);
@@ -232,6 +233,7 @@ bool App::Init() {
   ChangeWindowMessageFilterEx(hwnd_, msgOpenSettings_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgAction_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgQueryStatus_, MSGFLT_ALLOW, nullptr);
+  ChangeWindowMessageFilterEx(hwnd_, msgQueryGame_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgPerformance_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgHotkeyMode_, MSGFLT_ALLOW, nullptr);
   ChangeWindowMessageFilterEx(hwnd_, msgHotkeyStatus_, MSGFLT_ALLOW, nullptr);
@@ -533,7 +535,7 @@ void App::UpdateTray() {
 // the profile can read it.
 static constexpr char kDesktop[] = "-desktop";  // no key of the list looks like this
 
-std::optional<Game> App::GameForDiscord() {
+std::optional<Game> App::CapturedGame() {
   constexpr ULONGLONG kKeep = 120'000;  // out of the game for a moment, but it is still running
   if (!recording_ && !replayActive_) return std::nullopt;
   const ULONGLONG now = GetTickCount64();
@@ -554,7 +556,7 @@ std::optional<Game> App::GameForDiscord() {
 // Nothing at all while WrenClip only waits for a game or neither Replay nor a recording is running.
 void App::ShowInDiscord() {
   if (quitting_) return;
-  const std::optional<Game> game = config_.general.discordPresence ? GameForDiscord() : std::nullopt;
+  const std::optional<Game> game = config_.general.discordPresence ? CapturedGame() : std::nullopt;
   if (game && (!discordGame_ || discordGame_->key != game->key || discordRecording_ != recording_)) {
     discordSince_ = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     discordRecording_ = recording_;
@@ -1720,6 +1722,15 @@ LRESULT App::QueryStatus() {
   return static_cast<LRESULT>(v);
 }
 
+LRESULT App::QueryGame() {
+  const std::optional<Game> game = CapturedGame();
+  if (!game) return 0;
+  if (game->key == kDesktop) return 1;
+  uint32_t hash = 2166136261u;
+  for (const char c : game->key) hash = (hash ^ static_cast<unsigned char>(c)) * 16777619u;
+  return static_cast<LRESULT>(hash);
+}
+
 // The recorder reports its own values, so the GUI does not have to open any process.
 LRESULT App::QueryPerformance(WPARAM value) {
   const bool live = session_ && session_->Running();
@@ -1870,6 +1881,7 @@ LRESULT App::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return 0;
   }
   if (msg == msgQueryStatus_ && msg != 0) return QueryStatus();
+  if (msg == msgQueryGame_ && msg != 0) return QueryGame();
   if (msg == msgPerformance_ && msg != 0) return QueryPerformance(wp);
   if (msg == msgHotkeyMode_ && msg != 0) {
     SetHotkeyMode(wp, reinterpret_cast<HWND>(lp));

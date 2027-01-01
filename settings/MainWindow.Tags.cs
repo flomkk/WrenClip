@@ -71,7 +71,17 @@ public partial class MainWindow
         if (_currentRow is { } row) OpenTagPicker(row, sender as FrameworkElement);
     }
 
-    private void OnManageTags(object sender, RoutedEventArgs e) => OpenTagPicker(null, sender as FrameworkElement);
+    private void OnManageTags(object sender, RoutedEventArgs e)
+    {
+        if (!TagsMenu.IsOpen)
+        {
+            OpenTagPicker(null, sender as FrameworkElement);
+            return;
+        }
+        TagsMenu.IsOpen = false;
+        // Only once the menu is closed: on closing it releases the mouse, and that would close the popup again right away
+        Dispatcher.BeginInvoke(() => OpenTagPicker(null, TagsButton), DispatcherPriority.Background);
+    }
 
     /// <summary>Opens the popup under the element or at the position "at". Without a video: manage only.</summary>
     private void OpenTagPicker(RecordingRow? row, FrameworkElement? anchor, Rect? at = null)
@@ -132,6 +142,7 @@ public partial class MainWindow
         foreach (var row in _allRecordings) row.Tags = _tags.For(row.FilePath);
         if (opened != null) opened.Tags = _tags.For(opened.FilePath);  // the list may have been reloaded meanwhile
         if (_currentRow != null) UpdatePlayerTags();
+        UpdateSideBar();
     }
 
     private void TagsChanged()
@@ -139,6 +150,7 @@ public partial class MainWindow
         int filters = _tagFilter.Count;
         _tagFilter.RemoveWhere(id => _tags.ById(id) == null);
         UpdateTagBar();
+        UpdateSideBar();
         bool refilter = filters > 0 || SearchBox.Text.Trim().Length > 0;
         if (refilter && PlayerView.IsVisible) _tagsDirty = true;  // Previous/next in the player keeps its order
         else if (refilter) ApplyGalleryFilter();
@@ -190,7 +202,7 @@ public partial class MainWindow
     private void UpdateTagBar()
     {
         var all = _tags.All;
-        TagBar.Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoTagsText.Visibility = all.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         ClearTagFilter.Visibility = _tagFilter.Count > 0 ? Visibility.Visible : Visibility.Hidden;  // Hidden: the space stays, the row does not jump
         var counts = _allRecordings.SelectMany(r => r.Tags).GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.Count());
         string key = string.Join('|', all.Select(t => $"{t.Id}/{t.Name}/{t.Color}/{counts.GetValueOrDefault(t.Id)}/{_tagFilter.Contains(t.Id)}"));
@@ -198,7 +210,7 @@ public partial class MainWindow
         _tagBarKey = key;
 
         TagFilters.Children.Clear();
-        TagFilters.MaxRows = _tagBarExpanded ? int.MaxValue : 2;
+        TagFilters.MaxRows = _tagBarExpanded ? int.MaxValue : 8;
         TagFilters.KeepRest = _tagBarExpanded;
         // When collapsed, selected ones are in front, otherwise they might not be visible
         foreach (var tag in _tagBarExpanded ? all : all.OrderByDescending(t => _tagFilter.Contains(t.Id)).ToList())

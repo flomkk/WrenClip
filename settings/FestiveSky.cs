@@ -107,7 +107,7 @@ public sealed class FestiveSky : FrameworkElement
     {
         base.OnRenderSizeChanged(info);
         Spread(info.PreviousSize);
-        var below = new RectangleGeometry(new Rect(0, 46, Math.Max(0, ActualWidth), Math.Max(0, ActualHeight - 46)));
+        var below = new RectangleGeometry(new Rect(0, 50, Math.Max(0, ActualWidth), Math.Max(0, ActualHeight - 50)));
         below.Freeze();
         _trim.Clip = below;
         DrawTrim();
@@ -447,7 +447,7 @@ public sealed class FestiveSky : FrameworkElement
     private void FindGrounds()
     {
         _grounds.Clear();
-        double top = _scroll > 0 ? 100 : 46;  // when scrolled, the heading of the list covers the cards
+        double top = _scroll > 0 ? 104 : 50;  // when scrolled, the heading of the list covers the cards
         foreach (var edge in FestiveEdge.All)
         {
             if (!edge.IsVisible || edge.ActualWidth < 40 || PlaceOf(edge) is not { } place) continue;

@@ -142,12 +142,19 @@ internal static class Lang
     /// <summary>"22:59 Uhr" or "10:59 PM".</summary>
     public static string Time(DateTime time) => time.ToString(IsGerman ? "HH:mm 'Uhr'" : "h:mm tt", Culture);
 
+    /// <summary>"22:59" or "10:59 PM", where it is clear that it is a time.</summary>
+    public static string Clock(DateTime time) => time.ToString(IsGerman ? "HH:mm" : "h:mm tt", Culture);
+
     /// <summary>"22:59:07" or "10:59:07 PM".</summary>
     public static string TimeWithSeconds(DateTime time) => time.ToString(IsGerman ? "HH:mm:ss" : "h:mm:ss tt", Culture);
 
     /// <summary>"21. Dezember" or "December 21", from other years with the year.</summary>
     public static string Day(DateTime day) =>
         day.ToString((IsGerman ? "d. MMMM" : "MMMM d") + (day.Year == DateTime.Today.Year ? "" : IsGerman ? " yyyy" : ", yyyy"), Culture);
+
+    /// <summary>"Heute", "Gestern", "21.12." or "Dec 21".</summary>
+    public static string ShortDay(DateTime day) =>
+        day.Date == DateTime.Today ? L.T("Heute") : day.Date == DateTime.Today.AddDays(-1) ? L.T("Gestern") : day.ToString(IsGerman ? "d.M." : "MMM d", Culture);
 
     /// <summary>"13.11.2026" or "Nov 13, 2026".</summary>
     public static string Date(DateTime date) => date.ToString(IsGerman ? "dd.MM.yyyy" : "MMM d, yyyy", Culture);

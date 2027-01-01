@@ -9,7 +9,7 @@
         Background="{StaticResource FrameBrush}" Foreground="{StaticResource TextBrush}">
   <!-- Own title bar: Windows still handles dragging, snapping and resizing -->
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    <WindowChrome CaptionHeight="60" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
   <Window.Resources>
     <!-- Share: the menu is opened with the current clip depending on the context (tile or player) -->
@@ -40,133 +40,186 @@
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
 
-    <!-- ===================== title bar with tabs ===================== -->
-    <Grid x:Name="TitleBar" Height="56">
+    <!-- ===================== title bar: what is running, save, record ===================== -->
+    <Grid x:Name="TitleBar" Grid.ColumnSpan="2" Height="60">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="236"/>
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" Margin="22,0,18,0" VerticalAlignment="Center">
-        <Grid Width="34" Height="34" IsHitTestVisible="False">
+      <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+        <Grid Width="26" Height="26" IsHitTestVisible="False">
           <ContentControl Template="{StaticResource LogoMark}" Focusable="False"/>
           <local:FestiveHat/>
         </Grid>
-        <local:Reveal x:Name="WordmarkReveal" FromLeft="True" VerticalAlignment="Center">
-          <TextBlock x:Name="Wordmark" Text="WrenClip" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
-        </local:Reveal>
+        <!-- Only during the setup, afterwards the field with the game is here -->
+        <TextBlock x:Name="Wordmark" Text="WrenClip" FontSize="17" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <!-- What is running and which game: one field -->
+        <Button x:Name="StatusPill" Style="{StaticResource StatusField}" Width="166" Height="44" Margin="10,0,0,0" Click="OnStatusPill" WindowChrome.IsHitTestVisibleInChrome="True"
+                AutomationProperties.Name="{Binding Text, ElementName=StatusPillText}">
+          <DockPanel>
+            <Grid Width="22" Height="22" Margin="0,0,11,0" VerticalAlignment="Center">
+              <TextBlock x:Name="StatusGlyph" Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <local:GameLogo x:Name="StatusLogo" Size="22" Gap="0"/>
+            </Grid>
+            <StackPanel VerticalAlignment="Center">
+              <DockPanel>
+                <Grid x:Name="StatusLight" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,7,0">
+                  <Ellipse x:Name="StatusRing" Fill="{StaticResource RecBrush}" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                      <ScaleTransform x:Name="StatusRingScale"/>
+                    </Ellipse.RenderTransform>
+                  </Ellipse>
+                  <Ellipse Fill="{StaticResource RecBrush}"/>
+                </Grid>
+                <TextBlock x:Name="StatusPillText" FontSize="12" Foreground="#C9C9C9" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" AutomationProperties.LiveSetting="Polite"/>
+              </DockPanel>
+              <TextBlock x:Name="StatusGame" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DockPanel>
+        </Button>
       </StackPanel>
 
-      <!-- Tabs; hidden in the player, which has its own header -->
-      <Border x:Name="TabRow" Grid.Column="1">
-        <StackPanel Orientation="Horizontal">
-          <RadioButton x:Name="NavGallery" GroupName="nav" Style="{StaticResource NavTab}" Content="{local:T 'Galerie'}" IsChecked="True" Checked="OnNavGallery"/>
-          <RadioButton x:Name="NavFavorites" GroupName="nav" Style="{StaticResource NavTab}" Content="{local:T 'Favoriten'}" Checked="OnNavFavorites"/>
-          <RadioButton x:Name="NavScreenshots" GroupName="nav" Style="{StaticResource NavTab}" Content="Screenshots" Checked="OnNavScreenshots"/>
-          <RadioButton x:Name="NavUploads" GroupName="nav" Style="{StaticResource NavTab}" Content="{local:T 'Hochgeladen'}" Checked="OnNavUploads"/>
-          <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavTab}" Content="{local:T 'Einstellungen'}" Checked="OnNavSettings"/>
-        </StackPanel>
-      </Border>
-
-      <Grid x:Name="TitleSearch" Grid.Column="2" Margin="6,0,0,0" Height="34">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="1000*" MaxWidth="250"/>
-        </Grid.ColumnDefinitions>
-        <!-- Countdown to the new year, only from December 27 (MainWindow.Festive.cs) -->
-        <Grid x:Name="CountdownHost" IsHitTestVisible="False">
-          <Border x:Name="Countdown" Visibility="Collapsed" HorizontalAlignment="Left" Margin="8,0,0,0" Height="32" CornerRadius="5" Padding="11,0,12,0" Background="{StaticResource PanelBrush}">
+      <StackPanel x:Name="RecordTools" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+        <Grid>
+          <Button x:Name="SaveClipButton" Style="{StaticResource BtnPrimary}" Height="36" Padding="14,0" Click="OnSaveClip">
             <StackPanel Orientation="Horizontal">
-              <Border Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-              <TextBlock x:Name="CountdownText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+              <TextBlock x:Name="SaveClipText" Text="{local:T 'Clip speichern'}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              <Border x:Name="SaveClipChip" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock x:Name="SaveClipKey" FontSize="12" FontWeight="Medium" Opacity="0.65"/>
+              </Border>
             </StackPanel>
-          </Border>
+          </Button>
+          <local:FestiveEdge x:Name="SaveEdge" Radius="5" Depth="12" CacheMode="{DynamicResource CardCache}"/>
         </Grid>
-        <Grid Grid.Column="1" WindowChrome.IsHitTestVisibleInChrome="True">
-          <TextBox x:Name="SearchBox" SizeChanged="OnSearchBoxSize" Style="{StaticResource FrameInput}" MinHeight="34" Padding="32,0,8,0" TextChanged="OnSearchChanged"
-                   AutomationProperties.Name="{local:T 'Clips durchsuchen'}"/>
-          <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" IsHitTestVisible="False"
-                     Foreground="{StaticResource MutedBrush}" Margin="11,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-          <DockPanel IsHitTestVisible="False" Margin="35,0,11,0" VerticalAlignment="Center">
-            <DockPanel.Style>
-              <Style TargetType="DockPanel">
-                <Setter Property="Visibility" Value="Collapsed"/>
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                    <Setter Property="Visibility" Value="Visible"/>
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </DockPanel.Style>
-            <TextBlock x:Name="SearchKey" DockPanel.Dock="Right" Text="{local:T 'Strg+K'}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="SearchPlaceholder" Text="{local:T 'Clips durchsuchen'}" FontSize="14" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
-          </DockPanel>
-          <local:FestiveEdge Radius="8" Depth="8"/>
-        </Grid>
-      </Grid>
-
-      <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="14,0,0,0">
-        <!-- New version or security vulnerability: leads to the "Updates" page. In the settings the hint is at the bottom left (SettingsTabs) -->
-        <local:Reveal x:Name="UpdateReveal">
-        <Button x:Name="UpdatePill" Style="{StaticResource UpdateHint}" Click="OnUpdatePill" WindowChrome.IsHitTestVisibleInChrome="True" Height="32" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        </local:Reveal>
-        <!-- Is something running? Red pill while the Replay panel of the gallery is not in view (UpdateStatusPill) -->
-        <local:Reveal x:Name="StatusReveal">
-        <Button x:Name="StatusPill" AutomationProperties.Name="{Binding Text, ElementName=StatusPillText}" Click="OnStatusPill" ToolTip="{local:T 'Zum Replay-Feld'}" WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand"
-                Height="32" VerticalAlignment="Center" Margin="0,0,8,0" FocusVisualStyle="{StaticResource FocusRing}">
-          <Button.Style>
-            <Style TargetType="Button">
-              <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="5" Padding="12,0" Background="{StaticResource ControlBrush}">
-                      <ContentPresenter VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
-                      </Trigger>
-                      <Trigger Property="Tag" Value="live">
-                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource LiveBrush}"/>
-                        <Setter Property="Foreground" Value="White"/>
-                      </Trigger>
-                      <MultiTrigger>
-                        <MultiTrigger.Conditions>
-                          <Condition Property="Tag" Value="live"/>
-                          <Condition Property="IsMouseOver" Value="True"/>
-                        </MultiTrigger.Conditions>
-                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource LiveHoverBrush}"/>
-                      </MultiTrigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </Button.Style>
+        <Button x:Name="RecordButton" AutomationProperties.Name="{Binding Text, ElementName=RecordText}" Style="{StaticResource Btn}" Height="36" Margin="8,0,0,0" Click="OnToggleRecording">
           <StackPanel Orientation="Horizontal">
-            <Grid Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,9,0">
-              <Ellipse x:Name="StatusRing" Fill="White" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                <Ellipse.RenderTransform>
-                  <ScaleTransform x:Name="StatusRingScale"/>
-                </Ellipse.RenderTransform>
-              </Ellipse>
-              <Ellipse x:Name="StatusDot" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-            </Grid>
-            <TextBlock x:Name="StatusPillText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+            <Border x:Name="RecordSign" Width="8" Height="8" CornerRadius="4" Background="{StaticResource RecBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+            <TextBlock x:Name="RecordText" Text="{local:T 'Aufnahme starten'}" FontSize="13" Typography.NumeralAlignment="Tabular"/>
           </StackPanel>
         </Button>
-        </local:Reveal>
+        <!-- How much of the Replay buffer is filled -->
+        <StackPanel x:Name="BufferMeter" Width="150" Margin="22,0,0,0" VerticalAlignment="Center" Background="Transparent">
+          <DockPanel Margin="0,0,0,5">
+            <TextBlock x:Name="RingValue" Text="0:00" FontSize="13" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
+            <TextBlock x:Name="RingTotal" FontSize="13" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" Margin="8,0,0,0" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <Border x:Name="MeterBar" Height="4" CornerRadius="2" Background="{StaticResource FrameSelectedBrush}">
+            <Border x:Name="MeterFill" Height="4" CornerRadius="2" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Width="0"/>
+          </Border>
+        </StackPanel>
+        <CheckBox x:Name="ReplaySwitch" Style="{StaticResource Switch}" Background="{StaticResource LiveBrush}" Foreground="White" Margin="18,0,0,0" VerticalAlignment="Center"
+                  Checked="OnReplaySwitch" Unchecked="OnReplaySwitch" ToolTip="{local:T 'Replay ein- oder ausschalten'}" AutomationProperties.Name="{local:T 'Replay ein- oder ausschalten'}"/>
+        <Button x:Name="ReplayMore" Style="{StaticResource BtnIcon}" Width="30" Height="32" MinHeight="32" FontSize="11" Margin="4,0,0,0" Foreground="{StaticResource MutedBrush}" Content="&#xE70D;"
+                Click="OnReplayMore" ToolTip="{local:T 'Mehr zu Replay'}"/>
+        <Popup x:Name="ReplayMenu" PlacementTarget="{Binding ElementName=ReplayMore}" local:DropDown.Place="BelowRight" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+          <local:SoftShadow Room="True" local:Motion.PopIn="True">
+            <Border Width="304" CornerRadius="6" Padding="16,13,16,12" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" TextElement.Foreground="{StaticResource TextBrush}">
+              <StackPanel>
+                <!-- The same switch as under Settings > Replay, applies here immediately without "Save" -->
+                <DockPanel Background="Transparent" ToolTip="{local:T 'Replay schaltet sich bei jedem Start von WrenClip von selbst ein, auch nach einem PC-Neustart.'}">
+                  <CheckBox x:Name="HomeReplayOnLaunch" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="{local:T 'Replay automatisch starten'}"
+                            Checked="OnHomeReplayOnLaunch" Unchecked="OnHomeReplayOnLaunch"/>
+                  <TextBlock Text="{local:T 'Automatisch starten'}" FontWeight="Medium" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock x:Name="RulerStart" FontSize="12.5" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="EncoderText" FontSize="12.5" Margin="0,3,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <Button Style="{StaticResource Btn}" Content="{local:T 'Replay einstellen'}" Margin="0,12,0,0" Height="32" MinHeight="32" Click="OnReplaySettings"/>
+              </StackPanel>
+            </Border>
+          </local:SoftShadow>
+        </Popup>
+      </StackPanel>
+
+      <!-- Countdown to the new year, only from December 27 (MainWindow.Festive.cs) -->
+      <Grid x:Name="CountdownHost" Grid.Column="2" Margin="14,0" IsHitTestVisible="False">
+        <Border x:Name="Countdown" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Center" Height="32" CornerRadius="5" Padding="11,0,12,0" Background="{StaticResource PanelBrush}">
+          <StackPanel Orientation="Horizontal">
+            <Border Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="CountdownText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top" Height="36">
         <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" ToolTip="{local:T 'Minimieren'}" Click="OnMinimize"/>
         <Button x:Name="MaximizeButton" Style="{StaticResource CaptionBtn}" Content="&#xE922;" ToolTip="{local:T 'Maximieren'}" Click="OnMaximize"/>
         <Button Style="{StaticResource CaptionBtn}" Content="&#xE8BB;" ToolTip="{local:T 'Schließen'}" Tag="{StaticResource DangerBrush}" Click="OnCloseWindow"/>
       </StackPanel>
     </Grid>
 
+    <!-- ===================== side bar: views, games, tags ===================== -->
+    <DockPanel x:Name="SideBar" Grid.Row="2" Width="236">
+      <StackPanel DockPanel.Dock="Bottom" Margin="12,6,12,16">
+        <!-- New version or security vulnerability: leads to the "Updates" page -->
+        <Button x:Name="UpdatePill" Style="{StaticResource UpdateCard}" Height="50" Margin="0,0,0,8" Click="OnUpdatePill" Visibility="Collapsed"/>
+        <Button Style="{StaticResource SideButton}" local:Side.Icon="&#xE838;" Content="{local:T 'Ordner öffnen'}" Click="OnOpenFolder"/>
+          <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xF225;" Content="{local:T 'Einstellungen'}" Checked="OnNavSettings"/>
+        <!-- The drive with the clips -->
+        <StackPanel x:Name="DiskBox" Margin="14,12,14,0" Background="Transparent">
+          <DockPanel>
+            <TextBlock Text="{local:T 'Speicherplatz'}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+            <TextBlock x:Name="RecordingsInfo" FontSize="12" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular"/>
+          </DockPanel>
+          <Border x:Name="DiskBar" Height="6" CornerRadius="3" Margin="0,8,0,0" Background="#2C2C2C">
+            <Border x:Name="DiskFill" Height="6" CornerRadius="3" Background="#B8B8B8" HorizontalAlignment="Left" Width="0"/>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel x:Name="SideList" Margin="12,6,12,8">
+          <RadioButton x:Name="NavGallery" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xE8A9;" Content="{local:T 'Alle Videos'}" Checked="OnNavGallery" IsChecked="True"/>
+          <RadioButton x:Name="NavClips" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xF229;" Content="Clips" Checked="OnNavView"/>
+          <RadioButton x:Name="NavRecordings" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xE7C8;" Content="{local:T 'Aufnahmen'}" Checked="OnNavView"/>
+          <RadioButton x:Name="NavScreenshots" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xE722;" Content="Screenshots" Checked="OnNavScreenshots"/>
+          <RadioButton x:Name="NavUploads" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xF228;" Content="{local:T 'Hochgeladen'}" Checked="OnNavUploads"/>
+          <RadioButton x:Name="NavFavorites" GroupName="nav" Style="{StaticResource SideTab}" local:Side.Icon="&#xE735;" Content="{local:T 'Favoriten'}" Checked="OnNavFavorites"/>
+          <StackPanel x:Name="SideGamesBox" Visibility="Collapsed">
+            <TextBlock Style="{StaticResource SideHead}" Text="{local:T 'Spiele'}"/>
+            <ItemsControl x:Name="SideGames" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ToggleButton Style="{StaticResource SideFilter}" IsChecked="{Binding On, Mode=OneWay}" Tag="{Binding Count}" Click="OnSideGame" AutomationProperties.Name="{Binding Name}">
+                    <DockPanel>
+                      <Grid Width="16" Height="16" Margin="0,0,11,0">
+                        <local:GameLogo Size="16" Gap="0" Source="{Binding Game.Logo, FallbackValue={x:Null}}" Letters="{Binding Game.Name, FallbackValue={x:Null}}"/>
+                      </Grid>
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                  </ToggleButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource BtnIcon}" Content="&#xE70F;" Width="26" Height="24" MinHeight="24" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" Margin="0,0,8,3"
+                    ToolTip="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
+            <TextBlock Style="{StaticResource SideHead}" Text="Tags"/>
+          </DockPanel>
+          <ItemsControl x:Name="SideTags" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ToggleButton Style="{StaticResource SideFilter}" IsChecked="{Binding On, Mode=OneWay}" Tag="{Binding Count}" Click="OnSideTag" AutomationProperties.Name="{Binding Tag.Name}">
+                  <DockPanel>
+                    <Ellipse Width="8" Height="8" Fill="{Binding Tag.Fill}" Margin="4,0,15,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Tag.Name}" TextTrimming="CharacterEllipsis"/>
+                  </DockPanel>
+                </ToggleButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
     <!-- Main area: lies light and rounded on the dark frame (UpdateSheet). The settings bring their own -->
-    <Border x:Name="Sheet" Grid.Row="2" Margin="10,0,10,10" CornerRadius="6" Background="{StaticResource BgBrush}">
+    <Border x:Name="Sheet" Grid.Row="2" Grid.Column="1" CornerRadius="6,0,0,0" Background="{StaticResource BgBrush}">
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
@@ -177,31 +230,131 @@
         </Style>
       </Border.Style>
     </Border>
-    <Grid Grid.Row="2">
+    <Grid Grid.Row="2" Grid.Column="1">
 
       <!-- ===================== gallery (main view) ===================== -->
-      <Grid x:Name="GalleryRoot" Margin="10,0,10,10">
+      <Grid x:Name="GalleryRoot">
         <Grid x:Name="LibraryView">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <!-- "Split" layout: here the header is fixed beside the list (MainWindow.Layout.cs) -->
-          <Border x:Name="SplitHost" Margin="18,18,0,18" VerticalAlignment="Top" Visibility="Collapsed"/>
+          <Border x:Name="SplitHost" Margin="20,14,0,18" VerticalAlignment="Top" Visibility="Collapsed"/>
           <ScrollViewer x:Name="LibraryScroll" Grid.Column="1" ScrollChanged="OnLibraryScrolled" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel x:Name="GalleryPage" Margin="18,18,18,28">
+            <StackPanel x:Name="GalleryPage" Margin="20,0,20,28">
 
-              <!-- Header area: newest clip and Replay -->
-              <Grid x:Name="HeroRow" Height="352" Margin="0,0,0,18">
+              <!-- List header: view, filters, sorting and search. Sticks to the top while scrolling (UpdateListHead) -->
+              <Grid x:Name="ListHead" Panel.ZIndex="5" Margin="-20,0,-20,2">
+                <local:HeadBack x:Name="ListHeadBack"/>
+                <DockPanel x:Name="ListTools" Margin="20,0" Height="54" SizeChanged="OnListToolsSize">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ComboBox x:Name="SortBox" Style="{StaticResource FilterCombo}" local:Side.Icon="&#xF227;" Tag="{local:T 'Neueste'}" SelectedIndex="0" SelectionChanged="OnSortChanged" AutomationProperties.Name="{local:T 'Sortierung'}">
+                      <ComboBoxItem Content="{local:T 'Neueste zuerst'}"/>
+                      <ComboBoxItem Content="{local:T 'Älteste zuerst'}"/>
+                      <ComboBoxItem Content="{local:T 'Größte zuerst'}"/>
+                      <ComboBoxItem Content="{local:T 'Name A bis Z'}"/>
+                    </ComboBox>
+                    <!-- Gallery layout; the button shows the chosen one as a small sketch -->
+                    <Button x:Name="LayoutButton" Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnLayoutMenu" ToolTip="{local:T 'Ansicht'}">
+                      <local:LayoutSketch x:Name="LayoutIcon" Width="21" Height="14" Brush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                    </Button>
+                    <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutButton}" local:DropDown.Place="BelowRight" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                      <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                        <Border CornerRadius="6" Padding="8" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
+                                TextElement.Foreground="{StaticResource TextBrush}"
+                                KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
+                          <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="LayoutStandard" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="standard" Content="Standard"/>
+                            <RadioButton x:Name="LayoutHighlights" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="highlights" Content="Highlights"/>
+                            <RadioButton x:Name="LayoutSplit" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="split" Content="{local:T 'Geteilt'}"/>
+                          </StackPanel>
+                        </Border>
+                      </local:SoftShadow>
+                    </Popup>
+                    <Button Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnRefreshRecordings" ToolTip="{local:T 'Aktualisieren'}" Content="&#xE72C;"/>
+                    <Grid x:Name="SearchHost" Width="176" Margin="6,0,0,0">
+                      <TextBox x:Name="SearchBox" Style="{StaticResource FrameInput}" Height="34" MinHeight="34" Padding="33,0,8,0" TextChanged="OnSearchChanged" SizeChanged="OnSearchBoxSize"
+                               AutomationProperties.Name="{local:T 'Clips durchsuchen'}"/>
+                      <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" IsHitTestVisible="False" Foreground="{StaticResource MutedBrush}" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                      <DockPanel IsHitTestVisible="False" Margin="36,0,11,0" VerticalAlignment="Center">
+                        <DockPanel.Style>
+                          <Style TargetType="DockPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                <Setter Property="Visibility" Value="Visible"/>
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </DockPanel.Style>
+                        <TextBlock x:Name="SearchKey" DockPanel.Dock="Right" Text="{local:T 'Strg+K'}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SearchPlaceholder" Text="{local:T 'Suchen'}" FontSize="13" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                      <local:FestiveEdge Radius="5" Depth="8"/>
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel x:Name="FilterRow" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="SectionTitle" Text="{local:T 'Alle Videos'}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <!-- Filter by game (MainWindow.Games.cs), visible as soon as a clip has one -->
+                    <ComboBox x:Name="GameBox" Style="{StaticResource FilterCombo}" local:Side.Icon="&#xE7FC;" Tag="{local:T 'Spiel'}" MaxWidth="200" MaxDropDownHeight="420" Visibility="Collapsed"
+                              SelectionChanged="OnGameFilter" AutomationProperties.Name="{local:T 'Nach Spiel filtern'}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                          <DockPanel MinWidth="190">
+                            <local:GameLogo DockPanel.Dock="Left" Size="20" Gap="8" Source="{Binding Game.Logo, FallbackValue={x:Null}}" Letters="{Binding Game.Name, FallbackValue={x:Null}}"/>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="13" FontWeight="Normal" Opacity="0.75" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                          </DockPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="TagsButton" Style="{StaticResource FilterButton}" local:Side.Icon="&#xE8EC;" Content="Tags" Click="OnTagsMenu"/>
+                    <Popup x:Name="TagsMenu" PlacementTarget="{Binding ElementName=TagsButton}" local:DropDown.Place="Below" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
+                      <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                        <Border CornerRadius="6" Padding="10" MaxWidth="340" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" TextElement.Foreground="{StaticResource TextBrush}">
+                          <StackPanel>
+                            <StackPanel.Resources>
+                              <ResourceDictionary Source="Tags.xaml"/>
+                            </StackPanel.Resources>
+                            <TextBlock x:Name="NoTagsText" Text="{local:T 'Noch keine Tags angelegt.'}" Foreground="{StaticResource MutedBrush}" Margin="6,4,6,8"/>
+                            <local:ChipPanel x:Name="TagFilters" x:FieldModifier="private" Gap="2" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                              <Button Style="{StaticResource Btn}" Height="32" MinHeight="32" Content="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
+                              <Button x:Name="ClearTagFilter" Style="{StaticResource BtnQuiet}" Height="32" MinHeight="32" Content="{local:T 'Filter aufheben'}" Click="OnClearTagFilter" Margin="6,0,0,0"/>
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                      </local:SoftShadow>
+                    </Popup>
+                    <ComboBox x:Name="DateBox" Style="{StaticResource FilterCombo}" local:Side.Icon="&#xF226;" Tag="{local:T 'Datum'}" SelectedIndex="0" SelectionChanged="OnDateFilter" AutomationProperties.Name="{local:T 'Nach Datum filtern'}">
+                      <ComboBoxItem Content="{local:T 'Jederzeit'}"/>
+                      <ComboBoxItem Content="{local:T 'Heute'}"/>
+                      <ComboBoxItem Content="{local:T 'Gestern'}"/>
+                      <ComboBoxItem Content="{local:T 'Letzte 7 Tage'}"/>
+                      <ComboBoxItem Content="{local:T 'Letzte 30 Tage'}"/>
+                      <ComboBoxItem Content="{local:T 'Älter als 30 Tage'}"/>
+                    </ComboBox>
+                    <!-- Only for favorites and while searching, elsewhere the side bar does it -->
+                    <ComboBox x:Name="KindBox" Style="{StaticResource FilterCombo}" local:Side.Icon="&#xF229;" Tag="{local:T 'Art'}" SelectedIndex="0" SelectionChanged="OnKindFilter" Visibility="Collapsed" AutomationProperties.Name="{local:T 'Nach Art filtern'}">
+                      <ComboBoxItem Content="{local:T 'Alle Videos'}"/>
+                      <ComboBoxItem Content="{local:T 'Nur Clips'}"/>
+                      <ComboBoxItem Content="{local:T 'Nur Aufnahmen'}"/>
+                    </ComboBox>
+                  </StackPanel>
+                </DockPanel>
+              </Grid>
+
+              <!-- Newest clip, in the layouts "Highlights" and "Split" -->
+              <Grid x:Name="HeroRow" Visibility="Collapsed" Height="352" Margin="0,0,0,18">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="336"/>
                 </Grid.ColumnDefinitions>
                 <!-- "Highlights" layout: the clips before the newest one (MainWindow.Layout.cs) -->
                 <Viewbox x:Name="NewsBox" Grid.Column="1" Margin="20,0,0,0" Visibility="Collapsed">
                   <Grid ClipToBounds="False">
-                    <ItemsControl x:Name="NewsList" Tag="2" Focusable="False" Margin="0,0,-18,-22">
+                    <ItemsControl x:Name="NewsList" Tag="2" Focusable="False" Margin="0,0,-14,-14">
                       <ItemsControl.Resources>
                         <!-- The Viewbox shrinks the cards; their text still stays readable this way (dimension also in LayoutHero) -->
                         <ScaleTransform x:Key="CardText" ScaleX="1.3" ScaleY="1.3"/>
@@ -261,15 +414,15 @@
                         <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="23" Foreground="{StaticResource OnAccentBrush}" Margin="3,0,0,0"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
-                      <DockPanel x:Name="HeroInfo" VerticalAlignment="Bottom" Margin="22,0,20,18">
-                        <StackPanel x:Name="HeroButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,0">
+                      <DockPanel x:Name="HeroInfo" Margin="16,14,14,14">
+                        <StackPanel x:Name="HeroButtons" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right">
                           <Button Style="{StaticResource Btn}" Height="36" local:ButtonGlyph.Glyph="&#xE72D;" Content="{local:T 'Teilen'}" Click="OnCardShare" Margin="0,0,8,0"/>
                           <Button Style="{StaticResource Btn}" Height="36" local:ButtonGlyph.Glyph="&#xE898;" Content="YouTube" Click="OnCardUpload" ToolTip="{local:T 'Auf YouTube hochladen'}"/>
                         </StackPanel>
                         <StackPanel VerticalAlignment="Bottom">
                           <local:TagStrip Tags="{Binding Tags}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-                          <TextBlock x:Name="HeroTitle" Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="32" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                          <TextBlock x:Name="HeroDetails" Text="{Binding HeroText}" FontSize="15" Foreground="#E3E3E3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock x:Name="HeroTitle" Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" FontSize="22" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock x:Name="HeroDetails" Text="{Binding SubText}" FontSize="13" Foreground="#E3E3E3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                       </DockPanel>
                     </Grid>
@@ -329,150 +482,6 @@
                   </Grid>
                 </Border>
 
-                <!-- Replay panel: the red bar says it is running -->
-                <Border x:Name="ReplayPanel" Grid.Column="2" CornerRadius="6" Background="{StaticResource PanelBrush}" Margin="20,0,0,0">
-                  <Grid>
-                    <DockPanel LastChildFill="False">
-                      <Border x:Name="LiveBar" DockPanel.Dock="Top" Height="46" CornerRadius="6,6,0,0" Padding="16,0,16,0" Background="{StaticResource SurfaceRaisedBrush}">
-                        <DockPanel>
-                          <CheckBox x:Name="ReplaySwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Background="White" Foreground="{StaticResource LiveBrush}"
-                                    Checked="OnReplaySwitch" Unchecked="OnReplaySwitch" AutomationProperties.Name="{local:T 'Replay ein- oder ausschalten'}"/>
-                          <Grid Width="12" Height="12" VerticalAlignment="Center" Margin="2,0,13,0">
-                            <Ellipse x:Name="LiveRing" Fill="White" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                              <Ellipse.RenderTransform>
-                                <ScaleTransform x:Name="LiveRingScale"/>
-                              </Ellipse.RenderTransform>
-                            </Ellipse>
-                            <Ellipse x:Name="LiveDot" Stroke="{StaticResource MutedBrush}" StrokeThickness="2"/>
-                          </Grid>
-                          <TextBlock x:Name="LiveText" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                     Typography.NumeralAlignment="Tabular" AutomationProperties.LiveSetting="Polite"/>
-                        </DockPanel>
-                      </Border>
-                      <Grid DockPanel.Dock="Top" Margin="18,8,18,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto"/>
-                          <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="RingValue" Text="0:00" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
-                        <TextBlock x:Name="RingTotal" Grid.Column="1" FontSize="14" Foreground="{StaticResource MutedBrush}" Margin="9,0,0,10" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis"/>
-                      </Grid>
-                      <local:TimeRuler x:Name="Ruler" DockPanel.Dock="Top" Height="24" Margin="18,4,18,0"/>
-                      <DockPanel DockPanel.Dock="Top" Margin="18,6,18,0">
-                        <TextBlock DockPanel.Dock="Right" Text="{local:T 'Jetzt'}" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
-                        <TextBlock x:Name="RulerStart" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
-                      </DockPanel>
-                      <TextBlock x:Name="EncoderText" DockPanel.Dock="Top" FontSize="13" Margin="18,5,18,0" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
-                      <!-- The same switch as under Settings > Replay, applies here immediately without "Save" -->
-                      <DockPanel DockPanel.Dock="Bottom" Margin="18,12,16,14" Background="Transparent"
-                                 ToolTip="{local:T 'Replay schaltet sich bei jedem Start von WrenClip von selbst ein, auch nach einem PC-Neustart.'}">
-                        <CheckBox x:Name="HomeReplayOnLaunch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="{local:T 'Replay automatisch starten'}"
-                                  Checked="OnHomeReplayOnLaunch" Unchecked="OnHomeReplayOnLaunch"/>
-                        <TextBlock Text="{local:T 'Automatisch starten'}" FontSize="14" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-                      </DockPanel>
-                      <Grid DockPanel.Dock="Bottom" Margin="18,8,18,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="*"/>
-                          <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Button x:Name="RecordButton" AutomationProperties.Name="{Binding Text, ElementName=RecordText}" Style="{StaticResource Btn}" Height="38" Click="OnToggleRecording">
-                          <StackPanel Orientation="Horizontal">
-                            <Border x:Name="RecordSign" Width="10" Height="10" CornerRadius="5" Background="{StaticResource RecBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                            <TextBlock x:Name="RecordText" Text="{local:T 'Aufnahme starten'}" FontSize="14" Typography.NumeralAlignment="Tabular"/>
-                          </StackPanel>
-                        </Button>
-                        <Button Grid.Column="1" Style="{StaticResource Btn}" Width="44" Height="38" Padding="0" Margin="8,0,0,0" Click="OnOpenFolder"
-                                ToolTip="{local:T 'Aufnahmeordner öffnen'}" AutomationProperties.Name="{local:T 'Aufnahmeordner öffnen'}" FontFamily="{StaticResource IconFont}" FontSize="15" FontWeight="Normal" Content="&#xE838;"/>
-                      </Grid>
-                      <Grid DockPanel.Dock="Bottom" Margin="18,0">
-                      <Button x:Name="SaveClipButton" Style="{StaticResource BtnPrimary}" Height="46" Click="OnSaveClip">
-                        <StackPanel Orientation="Horizontal">
-                          <TextBlock x:Name="SaveClipText" Text="{local:T 'Clip speichern'}" FontSize="15" VerticalAlignment="Center"/>
-                          <Border x:Name="SaveClipChip" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock x:Name="SaveClipKey" FontSize="13" FontWeight="Normal"/>
-                          </Border>
-                        </StackPanel>
-                      </Button>
-                      <local:FestiveEdge x:Name="SaveEdge" Radius="9" Depth="15" CacheMode="{DynamicResource CardCache}"/>
-                      </Grid>
-                    </DockPanel>
-                    <!-- Recording running as well: red frame around the whole panel -->
-                    <Border x:Name="LiveFrame" CornerRadius="6" BorderThickness="3" BorderBrush="{StaticResource LiveBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
-                    <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
-                  </Grid>
-                </Border>
-              </Grid>
-
-              <!-- Heading only for favorites and search results, in the gallery the tabs below say it -->
-              <TextBlock x:Name="SectionTitle" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Margin="0,0,0,8" Visibility="Collapsed"/>
-
-              <!-- List header: type, own tags (MainWindow.Tags.cs), free space and sorting on the right -->
-              <Grid x:Name="ListHead" Panel.ZIndex="5" Margin="-18,-8,-18,2">
-              <local:HeadBack x:Name="ListHeadBack"/>
-              <DockPanel Margin="18,8">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                  <TextBlock x:Name="RecordingsInfo" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="16,0,6,0" MaxWidth="420" TextTrimming="CharacterEllipsis"/>
-                  <ComboBox x:Name="SortBox" Width="150" Margin="8,0,4,0" SelectedIndex="0"
-                            SelectionChanged="OnGalleryFilterChanged" AutomationProperties.Name="{local:T 'Sortierung'}">
-                    <ComboBoxItem Content="{local:T 'Neueste zuerst'}"/>
-                    <ComboBoxItem Content="{local:T 'Älteste zuerst'}"/>
-                    <ComboBoxItem Content="{local:T 'Größte zuerst'}"/>
-                    <ComboBoxItem Content="{local:T 'Name A bis Z'}"/>
-                  </ComboBox>
-                  <!-- Gallery layout; the button shows the chosen one as a small sketch -->
-                  <Button x:Name="LayoutButton" Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnLayoutMenu" ToolTip="{local:T 'Ansicht'}">
-                    <local:LayoutSketch x:Name="LayoutIcon" Width="21" Height="14" Brush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                  </Button>
-                  <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutButton}" local:DropDown.Place="BelowRight" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
-                    <local:SoftShadow Room="True" local:Motion.PopIn="True">
-                      <Border CornerRadius="6" Padding="8" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
-                              TextElement.Foreground="{StaticResource TextBrush}"
-                              KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
-                        <StackPanel Orientation="Horizontal">
-                          <RadioButton x:Name="LayoutStandard" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="standard" Content="Standard"/>
-                          <RadioButton x:Name="LayoutHighlights" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="highlights" Content="Highlights"/>
-                          <RadioButton x:Name="LayoutSplit" GroupName="layout" Style="{StaticResource LayoutTile}" Tag="split" Content="{local:T 'Geteilt'}"/>
-                        </StackPanel>
-                      </Border>
-                    </local:SoftShadow>
-                  </Popup>
-                  <Button Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnRefreshRecordings" ToolTip="{local:T 'Aktualisieren'}" Content="&#xE72C;"/>
-                </StackPanel>
-                <Border x:Name="KindBar" DockPanel.Dock="Left" VerticalAlignment="Top" CornerRadius="5" Background="{StaticResource PanelBrush}" Margin="0,0,14,0">
-                  <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="KindAll" GroupName="kind" Style="{StaticResource KindTab}" Content="{local:T 'Alle Videos'}" IsChecked="True"
-                                 Checked="OnGalleryFilterChanged"/>
-                    <RadioButton x:Name="KindClip" GroupName="kind" Style="{StaticResource KindTab}" Content="Clips"
-                                 Checked="OnGalleryFilterChanged"/>
-                    <RadioButton x:Name="KindRec" GroupName="kind" Style="{StaticResource KindTab}" Content="{local:T 'Aufnahmen'}"
-                                 Checked="OnGalleryFilterChanged"/>
-                  </StackPanel>
-                </Border>
-                <!-- Filter by game (MainWindow.Games.cs), visible as soon as a clip has one -->
-                <ComboBox x:Name="GameBox" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,0,14,0" MaxWidth="280" MaxDropDownHeight="420" FontSize="14" Visibility="Collapsed"
-                          SelectionChanged="OnGameFilter" AutomationProperties.Name="{local:T 'Nach Spiel filtern'}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                      <DockPanel>
-                        <local:GameLogo DockPanel.Dock="Left" Size="20" Gap="8" Source="{Binding Game.Logo, FallbackValue={x:Null}}" Letters="{Binding Game.Name, FallbackValue={x:Null}}"/>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="13" FontWeight="Normal" Opacity="0.75" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                      </DockPanel>
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <!-- Visible as soon as there are tags -->
-                <DockPanel x:Name="TagBar" Visibility="Collapsed" LastChildFill="False">
-                  <DockPanel.Resources>
-                    <ResourceDictionary Source="Tags.xaml"/>
-                  </DockPanel.Resources>
-                  <Border Width="1" Height="18" Background="{StaticResource SurfaceRaisedBrush}" Margin="4,9,12,0" VerticalAlignment="Top"/>
-                  <local:ChipPanel x:Name="TagFilters" x:FieldModifier="private" Gap="2" VerticalAlignment="Top" Margin="0,3,0,0"/>
-                  <Button Style="{StaticResource TagIcon}" Content="&#xE70F;" ToolTip="{local:T 'Tags verwalten'}" Click="OnManageTags" VerticalAlignment="Top" Margin="6,3,0,0"/>
-                  <Button x:Name="ClearTagFilter" Style="{StaticResource TagIcon}" Content="&#xE711;" ToolTip="{local:T 'Tag-Filter aufheben'}" Click="OnClearTagFilter" Visibility="Hidden" VerticalAlignment="Top" Margin="2,3,0,0"/>
-                </DockPanel>
-              </DockPanel>
               </Grid>
 
               <StackPanel x:Name="EmptyPanel" Visibility="Collapsed" HorizontalAlignment="Center" Margin="24,56">
@@ -482,7 +491,7 @@
               </StackPanel>
 
               <!-- The negative margin evens out the spacing right of the last tile -->
-              <ItemsControl x:Name="RecordingList" Margin="0,0,-18,0" Focusable="False" SizeChanged="OnGalleryListSizeChanged">
+              <ItemsControl x:Name="RecordingList" Margin="0,0,-14,0" Focusable="False" SizeChanged="OnGalleryListSizeChanged">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <local:DayPanel CanPick="True" IsGrouped="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, TargetNullValue=False}"/>
@@ -492,7 +501,7 @@
                   <DataTemplate>
                     <!-- A card: the picture with tag and duration on top, name and details below, on the right the three dots for all actions.
                          "Frame" takes clicks and focus, "Body" is the visible card: it lifts slightly under the mouse -->
-                    <Border x:Name="Frame" Width="{Binding TileWidth, Source={x:Static local:GalleryMetrics.Instance}}" Margin="0,0,18,22" Background="Transparent"
+                    <Border x:Name="Frame" Width="{Binding TileWidth, Source={x:Static local:GalleryMetrics.Instance}}" Margin="0,0,14,14" Background="Transparent"
                             Cursor="Hand" PreviewMouseLeftButtonUp="OnCardClick" Loaded="OnCardLoaded"
                             MouseEnter="OnCardHover" MouseMove="OnCardHover" MouseLeave="OnCardLeave" ContextMenuOpening="OnCardMenuOpening"
                             Focusable="True" FocusVisualStyle="{x:Null}" KeyDown="OnCardKeyDown"
@@ -563,24 +572,30 @@
                             <Button x:Name="TileStar" Style="{StaticResource TileStar}" Margin="8" Visibility="Collapsed" Click="OnTileStar"/>
                           </Grid>
                           <!-- The file name is only in the tooltip, and that only here: over the picture it would cover the preview -->
-                          <Grid Margin="14,9,14,11" Background="Transparent" ToolTip="{Binding Tip}" LayoutTransform="{DynamicResource CardText}">
+                          <Grid Margin="12,10,8,11" Background="Transparent" ToolTip="{Binding Tip}" LayoutTransform="{DynamicResource CardText}">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                              <RowDefinition Height="28"/>
-                              <RowDefinition Height="22"/>
+                              <RowDefinition Height="19"/>
+                              <RowDefinition Height="20"/>
                             </Grid.RowDefinitions>
-                            <DockPanel>
-                              <Button DockPanel.Dock="Right" Style="{StaticResource TileMore}" VerticalAlignment="Center" Margin="8,0,-6,0" Click="OnCardMore" ToolTip="{local:T 'Weitere Aktionen'}"/>
-                              <!-- The star sits right after the name; when space gets tight, the name is shortened -->
-                              <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                  <ColumnDefinition Width="*"/>
-                                  <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="17" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Grid.Column="1" Text="{Binding FavoriteGlyph}" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"
-                                           Margin="8,1,0,0" Foreground="{DynamicResource AccentBrush}"/>
-                              </Grid>
-                            </DockPanel>
+                            <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                              <Button Style="{StaticResource TileMore}" Content="&#xE8C6;" Click="OnCardEdit" ToolTip="{local:T 'Bearbeiten'}"/>
+                              <Button Style="{StaticResource TileMore}" Content="&#xE72D;" Click="OnCardShare" ToolTip="{local:T 'Teilen'}"/>
+                              <Button Style="{StaticResource TileMore}" Content="&#xE712;" Click="OnCardMore" ToolTip="{local:T 'Weitere Aktionen'}"/>
+                            </StackPanel>
+                            <!-- The star sits right after the name; when space gets tight, the name is shortened -->
+                            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                              </Grid.ColumnDefinitions>
+                              <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                              <TextBlock Grid.Column="1" Text="{Binding FavoriteGlyph}" FontFamily="{StaticResource IconFont}" FontSize="11.5" VerticalAlignment="Center"
+                                         Margin="7,0,0,0" Foreground="{DynamicResource AccentBrush}"/>
+                            </Grid>
                             <Grid Grid.Row="1">
                               <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -598,10 +613,10 @@
                                   </Grid.ColumnDefinitions>
                                   <DockPanel x:Name="GameLine" Margin="0,0,11,0">
                                     <local:GameLogo DockPanel.Dock="Left" Size="16" Gap="6" Source="{Binding Game.Logo, FallbackValue={x:Null}}"/>
-                                    <TextBlock Text="{Binding Game.Name, FallbackValue={x:Null}}" FontSize="13" Foreground="{StaticResource TextBrush}" Opacity="0.88" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="GameName" Text="{Binding Game.Name, FallbackValue={x:Null}}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                   </DockPanel>
-                                  <local:TagLine Grid.Column="1" Tags="{Binding Tags}" OnlyDots="{Binding HasGame}"/>
-                                  <TextBlock Grid.Column="2" Text="{Binding FootText}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                  <local:TagLine Grid.Column="1" Tags="{Binding Tags}"/>
+                                  <TextBlock Grid.Column="2" Text="{Binding FootText}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                                 </Grid>
                               </DockPanel>
                               <!-- During the preview the seek bar is here -->
@@ -618,6 +633,11 @@
                     <DataTemplate.Triggers>
                       <DataTrigger Binding="{Binding HasGame}" Value="False">
                         <Setter TargetName="GameLine" Property="Visibility" Value="Collapsed"/>
+                      </DataTrigger>
+                      <!-- With tags the logo is enough, the name is in the heading of the day and in the tooltip -->
+                      <DataTrigger Binding="{Binding HasTags}" Value="True">
+                        <Setter TargetName="GameName" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="GameLine" Property="Margin" Value="0"/>
                       </DataTrigger>
                       <!-- Selecting: the circle appears under the mouse and on every tile once something is selected. "Recording" makes room for it -->
                       <Trigger SourceName="Frame" Property="IsMouseOver" Value="True">
@@ -1408,22 +1428,23 @@
       </Grid>
 
       <!-- ===================== screenshots (MainWindow.Screenshots.cs) ===================== -->
-      <Grid x:Name="ScreenshotsView" Margin="10,0,10,10" Visibility="Collapsed">
+      <Grid x:Name="ScreenshotsView" Visibility="Collapsed">
         <ScrollViewer x:Name="ScreenshotsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-          <StackPanel x:Name="ScreenshotsPage" Margin="24,22,24,28">
-            <DockPanel>
+          <StackPanel x:Name="ScreenshotsPage" Margin="20,0,20,28">
+            <DockPanel Height="54" Margin="0,0,0,2">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <TextBlock x:Name="ShotsInfo" FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
                 <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE722;" Content="{local:T 'Bereich aufnehmen'}" Click="OnCaptureRegion" Margin="0,0,8,0"/>
                 <Button Style="{StaticResource Btn}" local:ButtonGlyph.Glyph="&#xE838;" Content="{local:T 'Ordner öffnen'}" Click="OnOpenScreenshots"/>
               </StackPanel>
-              <local:BannerHead x:Name="ShotsHead" Glyph="&#xE722;" Title="Screenshots"/>
+              <TextBlock Style="{StaticResource ViewTitle}" Text="Screenshots"/>
+              <TextBlock x:Name="ShotsHead" Style="{StaticResource ViewHint}"/>
             </DockPanel>
             <StackPanel x:Name="ShotsEmpty" Margin="0,56,0,0" HorizontalAlignment="Center" Visibility="Collapsed">
               <TextBlock Text="{local:T 'Ups, hier ist ja noch nichts'}" Style="{StaticResource EmptyHead}"/>
               <TextBlock x:Name="ShotsEmptyHint" Margin="0,0,0,16" MaxWidth="460" FontSize="14" LineHeight="22" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
             </StackPanel>
-            <ItemsControl x:Name="ShotList" Margin="0,0,-18,0" Focusable="False" SizeChanged="OnShotListSizeChanged">
+            <ItemsControl x:Name="ShotList" Margin="0,0,-14,0" Focusable="False" SizeChanged="OnShotListSizeChanged">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <local:DayPanel IsGrouped="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}, TargetNullValue=False}"/>
@@ -1432,7 +1453,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <!-- Built like the gallery tiles, without preview, duration and tags -->
-                  <Border x:Name="Frame" Width="{Binding TileWidth, Source={x:Static local:GalleryMetrics.Screenshots}}" Margin="0,0,18,22" Background="Transparent"
+                  <Border x:Name="Frame" Width="{Binding TileWidth, Source={x:Static local:GalleryMetrics.Screenshots}}" Margin="0,0,14,14" Background="Transparent"
                           Cursor="Hand" PreviewMouseLeftButtonUp="OnShotClick" Focusable="True" FocusVisualStyle="{x:Null}" KeyDown="OnShotKeyDown"
                           GotKeyboardFocus="OnCardFocusChanged" LostKeyboardFocus="OnCardFocusChanged" AutomationProperties.Name="{Binding DisplayTitle}">
                     <Border.ContextMenu>
@@ -1475,18 +1496,22 @@
                           </Grid>
                         </Grid>
                         <!-- The file name is only in the tooltip, and that only here: over the picture it would cover the preview -->
-                        <Grid Margin="14,9,14,11" Background="Transparent" ToolTip="{Binding Tip}">
+                        <Grid Margin="12,10,8,11" Background="Transparent" ToolTip="{Binding Tip}">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
                           <Grid.RowDefinitions>
-                            <RowDefinition Height="28"/>
-                            <RowDefinition Height="22"/>
+                            <RowDefinition Height="19"/>
+                            <RowDefinition Height="20"/>
                           </Grid.RowDefinitions>
-                          <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource TileMore}" VerticalAlignment="Center" Margin="8,0,-6,0" Click="OnCardMore" ToolTip="{local:T 'Weitere Aktionen'}"/>
-                            <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                          </DockPanel>
-                          <Grid Grid.Row="1">
-                            <TextBlock Text="{Binding FootText}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
-                          </Grid>
+                          <StackPanel Grid.Column="1" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <Button Style="{StaticResource TileMore}" Content="&#xE70F;" Click="OnShotEditImage" ToolTip="{local:T 'Bearbeiten'}"/>
+                            <Button Style="{StaticResource TileMore}" Content="&#xE72D;" Click="OnShotUploadImage" ToolTip="{local:T 'Hochladen'}"/>
+                            <Button Style="{StaticResource TileMore}" Content="&#xE712;" Click="OnCardMore" ToolTip="{local:T 'Weitere Aktionen'}"/>
+                          </StackPanel>
+                          <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Grid.Row="1" Text="{Binding FootText}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource MutedBrush}"/>
                         </Grid>
                       </StackPanel>
                       <!-- Frame in the accent color, lies around the outside of the card -->
@@ -1596,11 +1621,13 @@
       </Grid>
 
       <!-- ===================== uploads ===================== -->
-      <Grid x:Name="UploadsView" Margin="10,0,10,10" Visibility="Collapsed">
+      <Grid x:Name="UploadsView" Visibility="Collapsed">
       <ScrollViewer x:Name="UploadsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel x:Name="UploadsPage" Margin="24,22,24,28">
-          <local:BannerHead Glyph="&#xE898;" Title="{local:T 'Hochgeladen'}"
-                              Text="{local:T 'Videos für YouTube und alles, was du mit eigenen Uploadern hochgeladen hast.'}"/>
+        <StackPanel x:Name="UploadsPage" Margin="20,0,20,28">
+          <DockPanel Height="54" Margin="0,0,0,2">
+            <TextBlock Style="{StaticResource ViewTitle}" Text="{local:T 'Hochgeladen'}"/>
+            <TextBlock Style="{StaticResource ViewHint}" Text="{local:T 'Videos für YouTube und alles, was du mit eigenen Uploadern hochgeladen hast.'}"/>
+          </DockPanel>
           <StackPanel x:Name="UploadsEmpty" Margin="0,110,0,0" HorizontalAlignment="Center">
             <TextBlock Text="&#xE898;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{StaticResource StrokeStrongBrush}" HorizontalAlignment="Center" Margin="0,0,0,22"/>
             <TextBlock Text="{local:T 'Ups, hier ist ja noch nichts'}" Style="{StaticResource EmptyHead}"/>
@@ -2770,14 +2797,14 @@
         </Grid>
         </Grid>
       </DockPanel>
-      <local:CornerMask x:Name="SheetCorners" Margin="10,0,10,10"/>
+      <local:CornerMask x:Name="SheetCorners" OnlyTopLeft="True"/>
     </Grid>
 
     <!-- Lights and snow or fireworks around the turn of the year (MainWindow.Festive.cs); clicks go through -->
-    <local:FestiveSky x:Name="Sky" Grid.RowSpan="3" Visibility="Hidden"/>
+    <local:FestiveSky x:Name="Sky" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Hidden"/>
 
     <!-- Short notification at the bottom center: green "saved", red with the reason (MainWindow.Changes.cs) -->
-    <Grid x:Name="NoticeHost" Grid.RowSpan="3" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">
+    <Grid x:Name="NoticeHost" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">
       <local:SoftShadow Elevation="Bar"/>
       <Border x:Name="NoticeBack" CornerRadius="6" MinHeight="44" Padding="16,10,20,10">
         <DockPanel>
@@ -2790,9 +2817,9 @@
     </Grid>
 
     <!-- First start (MainWindow.Setup.cs): lies on the empty main area instead of the gallery -->
-    <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Margin="10,0,10,10" Visibility="Collapsed"/>
+    <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Grid.ColumnSpan="2" Visibility="Collapsed"/>
 
     <!-- Layer for dialogs (see AppDialog): lies above everything and covers exactly the window -->
-    <Grid x:Name="DialogHost" Grid.RowSpan="3" Panel.ZIndex="1000" Visibility="Collapsed"/>
+    <Grid x:Name="DialogHost" Grid.RowSpan="3" Grid.ColumnSpan="2" Panel.ZIndex="1000" Visibility="Collapsed"/>
   </Grid>
 </Window>

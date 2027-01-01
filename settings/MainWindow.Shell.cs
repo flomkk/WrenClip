@@ -19,6 +19,8 @@ public partial class MainWindow
     private FileSystemWatcher? _folderWatcher;
     private CoreStatus _status;
     private bool _statusBusy;
+    private uint _gameNow;       // CoreWindow.QueryGame
+    private long _gameAsked = -10_000;
     private int _hungPolls;
     private string? _heroKey;  // File whose large thumbnail is loaded
 
@@ -34,8 +36,6 @@ public partial class MainWindow
         };
         Tabs.SelectedIndex = Math.Max(0, Tabs.SelectedIndex);
         Activated += (_, _) => UpdatePulse();
-        LibraryView.IsVisibleChanged += (_, _) => UpdateStatusPill();
-        SizeChanged += (_, _) => UpdateStatusPill();
         Deactivated += (_, _) => UpdatePulse();
         ShowStatus(default);
         _ = PollStatusAsync();
@@ -76,6 +76,11 @@ public partial class MainWindow
         try
         {
             CoreStatus status = await Task.Run(CoreWindow.Query);  // not on the UI thread: the core can be busy briefly
+            if (status.Running && !status.Hung && Environment.TickCount64 - _gameAsked > 3000)
+            {
+                _gameAsked = Environment.TickCount64;
+                _gameNow = await Task.Run(CoreWindow.QueryGame);
+            }
             _hungPolls = status.Hung ? _hungPolls + 1 : 0;
             if (_hungPolls is 1 or 2) return;  // briefly busy, e.g. while switching the recording source: keep the last display
             bool finished = (_status.Recording && !status.Recording) || (_status.Saving && !status.Saving);
@@ -98,42 +103,42 @@ public partial class MainWindow
         string state = s.Hung ? L.T("WrenClip antwortet nicht") : !s.Running ? L.T("WrenClip läuft nicht")
             : s.Recording ? L.F("Aufnahme läuft, {0}", Clock(s.RecordingSeconds))
             : s.Replay ? L.T("Replay läuft") : s.Waiting ? L.T("Warte auf Spiel") : L.T("Replay ist aus");
-        StatusPillText.Text = s.Running && s.Recording ? L.F("Aufnahme {0}", Clock(s.RecordingSeconds)) : state;
-        StatusPill.Tag = live ? "live" : null;
+        // One field: what is running above, which game below
+        StatusPillText.Text = s.Hung ? L.T("Antwortet nicht") : !s.Running ? L.T("Läuft nicht") : s.Recording ? L.T("Aufnahme") : state;
+        StatusLight.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
+        var game = live && _gameNow > 1 ? Games.ByHash(_gameNow) : null;
+        StatusGame.Text = !s.Running || s.Hung ? "WrenClip" : game != null ? game.Name : live && _gameNow == 1 ? L.T("Ganzer Bildschirm") : live && _cfg.Section("capture").Get("source", "monitor") == "window" ? L.T("Fenster") : L.T("Kein Spiel");
+        StatusLogo.Source = game?.Logo;
+        StatusGlyph.Visibility = game?.Logo != null ? Visibility.Collapsed : Visibility.Visible;
+        StatusGlyph.Text = game == null && live && _gameNow == 1 ? "\uE73F" : "\uE7FC";
+        if (game is { Logo: null } && _logoAsked.Add(game.Key)) _ = Games.LoadLogosAsync([game]);
+        StatusPill.ToolTip = state + "\n" + StatusGame.Text;
 
-        // Red bar in the Replay panel: must show at a glance that something is running
-        LiveText.Text = state;
-        LiveText.Foreground = (Brush)FindResource(live ? "TextBrush" : "MutedBrush");
-        LiveBar.Background = (Brush)FindResource(live ? "LiveBrush" : "SurfaceRaisedBrush");
-        LiveDot.Fill = live ? Brushes.White : Brushes.Transparent;
-        LiveDot.Stroke = live ? null : (Brush)FindResource("MutedBrush");
-        LiveFrame.Visibility = s.Recording ? Visibility.Visible : Visibility.Collapsed;
         _shownReplay = s.Replay || s.Waiting;
         ReplaySwitch.IsChecked = _shownReplay;
         ReplaySwitch.IsEnabled = s.Running;
         _live = live;
         UpdatePulse();
-        UpdateStatusPill();  // also when starting directly in the settings (--tab)
-
         UpdatePauseHint();
         ShowGameStage();
         EncoderText.Text = string.IsNullOrEmpty(s.Encoder) ? "" : L.F("Nimmt mit {0} auf", s.Encoder);
         RingValue.Text = s.Replay ? buffered : "0:00";
         RingValue.Foreground = (Brush)FindResource(s.Replay ? "TextBrush" : "MutedBrush");
-        RingTotal.Text = s.Hung ? L.T("einen Moment warten") : !s.Running ? L.T("WrenClip zuerst starten") : s.Waiting && !s.Recording ? L.T("startet mit dem Spiel") : !s.Replay ? s.Recording ? L.T("Replay ist aus") : L.T("nichts wird gesichert")
-            : s.Buffered >= s.Total ? L.T("bereit zum Speichern") : L.F("von {0}", total);
-        RulerStart.Text = s.Total > 0 ? L.F("vor {0}", Words(s.Total)) : "";
-        Ruler.Show(s.Replay && s.Total > 0 ? Math.Clamp((double)s.Buffered / s.Total, 0, 1) : 0, s.Replay, IsLoaded);
+        RingTotal.Text = s.Hung ? L.T("einen Moment warten") : !s.Running ? "" : s.Waiting && !s.Recording ? L.T("wartet") : !s.Replay ? L.T("aus")
+            : s.Buffered >= s.Total ? L.T("bereit") : L.F("von {0}", total);
+        MeterFill.Width = s.Replay && s.Total > 0 ? BufferMeter.Width * Math.Clamp((double)s.Buffered / s.Total, 0, 1) : 0;
+        BufferMeter.ToolTip = RulerStart.Text = !s.Running ? L.T("WrenClip zuerst starten") : s.Waiting ? L.T("Replay startet mit dem Spiel.") : !s.Replay ? L.T("Replay ist aus, es wird nichts gesichert.")
+            : s.Buffered >= s.Total ? L.F("Die letzten {0} sind gesichert.", Words(s.Total)) : L.F("Gesichert sind {0} von {1}.", buffered, total);
 
         SaveClipText.Text = s.Saving ? L.T("Wird gespeichert …") : !s.Running ? L.T("WrenClip starten") : s.Replay || s.Waiting ? L.T("Clip speichern") : L.T("Replay einschalten");
         SaveClipKey.Text = !s.Running || s.Waiting ? "" : HotkeyBox.Display(s.Replay ? HkSave.Value : HkReplay.Value);
-        SaveClipChip.Visibility = SaveClipKey.Text.Length > 0 && !s.Saving ? Visibility.Visible : Visibility.Collapsed;
         SaveClipButton.IsEnabled = !s.Saving && !s.Hung && !s.Waiting && !_startingCore;
         RecordText.Text = s.Recording ? L.F("Aufnahme stoppen, {0}", Clock(s.RecordingSeconds)) : L.T("Aufnahme starten");
         RecordButton.Style = (Style)FindResource(s.Recording ? "BtnDanger" : "Btn");
         RecordSign.CornerRadius = new CornerRadius(s.Recording ? 2 : 5);
         RecordSign.Background = s.Recording ? Brushes.White : (Brush)FindResource("RecBrush");
         RecordButton.IsEnabled = s.Running;
+        LayoutHeader();
         CoreState.Text = s.Recording
             ? L.T("WrenClip nimmt gerade auf. Änderungen an Aufnahme, Audio und Replay gelten danach.")
             : s.Running
@@ -143,6 +148,7 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ running indicator
 
+    private readonly HashSet<string> _logoAsked = [];
     private bool _live, _pulsing, _shownReplay;
 
     /// <summary>
@@ -154,7 +160,7 @@ public partial class MainWindow
         bool on = _live && IsActive && Motion.Enabled;
         if (on == _pulsing) return;
         _pulsing = on;
-        (UIElement Ring, ScaleTransform Scale)[] rings = [(LiveRing, LiveRingScale), (StatusRing, StatusRingScale)];
+        (UIElement Ring, ScaleTransform Scale)[] rings = [(StatusRing, StatusRingScale)];
         if (!on)
         {
             foreach (var (ring, scale) in rings)
@@ -190,32 +196,22 @@ public partial class MainWindow
     /// <summary>In a narrow window there is no room for the hotkey next to the search text, in a very narrow one only the magnifier remains.</summary>
     private void OnSearchBoxSize(object sender, SizeChangedEventArgs e)
     {
-        SearchKey.Visibility = e.NewSize.Width >= 200 ? Visibility.Visible : Visibility.Collapsed;
-        SearchPlaceholder.Visibility = e.NewSize.Width >= 160 ? Visibility.Visible : Visibility.Hidden;
+        SearchKey.Visibility = e.NewSize.Width >= 160 ? Visibility.Visible : Visibility.Collapsed;
+        SearchPlaceholder.Visibility = e.NewSize.Width >= 100 ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void OnStatusPill(object sender, RoutedEventArgs e)
     {
         Leave(() =>
         {
-            SearchBox.Text = "";  // with search results the Replay panel is hidden
+            SearchBox.Text = "";
             ShowView(false);
             LibraryScroll.ScrollToTop();
         });
     }
 
-    /// <summary>The running indicator at the top is only absent while the large red bar of the Replay panel is visible itself.</summary>
-    private void UpdateStatusPill()
-    {
-        bool panel = LibraryView.IsVisible && HeroRow.Visibility == Visibility.Visible && (SplitShown || LibraryScroll.VerticalOffset < 30);
-        StatusReveal.IsOpen = !panel;
-        // In a narrow window the search needs the room of the name; the "LC" mark stays
-        WordmarkReveal.IsOpen = panel && !UpdateReveal.IsOpen || ActualWidth >= 1140 || _setupOpen;
-    }
-
     private void OnLibraryScrolled(object sender, ScrollChangedEventArgs e)
     {
-        UpdateStatusPill();
         UpdateListHead();
         ScrollFestive();
     }

@@ -1022,8 +1022,9 @@
       </Setter>
     </Style>
     <Style x:Key="TileMore" TargetType="Button">
+      <Setter Property="Content" Value="&#xE712;"/>
       <Setter Property="Width" Value="30"/>
-      <Setter Property="Height" Value="28"/>
+      <Setter Property="Height" Value="30"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -1032,7 +1033,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
-              <TextBlock Text="&#xE10C;" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+              <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Foreground="{TemplateBinding Foreground}"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1740,62 +1741,155 @@
     </Style>
 
     <!-- ============ Tabs below the title bar ============ -->
-    <Style x:Key="NavTab" TargetType="RadioButton">
-      <Setter Property="Height" Value="56"/>
-      <Setter Property="FontSize" Value="15"/>
-      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+    <!-- Side bar: view with icon (local:Side.Icon) and count (Tag) -->
+    <Style x:Key="SideTab" TargetType="RadioButton">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0,0,0,1"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingTab}"/>
+      <Setter Property="Foreground" Value="#CDCDCD"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid Background="Transparent">
-              <Border x:Name="Hov" Height="36" Margin="1,0" CornerRadius="5" Background="Transparent"/>
+              <Border x:Name="Hov" CornerRadius="5" Background="Transparent"/>
               <!-- Selection; "Bar" glides on change (Motion.Glide) -->
-              <Border x:Name="Bar" Height="36" Margin="1,0" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
-              <ContentPresenter Margin="14,0" VerticalAlignment="Center"/>
+              <Border x:Name="Bar" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
+              <DockPanel Margin="14,0">
+                <TextBlock x:Name="Icon" Text="{TemplateBinding local:Side.Icon}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="16" Margin="0,0,11,0" FontWeight="Normal" VerticalAlignment="Center" Foreground="#A8A8A8"/>
+                <TextBlock x:Name="Number" DockPanel.Dock="Right" Text="{TemplateBinding Tag}" FontWeight="Normal" Foreground="#8C8C8C" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="local:Side.Icon" Value="">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+              </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Hov" Property="Background" Value="{StaticResource FrameHoverBrush}"/>
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource TextBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="SideFilter" TargetType="ToggleButton">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0,0,0,1"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#CDCDCD"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Grid Background="Transparent">
+              <Border x:Name="Hov" CornerRadius="5" Background="Transparent"/>
+              <!-- Selection; "Bar" glides on change (Motion.Glide) -->
+              <Border x:Name="Bar" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
+              <DockPanel Margin="14,0">
+                <TextBlock x:Name="Icon" Text="{TemplateBinding local:Side.Icon}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="16" Margin="0,0,11,0" FontWeight="Normal" VerticalAlignment="Center" Foreground="#A8A8A8"/>
+                <TextBlock x:Name="Number" DockPanel.Dock="Right" Text="{TemplateBinding Tag}" FontWeight="Normal" Foreground="#8C8C8C" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="local:Side.Icon" Value="">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Hov" Property="Background" Value="{StaticResource FrameHoverBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Number" Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SideButton" TargetType="Button">
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Margin" Value="0,0,0,1"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#CDCDCD"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border x:Name="Hov" CornerRadius="5" Background="Transparent"/>
+              <DockPanel Margin="14,0">
+                <TextBlock x:Name="Icon" Text="{TemplateBinding local:Side.Icon}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="16" Margin="0,0,11,0" FontWeight="Normal" VerticalAlignment="Center" Foreground="#A8A8A8"/>
+                <TextBlock x:Name="Number" DockPanel.Dock="Right" Text="{TemplateBinding Tag}" FontWeight="Normal" Foreground="#8C8C8C" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="local:Side.Icon" Value="">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Hov" Property="Background" Value="{StaticResource FrameHoverBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SideHead" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#8C8C8C"/>
+      <Setter Property="Margin" Value="14,18,14,6"/>
+    </Style>
 
-    <!-- Kind of videos above the gallery: text with count (Tag), selected with a surface in the accent color ("Sel" glides, Motion.WireSegments) -->
-    <Style x:Key="KindTab" TargetType="RadioButton">
-      <Setter Property="FontSize" Value="14"/>
+    <!-- Head of a view: name and, beside it, a short hint -->
+    <Style x:Key="ViewTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="20"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0,0,14,0"/>
+    </Style>
+    <Style x:Key="ViewHint" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Margin" Value="0,3,0,0"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+    </Style>
+
+    <!-- Field in the title bar: state and game -->
+    <Style x:Key="StatusField" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Grid Background="Transparent" Height="36">
-              <Border x:Name="Sel" CornerRadius="5" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="13,0">
-                <ContentPresenter/>
-                <TextBlock x:Name="Number" Text="{TemplateBinding Tag}" FontSize="13" FontWeight="Normal" Opacity="0.75" Typography.NumeralAlignment="Tabular" Margin="7,1,0,0"/>
-              </StackPanel>
-            </Grid>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="5" Padding="12,0" Background="{StaticResource FrameFieldBrush}">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Sel" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1803,6 +1897,48 @@
       </Setter>
     </Style>
 
+    <!-- Filters above the gallery: icon, name (Tag) and arrow without an area; chosen in the accent color. Side.Compact: only the icon -->
+    <Style x:Key="FilterButton" TargetType="Button">
+      <Setter Property="Foreground" Value="#D6D6D6"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0" IsHitTestVisible="False">
+                  <TextBlock x:Name="Icon" Text="{TemplateBinding local:Side.Icon}" FontFamily="{StaticResource IconFont}" FontSize="15" FontWeight="Normal" VerticalAlignment="Center" Foreground="#C4C4C4" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="Label" Text="{TemplateBinding Content}" VerticalAlignment="Center" MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" FontWeight="Normal" VerticalAlignment="Center" Margin="9,1,0,0" Foreground="{StaticResource MutedBrush}"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+              </Trigger>
+              <Trigger Property="local:Side.IsActive" Value="True">
+                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="local:Side.Compact" Value="True"/>
+                  <Condition Property="local:Side.IsActive" Value="False"/>
+                </MultiTrigger.Conditions>
+                <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Icon" Property="Margin" Value="0"/>
+              </MultiTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <!-- Color swatch of the accent picker: Background is the color, Content a glyph (only on the swatch for the custom color) -->
     <Style x:Key="AccentSwatch" TargetType="RadioButton">
       <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
@@ -1899,7 +2035,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource CardEdgeBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="local:RoundClip.Radius" Value="12"/>
+      <Setter Property="local:RoundClip.Radius" Value="6"/>
       <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
     <!-- Stage above the cards of a page: preview, timeline, log -->
@@ -1916,7 +2052,7 @@
     <Style x:Key="SettingStage" TargetType="Border">
       <Setter Property="Background" Value="{StaticResource InnerBrush}"/>
       <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="local:RoundClip.Radius" Value="12"/>
+      <Setter Property="local:RoundClip.Radius" Value="6"/>
     </Style>
     <!-- Footer as the last element of a card: buttons on the left, short summary on the right -->
     <Style x:Key="SettingFoot" TargetType="Border">
@@ -2255,6 +2391,66 @@
     </Style>
 
     <!-- Speed choice in the video picture: like a button, the list opens upwards -->
+    <Style x:Key="FilterCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="Foreground" Value="#D6D6D6"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" CornerRadius="5" Background="Transparent"/>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0" IsHitTestVisible="False">
+                  <TextBlock x:Name="Icon" Text="{TemplateBinding local:Side.Icon}" FontFamily="{StaticResource IconFont}" FontSize="15" FontWeight="Normal" VerticalAlignment="Center" Foreground="#C4C4C4" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="Label" Text="{TemplateBinding Tag}" VerticalAlignment="Center" MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" FontWeight="Normal" VerticalAlignment="Center" Margin="9,1,0,0" Foreground="{StaticResource MutedBrush}"/>
+                </StackPanel>
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="Below" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                <local:SoftShadow Room="True" local:Motion.PopIn="True">
+                  <Border MinWidth="170" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
+                    <ScrollViewer>
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </local:SoftShadow>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="local:Side.IsActive" Value="True">
+                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="local:Side.Compact" Value="True"/>
+                  <Condition Property="local:Side.IsActive" Value="False"/>
+                </MultiTrigger.Conditions>
+                <Setter TargetName="Label" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Icon" Property="Margin" Value="0"/>
+              </MultiTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="PlayerCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
       <Setter Property="Width" Value="58"/>
       <Setter Property="Height" Value="38"/>

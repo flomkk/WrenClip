@@ -43,6 +43,7 @@ public partial class MainWindow : Window, IDialogHost
         KeyFocus.Changed += OnKeyFocusChanged;
         WireMotion();
         WireTags();
+        WireSideBar();
         WireGames();
         WireAccent();
         WireChanges();
@@ -902,6 +903,7 @@ public partial class MainWindow : Window, IDialogHost
     {
         // Do not reset unchanged lists, otherwise the view loses focus every three seconds
         if (UploadList.ItemsSource is not List<UploadRow> old || rows == null || !old.SequenceEqual(rows)) UploadList.ItemsSource = rows;
+        NavUploads.Tag = (rows?.Count ?? 0).ToString(Lang.Culture);
         UploadsEmpty.Visibility = rows is { Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
         UploadsEmptyHint.Text = Credentials.Exists(Credentials.RefreshToken)
             ? L.T("Mit „Teilen“ → „Auf YouTube hochladen“ landet ein Clip hier.")
@@ -1090,15 +1092,26 @@ public partial class MainWindow : Window, IDialogHost
         /// <summary>A calm line below the title: date, time and size, e.g. "Today, 10:59 PM, 91 MB".</summary>
         public void DayChanged()
         {
-            foreach (var name in new[] { nameof(SubText), nameof(FootText), nameof(HeroText), nameof(Tip), nameof(EditedText) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            foreach (var name in new[] { nameof(SubText), nameof(FootText), nameof(Tip), nameof(EditedText) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
 
         public string SubText => DateTimeText + ", " + SizeText;
 
         /// <summary>Second line of the card: "10:59 PM   91 MB"; if no day stands above it, also the date.</summary>
-        public string FootText => (_dayShown ? Lang.Time(Modified) : DateTimeText) + "\u2002\u2002" + SizeText;
+        public string FootText => _brief ? Lang.ShortDay(Modified) : (_dayShown ? Lang.Clock(Modified) : DateTimeText) + "\u2002\u2002" + SizeText;
 
-        private bool _dayShown;
+        private bool _dayShown, _brief;
+
+        /// <summary>A small tile beside the newest clip: only the day.</summary>
+        public bool Brief
+        {
+            set
+            {
+                if (_brief == value) return;
+                _brief = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FootText)));
+            }
+        }
 
         /// <summary>The card is below the heading of its day.</summary>
         public bool DayShown
@@ -1111,6 +1124,10 @@ public partial class MainWindow : Window, IDialogHost
             }
         }
 
+        /// <summary>The game if all of them are from the same one, otherwise how many there are.</summary>
+        public string DayText(IReadOnlyList<IDayItem> day) =>
+            Game is { } game && day.OfType<RecordingRow>().All(r => r.Game == game) ? game.Name : CountText(day);
+
         public string CountText(IReadOnlyList<IDayItem> day)
         {
             var kinds = day.OfType<RecordingRow>().ToList();
@@ -1121,9 +1138,6 @@ public partial class MainWindow : Window, IDialogHost
         }
 
         private static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".gif" };
-
-        /// <summary>Detailed line in the header area, e.g. "Last saved: Today, 10:59 PM, 2:00 long, 91 MB".</summary>
-        public string HeroText => L.F("Zuletzt gespeichert: {0}", string.Join(", ", new[] { DateTimeText, DurationText.Length > 0 ? L.F("{0} lang", DurationText) : "", SizeText }.Where(x => x.Length > 0)));
 
         /// <summary>Filled star for favorites, otherwise empty (then the badge disappears).</summary>
         public string FavoriteGlyph => _isFavorite ? "\uE735" : "";
@@ -1148,6 +1162,7 @@ public partial class MainWindow : Window, IDialogHost
                 if (_tags.SequenceEqual(value)) return;
                 _tags = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tags)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasTags)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tip)));
             }
         }
@@ -1166,6 +1181,7 @@ public partial class MainWindow : Window, IDialogHost
 
         private GameInfo? _game;
         public bool HasGame => _game != null;
+        public bool HasTags => Tags.Count > 0;
         public string GameMenuText => _game == null ? L.T("Spiel zuordnen …") : L.T("Spiel ändern …");
 
         public TimeSpan? Duration
@@ -1175,7 +1191,6 @@ public partial class MainWindow : Window, IDialogHost
             {
                 _duration = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DurationText)));
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HeroText)));
             }
         }
 
@@ -1323,9 +1338,13 @@ public partial class MainWindow : Window, IDialogHost
         }
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !_fullscreen && !Editing)  // in the edit view: split
         {
-            SearchBox.Focus();
-            SearchBox.SelectAll();
             e.Handled = true;
+            if (GalleryRoot.Visibility == Visibility.Visible && LibraryView.Visibility == Visibility.Visible) FocusSearch();
+            else Leave(() =>
+            {
+                ShowView(false);
+                FocusSearch();
+            });
             return;
         }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && SettingsRoot.Visibility == Visibility.Visible)
@@ -1355,6 +1374,12 @@ public partial class MainWindow : Window, IDialogHost
         if (HandleShotKey(e) || HandlePlayerKey(e)) e.Handled = true;
     }
 
+    private void FocusSearch() => Dispatcher.BeginInvoke(() =>
+    {
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }, DispatcherPriority.Input);
+
     private string EffectiveOutputFolder()
     {
         // The saved folder: gallery and core work with it, not with what is still in the box
@@ -1382,8 +1407,8 @@ public partial class MainWindow : Window, IDialogHost
         string folder = EffectiveOutputFolder();
         var loadWatch = System.Diagnostics.Stopwatch.StartNew();
         int version = ++_listVersion;
-        if (_allRecordings.Count == 0) RecordingsInfo.Text = L.T("Wird geladen …");
-        RecordingsInfo.ToolTip = folder;
+        DiskBox.ToolTip = folder;
+        CountScreenshots();
         var started = DateTime.UtcNow;
         try
         {
@@ -1401,7 +1426,7 @@ public partial class MainWindow : Window, IDialogHost
             if (version != _listVersion) return;
             _allRecordings = new List<RecordingRow>();
             ApplyGalleryFilter();
-            RecordingsInfo.Text = L.F("Ordner nicht lesbar: {0}", ex.Message);
+            Fail(L.F("Ordner nicht lesbar: {0}", ex.Message));
             return;
         }
         DebugLog.Write("GALLERY", $"{_allRecordings.Count} files read in {folder} ({loadWatch.ElapsedMilliseconds} ms), list width {RecordingList.ActualWidth:0}, tile width {GalleryMetrics.Instance.TileWidth:0}");
@@ -1513,13 +1538,15 @@ public partial class MainWindow : Window, IDialogHost
         IEnumerable<RecordingRow> items = _allRecordings;
         bool favoritesOnly = NavFavorites.IsChecked == true;
         if (favoritesOnly) items = items.Where(r => r.IsFavorite);
+        if (WantedKind is { } kind) items = items.Where(r => r.Kind == kind);
         if (_tagFilter.Count > 0) items = items.Where(r => TagStore.Matches(r.Tags, _tagFilter));
+        if (DateBox.SelectedIndex > 0) items = items.Where(InDateFilter);
         if (query.Length > 0) items = items.Where(r => r.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || r.DisplayTitle.Contains(query, StringComparison.CurrentCultureIgnoreCase)
                                                        || r.Game?.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true || r.Tags.Any(t => t.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)));
         var scope = items.ToList();
         UpdateGameBox(scope);
         if (_gameFilter != null) scope = scope.Where(InGameFilter).ToList();
-        items = KindClip.IsChecked == true ? scope.Where(r => r.Kind == "CLIP") : KindRec.IsChecked == true ? scope.Where(r => r.Kind == "AUFNAHME") : scope;
+        items = scope;
         items = SortBox.SelectedIndex switch
         {
             1 => items.OrderBy(r => r.Modified),
@@ -1532,7 +1559,7 @@ public partial class MainWindow : Window, IDialogHost
 
         EmptyPanel.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         // Really still empty, not just nothing found
-        bool none = _allRecordings.Count == 0, noStars = favoritesOnly && query.Length == 0 && _tagFilter.Count == 0 && _gameFilter == null && !_allRecordings.Any(r => r.IsFavorite);
+        bool none = _allRecordings.Count == 0, noStars = favoritesOnly && query.Length == 0 && _tagFilter.Count == 0 && _gameFilter == null && DateBox.SelectedIndex <= 0 && KindBox.SelectedIndex <= 0 && !_allRecordings.Any(r => r.IsFavorite);
         EmptyHead.Visibility = none || noStars ? Visibility.Visible : Visibility.Collapsed;
         EmptyKeys.Visibility = none && HkSave.Value.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (EmptyKeys.IsVisible || none) HotkeyBox.ShowCaps(EmptyKeys, HkSave.Value, "");
@@ -1543,35 +1570,19 @@ public partial class MainWindow : Window, IDialogHost
             : _tagFilter.Count > 1 ? L.T("Kein Video hat alle gewählten Tags.\nWähle oben ein Tag ab, um mehr zu sehen.")
             : _tagFilter.Count == 1 ? L.F("Hier gibt es kein Video mit dem Tag „{0}“.", _tags.ById(_tagFilter.First())?.Name)
             : _gameFilter is { Length: > 0 } game ? L.F("Hier gibt es kein Video zu „{0}“.", Games.ByKey(game)?.Name)
+            : DateBox.SelectedIndex > 0 ? L.T("In diesem Zeitraum gibt es hier kein Video.")
             : noStars ? L.T("Fahr über einen Clip und klick oben rechts auf den Stern.")
             : L.T("Keine Treffer für diese Auswahl.");
 
-        // The header area belongs to the gallery itself; with favorites and search results the matches are on top
-        HeroRow.Visibility = favoritesOnly || query.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
-        SectionTitle.Text = query.Length > 0 ? L.T("Suchergebnisse") : L.T("Favoriten");
-        UpdateStatusPill();
+        // The newest clip belongs to "All videos"; in the other views and with search results the matches are on top
+        HeroRow.Visibility = GalleryLayout != "standard" && NavGallery.IsChecked == true && query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SectionTitle.Text = query.Length > 0 ? L.T("Suchergebnisse") : ViewName;
         FillGallery(slide);  // one continuous list, no sections
-        SectionTitle.Visibility = HeroRow.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        // Count after each type: what would be visible there after search, favorites and tags
-        KindAll.Tag = scope.Count.ToString(Lang.Culture);
-        KindClip.Tag = scope.Count(r => r.Kind == "CLIP").ToString(Lang.Culture);
-        KindRec.Tag = scope.Count(r => r.Kind == "AUFNAHME").ToString(Lang.Culture);
+        UpdateSideBar();
+        UpdateFilterNames();
         UpdateHero();
         KeepShownPicks();
-        RecordingsInfo.Text = FreeSpaceText() ?? "";
-    }
-
-    private string? FreeSpaceText()
-    {
-        try
-        {
-            string? root = Path.GetPathRoot(Path.GetFullPath(EffectiveOutputFolder()));
-            return string.IsNullOrEmpty(root) ? null : L.F("{0:0} GB frei", new DriveInfo(root).AvailableFreeSpace / (double)(1L << 30));
-        }
-        catch
-        {
-            return null;  // e.g. network path
-        }
+        ShowDisk();
     }
 
     /// <summary>Loads the thumbnails one after another in the background; known ones come from the cache.</summary>
@@ -1706,7 +1717,7 @@ public partial class MainWindow : Window, IDialogHost
         ResetEdit();
         LibraryView.Visibility = Visibility.Collapsed;
         if (PlayerView.Visibility != Visibility.Visible) EnterPlayer();
-        TabRow.Visibility = Visibility.Collapsed;  // the player has its own header
+        ShowSideBar();
         UpdateNavButtons();
         ShowBackdrop(row);
         LayoutPlayer();
@@ -1874,7 +1885,7 @@ public partial class MainWindow : Window, IDialogHost
             held.Dispose();  // only if the file is still there is it opened again
         }
         ReportNameSaveError();
-        RecordingsInfo.Text = FreeSpaceText() ?? "";
+        ShowDisk();
         return true;
     }
 
@@ -1897,11 +1908,11 @@ public partial class MainWindow : Window, IDialogHost
         bool fromPlayer = PlayerView.Visibility == Visibility.Visible;
         PlayerView.Visibility = Visibility.Collapsed;
         LibraryView.Visibility = Visibility.Visible;
-        TabRow.Visibility = Visibility.Visible;
+        ShowSideBar();
         if (fromPlayer)  // back to the gallery: fade in softly instead of switching hard
         {
             Motion.Enter(LibraryView, 8, 200);
-            Motion.Enter(TabRow, 0, 200);
+            Motion.Enter(SideBar, 0, 200);
         }
         if (KeyboardInUse) _returnFocus?.Focus();  // has no effect if the list has been rebuilt meanwhile
         _returnFocus = null;

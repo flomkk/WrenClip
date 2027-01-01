@@ -116,6 +116,14 @@ internal static class CoreWindow
                               (int)(v >> 44 & 0x7FFFF), backend.Length > 0 ? $"{backend}, {codec}" : "") { Waiting = v < 0 };
     }
 
+    /// <summary>The game being captured: hash of its key in the list (GameStore.ByHash), 1 = the desktop, 0 = none or unknown.</summary>
+    public static uint QueryGame()
+    {
+        IntPtr h = FindWindow("WrenClipCoreWindow", null);
+        if (h == IntPtr.Zero || SendMessageTimeout(h, RegisterWindowMessage("WrenClip.QueryGame"), IntPtr.Zero, IntPtr.Zero, SmtoAbortIfHung, 400, out IntPtr reply) == IntPtr.Zero) return 0;
+        return (uint)reply.ToInt64();
+    }
+
     /// <summary>Triggers the same action in the core as the corresponding hotkey.</summary>
     public static void Send(CoreAction action)
     {

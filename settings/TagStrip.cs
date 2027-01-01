@@ -133,7 +133,7 @@ internal sealed class TagLine : StackPanel
         AutomationProperties.SetName(this, string.Join(", ", tags.Select(t => t.Name)));
         Margin = new Thickness(0, 0, OnlyDots ? 0 : 11, 0);
         if (OnlyDots) return;
-        var name = new TextBlock { Text = tags[0].Name, FontSize = 13, MaxWidth = 92, TextTrimming = TextTrimming.CharacterEllipsis };
+        var name = new TextBlock { Text = tags[0].Name, FontSize = 12, MaxWidth = 78, TextTrimming = TextTrimming.CharacterEllipsis };
         name.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         Children.Add(name);
     }

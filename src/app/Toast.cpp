@@ -141,7 +141,7 @@ void CardPath(Gdiplus::GraphicsPath& path, float x, float y, float w, float h, f
 // Only works on the opaque card surface, all text is there.
 class CrispText {
 public:
-  CrispText(float size, int weight, bool display = false) : dc_(CreateCompatibleDC(nullptr)) {
+  CrispText(float size, int weight) : dc_(CreateCompatibleDC(nullptr)) {
     font_ = CreateFontW(-static_cast<int>(std::lround(size)), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                         CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, UiFontName());
     oldFont_ = SelectObject(dc_, font_);
@@ -636,7 +636,7 @@ void Toast::Build(Item& item) {
   const auto px = [s](float v) { return static_cast<int>(std::round(v * s)); };
   const int bleed = BleedOf(s), margin = px(kMargin), w = px(kWidth);
 
-  const CrispText titleFont(kTitle * s, FW_SEMIBOLD), textFont(kText * s, FW_NORMAL), valueFont(kValue * s, FW_SEMIBOLD, /*display=*/true);
+  const CrispText titleFont(kTitle * s, FW_SEMIBOLD), textFont(kText * s, FW_NORMAL), valueFont(kValue * s, FW_SEMIBOLD);
   const int left = px(kInset + kField + kPad), gap = px(2);
   const int right = w - (item.withPicture ? px(kPictureWidth + kPicturePad) : 0) - px(kPad);
   const int valueWidth = item.value.empty() ? 0 : static_cast<int>(valueFont.Measure(item.value, kOneLine, 0).cx);

@@ -11,20 +11,20 @@
 // only the accent color is selectable (general.accentColor) and is therefore read when drawing, never stored.
 namespace wrenclip::theme {
 
-inline constexpr COLORREF kShell = RGB(0x0B, 0x0C, 0x0D);   // frame around the content (FrameBrush)
-inline constexpr COLORREF kGround = RGB(0x1C, 0x1D, 0x20);  // window background (BgBrush)
-inline constexpr COLORREF kCard = RGB(0x29, 0x2A, 0x2F);    // card (PanelBrush)
-inline constexpr COLORREF kEdge = RGB(0x3E, 0x40, 0x48);    // edge of floating surfaces (CardEdgeBrush)
-inline constexpr COLORREF kLine = RGB(0x38, 0x3A, 0x40);    // separator (StrokeBrush)
-inline constexpr COLORREF kRow = RGB(0x38, 0x3A, 0x41);     // row under the mouse, key (ControlBrush)
-inline constexpr COLORREF kText = RGB(0xF4, 0xF4, 0xF5);
-inline constexpr COLORREF kMuted = RGB(0xB4, 0xB5, 0xBB);
+inline constexpr COLORREF kShell = RGB(0x0B, 0x0B, 0x0B);   // frame around the content (FrameBrush)
+inline constexpr COLORREF kGround = RGB(0x16, 0x16, 0x16);  // window background (BgBrush)
+inline constexpr COLORREF kCard = RGB(0x21, 0x21, 0x21);    // card (PanelBrush)
+inline constexpr COLORREF kEdge = RGB(0x3A, 0x3A, 0x3A);    // edge of floating surfaces (CardEdgeBrush)
+inline constexpr COLORREF kLine = RGB(0x2E, 0x2E, 0x2E);    // separator (StrokeBrush)
+inline constexpr COLORREF kRow = RGB(0x30, 0x30, 0x30);     // row under the mouse, key (ControlBrush)
+inline constexpr COLORREF kText = RGB(0xF2, 0xF2, 0xF2);
+inline constexpr COLORREF kMuted = RGB(0xA3, 0xA3, 0xA3);
 inline constexpr COLORREF kLive = RGB(0xFF, 0x5F, 0x54);    // running: recording or Replay
 inline constexpr COLORREF kLiveFill = RGB(0xD9, 0x2D, 0x35);  // red surface with white icon (LiveBrush)
 inline constexpr COLORREF kDangerFill = RGB(0x45, 0x23, 0x26);  // dark red surface for errors, so it does not look like a recording
 inline constexpr COLORREF kUpdateFill = RGB(0x2F, 0xA8, 0x5C);  // green surface: an update is there
 inline constexpr COLORREF kDanger = RGB(0xF0, 0x63, 0x6A);  // errors and danger
-inline constexpr COLORREF kOnAccent = RGB(0x17, 0x12, 0x0A);  // on the accent color (OnAccentBrush)
+inline constexpr COLORREF kOnAccent = RGB(0x19, 0x12, 0x00);  // on the accent color (OnAccentBrush)
 inline constexpr COLORREF kDefaultAccent = RGB(0xFC, 0xAF, 0x17);
 
 inline std::atomic<COLORREF> g_accent{kDefaultAccent};

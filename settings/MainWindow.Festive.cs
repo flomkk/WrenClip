@@ -55,7 +55,7 @@ public partial class MainWindow
         bool open = LibraryView.IsVisible || SettingsRoot.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
         Sky.Visibility = open && Festive.Instance.Season != Season.None ? Visibility.Visible : Visibility.Hidden;  // not collapsed: it needs its size for drawing
         Sky.Show(Festive.Instance.Season, Festive.Instance.Moves, open && IsActive && WindowState != WindowState.Minimized && !DialogHost.IsVisible);
-        Sky.Hang(SettingsRoot.IsVisible ? 236 * SettingsRoot.LayoutTransform.Value.M11 + 2 : 12);  // width of the page list (style SettingsTabs)
+        Sky.Hang(SettingsRoot.IsVisible ? SideWidth + 236 * SettingsRoot.LayoutTransform.Value.M11 + 2 : SideWidth);  // width of the page list (style SettingsTabs)
         ScrollFestive();
     }
 
@@ -69,7 +69,7 @@ public partial class MainWindow
         if (Environment.TickCount64 - _celebrated < 3000) return;  // the button and the status report the same clip
         _celebrated = Environment.TickCount64;
         Sky.Shed(SaveEdge);
-        Sky.LaunchFrom(Ruler);
+        Sky.LaunchFrom(MeterBar);
     }
 
     // ------------------------------------------------------------------ countdown in the title bar

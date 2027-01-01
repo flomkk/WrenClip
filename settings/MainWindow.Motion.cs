@@ -17,9 +17,9 @@ public partial class MainWindow
     {
         RadioButton? previous = _lastNavTab;
         _lastNavTab = tab;
-        if (previous == null || ReferenceEquals(previous, tab) || !Motion.Enabled || !TabRow.IsVisible) return;
+        if (previous == null || ReferenceEquals(previous, tab) || !Motion.Enabled || !SideBar.IsVisible || !ReferenceEquals(previous.Parent, tab.Parent)) return;
         tab.ApplyTemplate();
-        Motion.Glide(tab.Template.FindName("Bar", tab) as FrameworkElement, previous, tab, TabRow, true, 2);  // 2 = margin of the pill left + right
+        Motion.Glide(tab.Template.FindName("Bar", tab) as FrameworkElement, previous, tab, SideBar, false);
     }
 
     /// <summary>Page switch within the settings: selection pill glides, the content fades in and rises slightly.</summary>

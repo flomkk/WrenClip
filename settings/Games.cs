@@ -70,6 +70,9 @@ internal sealed class GameStore
 
     public GameInfo? ByKey(string? key) => key is { Length: > 0 } ? _byKey.GetValueOrDefault(key) : null;
 
+    /// <summary>By the hash the recorder reports (App::QueryGame): FNV-1a of the key.</summary>
+    public GameInfo? ByHash(uint hash) => All.FirstOrDefault(g => g.Key.Aggregate(2166136261u, (h, c) => (h ^ (byte)c) * 16777619u) == hash);
+
     /// <summary>The recorder may have fetched a newer list. true: it applies now.</summary>
     public bool LookForNewer()
     {

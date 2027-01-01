@@ -50,8 +50,10 @@ public partial class MainWindow : ISetupHost
     private void ShowSetupFrame(bool on)
     {
         var rest = on ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var part in new UIElement[] { TabRow, TitleSearch, UpdateReveal, StatusReveal }) part.Visibility = rest;
-        UpdateStatusPill();
+        foreach (var part in new UIElement[] { StatusPill, RecordTools }) part.Visibility = rest;
+        Wordmark.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        ShowSideBar();
+        LayoutHeader();
     }
 
     // ------------------------------------------------------------------ choice

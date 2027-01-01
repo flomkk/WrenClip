@@ -572,7 +572,11 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ favorites, rename, delete, copy
 
-    private void ToggleFavorite(RecordingRow row) => row.IsFavorite = _favorites.Toggle(row.FilePath);
+    private void ToggleFavorite(RecordingRow row)
+    {
+        row.IsFavorite = _favorites.Toggle(row.FilePath);
+        UpdateSideBar();
+    }
 
     private void UpdateFavoriteButton()
     {
@@ -680,11 +684,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Short feedback: in the player as a notification in the picture, in the gallery in the info line.</summary>
+    /// <summary>Short feedback: in the player as a notification in the picture, in the gallery at the bottom of the window.</summary>
     private void Notify(string text)
     {
         if (PlayerView.Visibility == Visibility.Visible) ShowToast(text, done: true);
-        else RecordingsInfo.Text = text;
+        else Okay(text);
     }
 
     /// <summary>done: something is saved or finished (accent color with check mark), otherwise a note.</summary>
@@ -812,5 +816,6 @@ public partial class MainWindow
             WindowChrome.SetWindowChrome(this, _savedChrome);
             TitleBar.Visibility = Visibility.Visible;
         }
+        ShowSideBar();
     }
 }

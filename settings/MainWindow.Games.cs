@@ -74,6 +74,7 @@ public partial class MainWindow
     private void OnGameFilter(object sender, SelectionChangedEventArgs e)
     {
         if (_fillingGames || GameBox.SelectedItem is not GameChoice choice) return;
+        if (_gameFilter == choice.Key) return;
         _gameFilter = choice.Key;
         ApplyGalleryFilter();
         Motion.Enter(RecordingList, 6, 180);

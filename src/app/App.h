@@ -46,6 +46,8 @@ inline constexpr wchar_t kMsgReloadConfig[] = L"WrenClip.ReloadConfig";
 inline constexpr wchar_t kMsgAction[] = L"WrenClip.Action";
 // query via SendMessageTimeout; structure of the reply: see App::QueryStatus and CoreWindow in settings/Native.cs
 inline constexpr wchar_t kMsgQueryStatus[] = L"WrenClip.QueryStatus";
+// which game is being captured right now: FNV-1a of its key in the list, 1 = the desktop, 0 = none (CoreWindow.QueryGame)
+inline constexpr wchar_t kMsgQueryGame[] = L"WrenClip.QueryGame";
 // wParam: number of a value, reply: value + 1, 0 = unknown. Only counters of WrenClip itself, see App::QueryPerformance
 // and settings/PerfTrace.cs
 inline constexpr wchar_t kMsgPerformance[] = L"WrenClip.Performance";
@@ -125,7 +127,8 @@ class App {
   void RefreshTrayMenu();  // update check marks and labels while the menu is open
   void UpdateTray();
   void ShowInDiscord();
-  std::optional<Game> GameForDiscord();
+  std::optional<Game> CapturedGame();
+  LRESULT QueryGame();
   void ReportState();     // report to the main process what should run again after a failure
   int State() const;  // kStateRecording, kStateReplay
   void CheckSupervisor();  // if the main process is missing, start one again
@@ -187,6 +190,7 @@ class App {
   UINT msgAction_ = 0;
   LRESULT QueryPerformance(WPARAM value);  // for the performance recording of the GUI
   UINT msgQueryStatus_ = 0;
+  UINT msgQueryGame_ = 0;
   UINT msgPerformance_ = 0;
   std::string settingsRead_;     // last loaded settings
   int64_t databaseVersion_ = -1;  // PRAGMA data_version: changes as soon as someone else writes

@@ -8,17 +8,18 @@ using System.Windows.Media;
 namespace WrenClip.Settings;
 
 // Gallery layout (selectable) and scaling along in a large window.
-//   standard   = newest clip and Replay panel on top, the clips below
+//   standard   = only the clips, day by day
 //   highlights = newest clip at full format, next to it the four (two in a narrower window) before it
-//   split      = newest clip and Replay panel fixed on the left, clips scroll on the right
+//   split      = newest clip and the ones before it fixed on the left, clips scroll on the right
 public partial class MainWindow
 {
     private const double GrowFrom = 1600;        // from this window width on everything scales along continuously
-    private const double HeroHeight = 352, ReplayWidth = 336, HeroGap = 20;
+    private const double HeroHeight = 352, ColumnWidth = 300, HeroGap = 14;
     private static readonly Transform SmallPlay = new ScaleTransform(0.68, 0.68);
     private double _zoom = 1;
     private List<RecordingRow> _news = [];       // Highlights: the clips next to the newest one
-    private int _newsCount;                      // how many of them fit into the window: 0, 2 or 4
+    private int _newsCount;                      // how many of them fit into the window
+    private double _newsText = 1.3;              // size of the text on those tiles
     private DateTime _layoutMenuClosed;
 
     private string GalleryLayout => _playerState.GalleryLayout is "highlights" or "split" ? _playerState.GalleryLayout : "standard";
@@ -88,13 +89,12 @@ public partial class MainWindow
         StopPreview();
         ArrangeHero();
         UpdateSizes();
-        FillGallery(slide: false);
+        ApplyGalleryFilter();
         LibraryScroll.ScrollToTop();
-        UpdateStatusPill();
         Motion.Enter(LibraryView, 12, 260);
     }
 
-    /// <summary>Puts the header (newest clip, Replay panel) in its place: above the list or fixed beside it.</summary>
+    /// <summary>Puts the newest clip in its place: above the list or fixed beside it.</summary>
     private void ArrangeHero()
     {
         bool split = GalleryLayout == "split";
@@ -106,29 +106,28 @@ public partial class MainWindow
             GalleryPage.Children.Remove(HeroRow);
             SplitHost.Child = HeroRow;
             HeroRow.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            HeroRow.RowDefinitions.Add(new RowDefinition { Height = new GridLength(HeroHeight) });
+            HeroRow.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         }
         else
         {
             SplitHost.Child = null;
-            GalleryPage.Children.Insert(0, HeroRow);
-            HeroRow.Width = HeroCard.Height = double.NaN;
+            GalleryPage.Children.Insert(1, HeroRow);  // below the list header
+            HeroRow.Width = HeroCard.Height = NewsBox.Width = double.NaN;
             HeroCard.Visibility = Visibility.Visible;
         }
         HeroRow.Margin = new Thickness(0, 0, 0, split ? 0 : 18);
-        Grid.SetColumnSpan(HeroCard, split ? 3 : 1);
-        Grid.SetColumn(ReplayPanel, split ? 0 : 2);
-        Grid.SetColumnSpan(ReplayPanel, split ? 3 : 1);
-        Grid.SetRow(ReplayPanel, split ? 1 : 0);
-        HeroCard.Margin = new Thickness(0, 0, 0, split ? HeroGap : 0);
-        ReplayPanel.Margin = new Thickness(split ? 0 : HeroGap, 0, 0, 0);
-        // In the narrow column the buttons are on top so the whole name has room below
-        HeroInfo.VerticalAlignment = split ? VerticalAlignment.Stretch : VerticalAlignment.Bottom;
-        HeroInfo.Margin = split ? new Thickness(16, 14, 14, 14) : new Thickness(22, 0, 20, 18);
-        DockPanel.SetDock(HeroButtons, split ? Dock.Top : Dock.Right);
-        HeroButtons.HorizontalAlignment = split ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
-        HeroTitle.FontSize = split ? 24 : 32;
-        HeroDetails.SetBinding(TextBlock.TextProperty, split ? nameof(RecordingRow.SubText) : nameof(RecordingRow.HeroText));  // narrow: only time and size
+        _newsCount = -1;
+        Grid.SetColumnSpan(HeroCard, split ? 2 : 1);
+        Grid.SetColumn(NewsBox, split ? 0 : 1);
+        Grid.SetColumnSpan(NewsBox, split ? 2 : 1);
+        Grid.SetRow(NewsBox, split ? 1 : 0);
+        NewsBox.Margin = split ? new Thickness(0, HeroGap, 0, 0) : new Thickness(HeroGap, 0, 0, 0);
+        NewsBox.VerticalAlignment = split ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+        // One card at most beside the other: the column is as wide as a tile of the list or a little wider
+        if (split) NewsColumns = 1;
+        // Beside the large picture the tiles are shrunk, their text is set larger in return. In the column they have their real size
+        _newsText = split ? 1 : 1.3;
+        NewsList.Resources["CardText"] = new ScaleTransform(_newsText, _newsText);
         HeroPlay.LayoutTransform = Transform.Identity;
         HeroPlay.Visibility = Visibility.Visible;
     }
@@ -179,43 +178,45 @@ public partial class MainWindow
         bool hero = HeroRow.Visibility == Visibility.Visible;
         bool split = SplitShown;
         SplitHost.Visibility = split ? Visibility.Visible : Visibility.Collapsed;
-        GalleryPage.Margin = new Thickness(split ? 22 : 18, 18, 18, GalleryBottom);
+        GalleryPage.Margin = new Thickness(20, 0, 20, GalleryBottom);
         UpdateListHead();
 
         // With only a few clips the list below would stay empty: then the space beside it is dropped
-        var news = GalleryLayout == "highlights" && hero && newest != null && _allRecordings.Count > _newsCount + 1
+        var news = hero && _newsCount > 0 && newest != null && (split || _allRecordings.Count > _newsCount + 1)
             ? _allRecordings.Where(r => r != newest && r.Modified <= newest.Modified).OrderByDescending(r => r.Modified).Take(_newsCount).ToList() : [];
         // Sorted by date, a heading stands above each day
         bool days = SortBox.SelectedIndex <= 1;
         foreach (var row in _viewRows) row.DayShown = days;
         foreach (var row in news) row.DayShown = false;
+        foreach (var row in _allRecordings) row.Brief = news.Contains(row);
         RecordingList.Tag = days;
         TileMotion.Sync(NewsList, news, slide);
         _news = news;
         NewsBox.Visibility = news.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Without filter and sorting the same clips would otherwise appear twice
-        bool plain = KindAll.IsChecked == true && SortBox.SelectedIndex <= 0 && _tagFilter.Count == 0;
+        bool plain = SortBox.SelectedIndex <= 0 && _tagFilter.Count == 0 && _gameFilter == null && DateBox.SelectedIndex <= 0;
         TileMotion.Sync(RecordingList, news.Count > 0 && plain ? _viewRows.Where(r => r != newest && !news.Contains(r)).ToList() : _viewRows, slide);
         LayoutHero();
     }
 
     private void LayoutHero()
     {
-        double inner = (RootGrid.ActualWidth - 56) / _zoom, view = (RootGrid.ActualHeight - TitleBar.ActualHeight - SheetGap) / _zoom;
-        if (inner <= 0 || view <= 0) return;
+        double inner = (RootGrid.ActualWidth - SideWidth - 40) / _zoom, view = (RootGrid.ActualHeight - TitleBar.ActualHeight) / _zoom;
+        if (inner <= 0 || view <= 0 || GalleryLayout == "standard") return;
         if (GalleryLayout == "split")
         {
-            double column = Math.Clamp(Math.Round(inner * 0.32), ReplayWidth, 560);
-            // The Replay panel is always fully visible; the clip gets what remains free above it
-            double clip = Math.Min(Math.Round(column * 9 / 16), Math.Floor(view - 36 / _zoom - HeroHeight - HeroGap));
-            HeroRow.Width = column;
-            HeroRow.Height = double.NaN;
-            HeroCard.Visibility = clip >= 120 ? Visibility.Visible : Visibility.Collapsed;
-            HeroCard.Height = Math.Max(0, clip);
-            // In a flat picture the play icon would otherwise lie on the title
-            HeroPlay.LayoutTransform = clip < 230 ? SmallPlay : Transform.Identity;
-            HeroPlay.Visibility = clip >= 170 ? Visibility.Visible : Visibility.Collapsed;
+            double column = Math.Clamp(Math.Round(inner * 0.32), ColumnWidth, 560), clip = Math.Round(column * 9 / 16);
+            HeroRow.Width = NewsBox.Width = column;
+            HeroRow.Height = NewsBox.Height = double.NaN;
+            HeroCard.Height = clip;
+            HeroPlay.LayoutTransform = clip < 230 ? SmallPlay : Transform.Identity;  // in a flat picture the icon would otherwise lie on the title
+            // Below it as many of the clips before as fit completely
+            double tileNow = Math.Max(160, GalleryMetrics.Instance.TileWidth), each = (tileNow * 9 / 16 + 60) * column / tileNow + HeroGap;
+            int below = Math.Clamp((int)Math.Floor((view - 32 - clip) / each), 0, 4);
+            if (below == _newsCount) return;
+            _newsCount = below;
+            FillGallery(slide: false);
             return;
         }
 
@@ -225,10 +226,10 @@ public partial class MainWindow
         {
             // Height such that the newest clip is 16:9 and the tiles beside it are exactly as tall. If the width is not enough
             // for four, it is two stacked, very narrow none.
-            double tile = GalleryMetrics.TileFor(inner + GalleryMetrics.Gap), block = 2 * (tile * 9 / 16 + 70 * 1.3) + GalleryMetrics.GapBelow;
+            double tile = GalleryMetrics.TileFor(inner + GalleryMetrics.Gap), block = 2 * (tile * 9 / 16 + 60 * 1.3) + GalleryMetrics.GapBelow;
             foreach (int columns in new[] { 2, 1 })
             {
-                double ratio = (columns * tile + (columns - 1) * GalleryMetrics.Gap) / block, free = inner - ReplayWidth - 2 * HeroGap;
+                double ratio = (columns * tile + (columns - 1) * GalleryMetrics.Gap) / block, free = inner - HeroGap;
                 double tall = Math.Clamp(free / (16.0 / 9 + ratio), HeroHeight, Math.Max(HeroHeight, view * 0.52));
                 if (free - ratio * tall < 1.3 * tall) continue;
                 (count, height) = (2 * columns, tall);
@@ -241,22 +242,16 @@ public partial class MainWindow
         NewsBox.Height = HeroRow.Height;
         if (count == _newsCount) return;
         _newsCount = count;
-        if (GalleryLayout == "highlights") FillGallery(slide: false);
+        FillGallery(slide: false);
     }
 
     // ------------------------------------------------------------------ main area and headers that scroll along
-
-    private const double SheetGap = 10;  // dark frame left, right and bottom
 
     /// <summary>The light area is dropped in full screen (only the picture counts) and in the edit view (the panels lie on the frame).</summary>
     private void UpdateSheet()
     {
         bool flat = _fullscreen || _shotFull || (Editing && PlayerView.Visibility == Visibility.Visible);
-        var margin = flat ? new Thickness(0) : new Thickness(SheetGap, 0, SheetGap, SheetGap);
-        foreach (var view in new FrameworkElement[] { GalleryRoot, ScreenshotsView, UploadsView })
-        {
-            view.Margin = margin;
-        }
+        ShowSideBar();
         Sheet.Opacity = flat ? 0 : 1;
         SheetCorners.Visibility = flat ? Visibility.Collapsed : Visibility.Visible;
     }

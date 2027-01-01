@@ -19,9 +19,9 @@ public sealed class GalleryMetrics : INotifyPropertyChanged
     /// </summary>
     public static GalleryMetrics Screenshots { get; } = new();
 
-    private const double MinTileWidth = 260;
-    public const double Gap = 18;            // spacing on the right, is part of every tile as a margin
-    public const double GapBelow = 22;       // spacing below
+    private const double MinTileWidth = 290;
+    public const double Gap = 14;            // spacing on the right, is part of every tile as a margin
+    public const double GapBelow = 14;       // spacing below
     private double _tileWidth = 300;
 
     /// <summary>Width of a tile including its frame (without the spacing).</summary>

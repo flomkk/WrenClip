@@ -86,6 +86,9 @@ public sealed class CornerMask : FrameworkElement
 {
     private const double Radius = 6;
 
+    /// <summary>The area reaches to the right and the bottom edge of the window.</summary>
+    public bool OnlyTopLeft { get; set; }
+
     public CornerMask() => IsHitTestVisible = false;
 
     protected override void OnRender(DrawingContext dc)
@@ -95,6 +98,7 @@ public sealed class CornerMask : FrameworkElement
         if (w < 2 * Radius || h < 2 * Radius) return;
         // a hair beyond the edge, otherwise the content shimmers through at the border
         Corner(0, 0, 1, 1);
+        if (OnlyTopLeft) return;
         Corner(w, 0, -1, 1);
         Corner(0, h, 1, -1);
         Corner(w, h, -1, -1);

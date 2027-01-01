@@ -245,7 +245,7 @@ public partial class MainWindow
             return;
         }
         ReportNameSaveError();
-        RecordingsInfo.Text = FreeSpaceText() ?? "";
+        ShowDisk();
         Okay(hasRecycleBin ? L.F("{0} in den Papierkorb verschoben", count) : L.F("{0} gelöscht", count));
     }
 

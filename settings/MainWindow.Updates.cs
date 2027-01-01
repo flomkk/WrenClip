@@ -52,7 +52,7 @@ public partial class MainWindow
         if (!gap && parts.Count == 1 && state is { AppUpdate: true, App.Beta: true }) text = L.T("Beta-Update verfügbar");
         string what = parts.Count == 1 ? parts[0] : L.F("{0} Programme", parts.Count);
         bool inSettings = SettingsRoot.Visibility == Visibility.Visible;
-        UpdateReveal.IsOpen = news && !inSettings;
+        UpdatePill.Visibility = news && !inSettings ? Visibility.Visible : Visibility.Collapsed;
         Tabs.ApplyTemplate();
         var foot = Tabs.Template.FindName("UpdateFoot", Tabs) as Button;
         foreach (Button? hint in new[] { UpdatePill, foot })
@@ -69,7 +69,6 @@ public partial class MainWindow
             foot.Click -= OnUpdatePill;
             foot.Click += OnUpdatePill;
         }
-        UpdateStatusPill();
     }
 
     private bool _checking, _checkFailed, _installing;
