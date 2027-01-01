@@ -92,6 +92,7 @@ public partial class MainWindow
         private readonly RotateTransform _turn = new();
         private readonly TransformGroup _all = new();
         private double _opacity = 1;
+        private bool _still = true;  // nothing moved: the picture goes without a transform
 
         public Pose()
         {
@@ -102,6 +103,7 @@ public partial class MainWindow
 
         public void Set(EditKey? v, Size picture)
         {
+            _still = v == null;
             _scale.ScaleX = _scale.ScaleY = Math.Max(0.01, v?.Scale ?? 1);
             _turn.Angle = v?.Rotation ?? 0;
             (_move.X, _move.Y) = ((v?.PosX ?? 0) * picture.Width, (v?.PosY ?? 0) * picture.Height);
@@ -111,7 +113,8 @@ public partial class MainWindow
         public void PutOn(FrameworkElement e, Effect? color)
         {
             if (!ReferenceEquals(e.Effect, color)) e.Effect = color;
-            if (!ReferenceEquals(e.RenderTransform, _all)) (e.RenderTransformOrigin, e.RenderTransform) = (new Point(0.5, 0.5), _all);
+            var place = _still ? Transform.Identity : _all;
+            if (!ReferenceEquals(e.RenderTransform, place)) (e.RenderTransformOrigin, e.RenderTransform) = (new Point(0.5, 0.5), place);
             if (e.Opacity != _opacity) e.Opacity = _opacity;
         }
     }
