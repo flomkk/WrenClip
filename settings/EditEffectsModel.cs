@@ -305,13 +305,16 @@ public sealed partial class EditProject
     public EditColor Color { get; set; } = new();
     public List<EditTitle> Titles { get; set; } = [];
     public List<EditEffect> Effects { get; set; } = [];
+    /// <summary>Second picture track.</summary>
+    public List<EditPicture> Pictures { get; set; } = [];
     /// <summary>Everything that lies over the video as a bar.</summary>
-    [JsonIgnore] public IEnumerable<EditBar> Bars => Titles.Concat<EditBar>(Effects);
+    [JsonIgnore] public IEnumerable<EditBar> Bars => Titles.Concat<EditBar>(Effects).Concat(Pictures);
 
     public void RemoveBar(EditBar bar)
     {
         if (bar is EditTitle title) Titles.Remove(title);
         else if (bar is EditEffect effect) Effects.Remove(effect);
+        else if (bar is EditPicture picture) Pictures.Remove(picture);
     }
 
     public EditAudioFx Audio { get; set; } = new();
@@ -322,7 +325,7 @@ public sealed partial class EditProject
     /// <summary>File extension of the output.</summary>
     public string ExportExtension => Output.Gif ? "gif" : Output.AudioOnly ? "m4a" : Container;
 
-    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Effects.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
+    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Effects.Count > 0 || Pictures.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
                                  Output.AudioOnly || Output.Gif || Output.MixTracks || Live.Any(s => s.HasFx) || Tracks.Any(t => t.Channels != "");
 
     /// <summary>Video bitrate (kbit/s) for a target size: one tenth reserve, the rest after subtracting the audio.</summary>

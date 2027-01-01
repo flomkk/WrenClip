@@ -1324,7 +1324,7 @@
                   <RadioButton x:Name="LibText" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Text'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Text'}">
                     <Path Style="{StaticResource EdLine}" Data="M3,5 V2.8 H13 V5 M8,2.8 V13.2 M6,13.2 H10"/>
                   </RadioButton>
-                  <RadioButton x:Name="LibPictures" Visibility="Collapsed" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Bilder'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Bilder'}">
+                  <RadioButton x:Name="LibPictures" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Bilder'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Bilder'}">
                     <Path Style="{StaticResource EdLine}" Data="M2,3 H14 V13 H2 Z M2,11 L6,7 L9,10 L11,8 L14,11"/>
                   </RadioButton>
                   <RadioButton x:Name="LibEffects" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Effekte'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Effekte'}">

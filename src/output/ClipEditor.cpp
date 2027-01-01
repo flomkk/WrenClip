@@ -13,6 +13,7 @@
 #include "encode/FFmpeg.h"
 #include "output/EditEffects.h"
 #include "output/PictureFx.h"
+#include "output/PictureLayers.h"
 #include "output/GifImage.h"
 #include "output/Muxer.h"
 #include "util/Lang.h"
@@ -597,6 +598,7 @@ class VideoLane {
     height_ = std::max(16, even(cropH_ * scale + 1));
     if (use == Use::Encode) OpenEncoder();
     if (use == Use::Gif) OpenGif();
+    if (!spec.pictures.empty()) layers_ = std::make_unique<PictureLayers>(spec.pictures, width_, height_);
     if (!spec.titles.empty()) titles_ = std::make_unique<TitleRenderer>(spec.titles, width_, height_);
   }
 
@@ -959,8 +961,10 @@ class VideoLane {
       ApplyEffect(fx, *result, *changed, seqTime - fx.start);
       result = std::move(changed);
     }
-    if (titles_ && titles_->Active(seqTime)) {
-      result = Clone(*result);
+    const bool pictures = layers_ && layers_->Active(seqTime), texts = titles_ && titles_->Active(seqTime);
+    if (pictures || texts) result = Clone(*result);
+    if (pictures) layers_->Draw(*result, seqTime);
+    if (texts) {
       titles_->Draw(*result, seqTime);
     }
     return result;
@@ -1000,6 +1004,7 @@ class VideoLane {
   GifImage* gif_ = nullptr;
   ColorGrader grader_;
   std::unique_ptr<TitleRenderer> titles_;
+  std::unique_ptr<PictureLayers> layers_;
   AvCodecCtxPtr dec_, enc_;
   SwsPtr sws_;
   AVRational rate_{60, 1}, sourceRate_{60, 1};

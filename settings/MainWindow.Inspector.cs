@@ -456,7 +456,7 @@ public partial class MainWindow
     private void ShowInspectorTabs()
     {
         bool title = Timeline.SelectedBar != null;
-        if (title) TabTitle.Content = Timeline.SelectedBar is EditEffect ? L.T("Effekt") : L.T("Text");
+        if (title) TabTitle.Content = Timeline.SelectedBar is EditEffect ? L.T("Effekt") : Timeline.SelectedBar is EditPicture p ? (p.Shape != "" ? L.T("Form") : L.T("Bild##zweite Spur")) : L.T("Text");
         if (title == (TabTitle.Visibility == Visibility.Visible)) return;
         foreach (var tab in InspectorTabs) tab.Visibility = title == (tab == TabTitle) ? Visibility.Visible : Visibility.Collapsed;
         (title ? TabTitle : _clipTab ?? TabPicture).IsChecked = true;

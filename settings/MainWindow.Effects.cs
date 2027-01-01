@@ -168,6 +168,7 @@ public partial class MainWindow
         if (Player.Effect != null) Player.Effect = PlayerPoster.Effect = null;
         ResetLiveMotion();
         ClearLivePicture();
+        ShowPictures(0);
     }
 
     // ------------------------------------------------------------------ reading values back, preview
@@ -179,6 +180,11 @@ public partial class MainWindow
         RefreshInspector();
         if (!_isPlaying && _libraryPage is ("Filters" or "Transitions" or "Effects")) RefreshLibrary();  // the tiles show the picture at the playhead
         RefreshTitlePreview();
+        if (Timeline.SelectedBar is EditPicture { Keys.Count: > 0 } && !EffectArea.IsMouseCaptured && !_titleGrab)  // the place changes with the playhead
+        {
+            RefreshEffectArea();
+            if (!_isPlaying) BuildTitlePageLater();
+        }
         ApplyLiveFx();
         RequestFxPreview();
     }

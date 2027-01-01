@@ -608,7 +608,7 @@ public sealed partial class EditProject
     {
         var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve)).ToList();
         var marks = Marks.Select(m => (m, m.Time)).ToList();
-        var (titles, effects) = (Titles.ToList(), Effects.ToList());
+        var (titles, effects, pictures) = (Titles.ToList(), Effects.ToList(), Pictures.ToList());
         var bars = Bars.Select(t => (t, t.Start, t.End)).ToList();
         var (from, to) = (InPoint, OutPoint);
         return () =>
@@ -617,7 +617,7 @@ public sealed partial class EditProject
             foreach (var (s, start, end, speed, ramp, rampStart, rampEnd, curve) in segments)
                 (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve) = (start, end, speed, ramp, rampStart, rampEnd, curve);
             foreach (var (m, time) in marks) m.Time = time;
-            (Titles, Effects) = (titles.ToList(), effects.ToList());
+            (Titles, Effects, Pictures) = (titles.ToList(), effects.ToList(), pictures.ToList());
             foreach (var (t, start, end) in bars) (t.Start, t.End) = (start, end);
             (InPoint, OutPoint) = (from, to);
         };

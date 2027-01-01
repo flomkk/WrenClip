@@ -82,6 +82,18 @@ struct EditEffect {
   double x = 0.5, y = 0.5, w = 1, h = 1;
 };
 
+// A picture, a shape or a small video on top of the finished picture, below the texts. The window draws it (form, frame, color) and
+// hands over the pixels: raw BGRA, multiplied by the opacity. Times in seconds of the finished clip.
+struct EditPicture {
+  double start = 0, end = 0, fadeIn = 0, fadeOut = 0;
+  std::string image;       // file with the pixels; for a video only what lies over it (the frame)
+  int imageW = 0, imageH = 0;
+  std::string video, mask; // video file, and pixels of the same size whose opacity is its form
+  double x = 0.5, y = 0.5, w = 0.3, rotation = 0, opacity = 1;  // center and width as fractions of the picture, degrees
+  bool smooth = false;
+  std::vector<EditSegment::Key> keys;  // t = seconds since start, posX/posY = center, scale = width
+};
+
 // audio: levels and effect on the whole clip
 struct EditAudio {
   bool normalize = false;  // raise or lower the peak level of each track to normalizeDb
@@ -118,6 +130,7 @@ struct EditSpec {
   EditColor color;
   std::vector<EditTitle> titles;
   std::vector<EditEffect> effects;
+  std::vector<EditPicture> pictures;
   EditAudio audio;
   EditOutput output;
 };

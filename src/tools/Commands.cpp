@@ -253,6 +253,27 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
     fx.h = std::clamp(e.value("h", 1.0), 0.01, 1.0);
     spec.effects.push_back(std::move(fx));
   }
+  for (const json& e : j.value("pictures", json::array())) {
+    EditPicture p;
+    p.start = e.value("start", 0.0);
+    p.end = e.value("end", 0.0);
+    p.fadeIn = e.value("fadeIn", 0.0);
+    p.fadeOut = e.value("fadeOut", 0.0);
+    p.image = e.value("image", "");
+    p.imageW = e.value("imageW", 0);
+    p.imageH = e.value("imageH", 0);
+    p.video = e.value("video", "");
+    p.mask = e.value("mask", "");
+    p.x = e.value("x", 0.5);
+    p.y = e.value("y", 0.5);
+    p.w = std::clamp(e.value("w", 0.3), 0.005, 5.0);
+    p.rotation = e.value("rotation", 0.0);
+    p.opacity = e.value("opacity", 1.0);
+    p.smooth = e.value("smooth", false);
+    for (const json& k : e.value("keys", json::array()))
+      p.keys.push_back({k.value("t", 0.0), k.value("x", 0.5), k.value("y", 0.5), std::clamp(k.value("w", 0.3), 0.005, 5.0), k.value("rotation", 0.0), k.value("opacity", 1.0), 0});
+    spec.pictures.push_back(std::move(p));
+  }
   for (const json& t : j.value("titles", json::array())) {
       EditTitle title;
       title.text = t.value("text", "");

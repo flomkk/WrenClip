@@ -228,6 +228,7 @@ public partial class MainWindow
             _editFps = info["fps"]?.GetValue<double>() is > 1 and var fps ? fps : 60;
             if (_edit == null) CreateProject(path, info["duration"]!.GetValue<double>());
             int width = info["width"]!.GetValue<int>(), height = info["height"]!.GetValue<int>();
+            _editWidth = width;
             CropArea.VideoAspect = (double)width / Math.Max(1, height);
             _sourceInfo = $"{width} × {height}, {_editFps:0.##} fps";
             var waves = WavesOf(info);
@@ -690,13 +691,15 @@ public partial class MainWindow
         AfterChange();
     }
 
-    private bool _titleRowShown;
+    private int _editWidth;  // of the video in pixels
+    private int BarRows() => (_edit!.Titles.Count + _edit.Effects.Count > 0 ? 1 : 0) + (_edit.Pictures.Count > 0 ? 2 : 0);
+    private int _titleRowShown;
 
     private void AfterChange()
     {
-        if (_edit != null && _titleRowShown != _edit.Bars.Any())  // the row of texts and effects appears or disappears: the audio tracks should stay visible
+        if (_edit != null && _titleRowShown != BarRows())  // the row of texts and effects appears or disappears: the audio tracks should stay visible
         {
-            _titleRowShown = !_titleRowShown;
+            _titleRowShown = BarRows();
             FitTimelineHeight();
         }
         Timeline.Redraw();
@@ -1686,15 +1689,18 @@ public partial class MainWindow
         ExportProgress.Visibility = Visibility.Visible;
         ExportStatus.Text = project.WillEncode ? L.F("Wird exportiert … {0:0} %", 0) : L.T("Wird geschnitten …");
         var watch = Stopwatch.StartNew();
+        List<string> layers = [];
         _exportHold = new ClipHold(source);  // the storage limit must not clear away the original, even if the player is closed
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(spec)!);
-            await File.WriteAllTextAsync(spec, project.ToSpec().ToJsonString());
+            var job = project.ToSpec();
+            layers = AttachPictures(project, job, Math.Max(_editWidth, 640) * project.CropW);
+            await File.WriteAllTextAsync(spec, job.ToJsonString());
             if (gif)  // Leftovers of earlier crashes; the window exists only once, so none of them belongs to a running export
                 foreach (string old in Directory.GetFiles(Path.GetDirectoryName(output)!, "export-*.gif")) File.Delete(old);
             _exportTarget = output;
-            DebugLog.Write("ACTION", $"Export: {project.ToSpec().ToJsonString()} -> {target}");
+            DebugLog.Write("ACTION", $"Export: {job.ToJsonString()} -> {target}");
             _export = StartCore(["--edit", source, output, spec]);
             JsonObject? result = null;
             while (await _export.StandardOutput.ReadLineAsync() is { } line)
@@ -1765,7 +1771,12 @@ public partial class MainWindow
             _exporting = null;
             ExportButton.Content = L.T("Exportieren");
             ExportProgress.Visibility = Visibility.Collapsed;
-            try { File.Delete(spec); } catch (IOException) { }
+            try
+            {
+                File.Delete(spec);
+                foreach (string layer in layers) File.Delete(layer);
+            }
+            catch (IOException) { }
         }
         if (!done) return;
         if (!keepOriginal && _currentRow?.FilePath == source)

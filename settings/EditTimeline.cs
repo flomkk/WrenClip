@@ -85,24 +85,30 @@ public sealed class EditTimeline : FrameworkElement
     public EditSegment? Selected { get; private set; }
 
     // --- rows with the time ranges of texts and effects (only if there are any)
-    private const double TitleLane = 27, MaxTitleLanes = 3;
+    private const double TitleLane = 27, MaxTitleLanes = 4;
     private Dictionary<EditBar, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
-    private int _laneCount, _laneScroll;
+    private int _laneCount, _laneScroll, _textLanes;  // _textLanes: as many of them belong to texts and effects, the rest to the second picture track
     private double TitleHeight => _project?.Bars.Any() == true ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
 
     /// <summary>Distribute overlapping titles onto sub-rows: each into the first row where the previous one has already ended.</summary>
     private void ComputeLanes()
     {
-        var ends = new List<double>();
         _lanes = [];
-        foreach (var t in _project?.Bars.OrderBy(t => t.Start) ?? Enumerable.Empty<EditBar>())
+        int Spread(IEnumerable<EditBar> bars, int first)
         {
-            int lane = ends.FindIndex(end => end <= t.Start + 1e-6);
-            if (lane < 0) { ends.Add(t.End); lane = ends.Count - 1; }
-            else ends[lane] = t.End;
-            _lanes[t] = lane;
+            var ends = new List<double>();
+            foreach (var t in bars.OrderBy(t => t.Start))
+            {
+                int lane = ends.FindIndex(end => end <= t.Start + 1e-6);
+                if (lane < 0) { ends.Add(t.End); lane = ends.Count - 1; }
+                else ends[lane] = t.End;
+                _lanes[t] = first + lane;
+            }
+            return ends.Count;
         }
-        _laneCount = Math.Max(1, ends.Count);
+        var all = _project?.Bars.ToList() ?? [];
+        _textLanes = Spread(all.Where(t => t is not EditPicture), 0);
+        _laneCount = Math.Max(1, _textLanes + Spread(all.Where(t => t is EditPicture), _textLanes));
         _laneScroll = Math.Clamp(_laneScroll, 0, Math.Max(0, _laneCount - (int)MaxTitleLanes));
     }
 
@@ -150,6 +156,7 @@ public sealed class EditTimeline : FrameworkElement
             if (top < RulerHeight || top + TitleLane > VideoTop) continue;  // sub-row is scrolled out of view
             var (brush, sign, name) = t switch
             {
+                EditPicture p => (PictureBarBrush, PictureSign, p.Name),
                 EditEffect e => (EffectBarBrush, EffectSign, EditEffect.NameOf(e.Kind)),
                 EditTitle { Text: var text } => (TextBarBrush, TextSign, string.IsNullOrWhiteSpace(text) ? "…" : text.Replace('\n', ' ')),
                 _ => (TextBarBrush, TextSign, ""),
@@ -184,8 +191,9 @@ public sealed class EditTimeline : FrameworkElement
 
     private static readonly Geometry TextSign = Freeze(Geometry.Parse("M2,3.2 V1.5 H10 V3.2 M6,1.5 V10.5 M4.4,10.5 H7.6").CloneCurrentValue());
     private static readonly Geometry EffectSign = Freeze(Geometry.Parse("M6,1 C6.4,4 7.8,5.5 11,6 C7.8,6.5 6.4,8 6,11 C5.6,8 4.2,6.5 1,6 C4.2,5.5 5.6,4 6,1 Z").CloneCurrentValue());
+    private static readonly Geometry PictureSign = Freeze(Geometry.Parse("M1,2 H11 V10 H1 Z M1,8.6 L4.4,5.4 L6.8,7.8 L8.4,6.4 L11,8.8").CloneCurrentValue());
     private static readonly Geometry CutSign = Freeze(Geometry.Parse("M2,2.5 L6,6 L2,9.5 Z M10,2.5 L6,6 L10,9.5 Z").CloneCurrentValue());
-    private static readonly Brush TextBarBrush = Solid(255, 0x4D, 0x3A, 0x63), EffectBarBrush = Solid(255, 0x6B, 0x4A, 0x2C), BarTextBrush = Solid(235, 255, 255, 255), ClipBrush = Solid(255, 0x2C, 0x43, 0x56), LaneBrush = Solid(255, 0x1E, 0x1E, 0x1E),
+    private static readonly Brush TextBarBrush = Solid(255, 0x4D, 0x3A, 0x63), EffectBarBrush = Solid(255, 0x6B, 0x4A, 0x2C), PictureBarBrush = Solid(255, 0x34, 0x5A, 0x63), BarTextBrush = Solid(235, 255, 255, 255), ClipBrush = Solid(255, 0x2C, 0x43, 0x56), LaneBrush = Solid(255, 0x1E, 0x1E, 0x1E),
         ToneBrush = Solid(255, 0x1E, 0x3B, 0x33), ToneWave = Solid(255, 0x4F, 0x9E, 0x86);
     private static readonly Pen BarPen = Freeze(new Pen(Solid(235, 255, 255, 255), 1.3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
     private List<EditSegment> _multi = [];  // multi-selection (then also contains Selected); empty = only Selected
@@ -451,11 +459,13 @@ public sealed class EditTimeline : FrameworkElement
         if (TitleHeight > 0)
         {
             for (int i = 0; i < Math.Clamp(_laneCount, 1, MaxTitleLanes); i++) Lane(RulerHeight + i * TitleLane + 1.5, TitleLane - 3);
-            Name(_project!.Effects.Count == 0 ? L.T("Text") : _project.Titles.Count == 0 ? L.T("Effekte") : L.T("Text, Effekte"), RulerHeight, TitleLane, 100);
+            double pictures = RulerHeight + Math.Max(0, _textLanes - _laneScroll) * TitleLane;
+            if (_textLanes > _laneScroll) Name(_project!.Effects.Count == 0 ? L.T("Text") : _project.Titles.Count == 0 ? L.T("Effekte") : L.T("Text, Effekte"), RulerHeight, TitleLane, 100);
+            if (_laneCount > _textLanes && pictures < VideoTop - 1) Name(L.T("Bild 2"), pictures, TitleLane, 100);
             if (_laneCount > MaxTitleLanes)
             {
                 var more = Text(L.F("{0} Zeilen", _laneCount), 12, Res("MutedBrush"));
-                dc.DrawText(more, new Point(HeadLeft, RulerHeight + TitleLane + 4));
+                dc.DrawText(more, new Point(HeadLeft, RulerHeight + (Math.Abs(pictures - RulerHeight - TitleLane) < 1 ? 2 : 1) * TitleLane + 4));
             }
         }
         Lane(VideoTop + 2, VideoHeight - 4);
@@ -1342,7 +1352,7 @@ public sealed class EditTimeline : FrameworkElement
         e.Handled = true;
         if (Keyboard.Modifiers == ModifierKeys.None && _laneCount > MaxTitleLanes && at.Y >= RulerHeight && at.Y < VideoTop)
         {
-            _laneScroll = Math.Clamp(_laneScroll - Math.Sign(e.Delta), 0, _laneCount - (int)MaxTitleLanes);  // more than three sub-rows: the row scrolls
+            _laneScroll = Math.Clamp(_laneScroll - Math.Sign(e.Delta), 0, _laneCount - (int)MaxTitleLanes);  // more than four sub-rows: the row scrolls
             Redraw();
             return;
         }

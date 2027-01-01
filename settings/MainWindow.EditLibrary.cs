@@ -40,6 +40,7 @@ public partial class MainWindow
             {
                 case "Clips": BuildClipsPage(); break;
                 case "Text": BuildTextPage(); break;
+                case "Pictures": BuildPicturesPage(); break;
                 case "Effects": BuildEffectsPage(); break;
                 case "Filters": BuildFiltersPage(); break;
                 case "Transitions": BuildTransitionsPage(); break;

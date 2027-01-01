@@ -31,13 +31,15 @@ public partial class MainWindow
         _titleOverlay = new TitleOverlay { IsHitTestVisible = false };
         int at = VideoContent.Children.IndexOf(CropArea);
         VideoContent.Children.Insert(at < 0 ? VideoContent.Children.Count : at, _titleOverlay);
+        _pictureOverlay = new PictureOverlay();
+        VideoContent.Children.Insert(VideoContent.Children.IndexOf(_titleOverlay), _pictureOverlay);
         VideoContent.SizeChanged += (_, _) => { FitPicture(); RefreshTitlePreview(); };
         Timeline.BarClicked += _ => LoadInspector();
         Timeline.BarsChanging += () => { RefreshTitlePreview(); ApplyLiveFx(); };
         InitEffects();
     }
 
-    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles) + JsonSerializer.Serialize(_edit.Effects);
+    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles) + JsonSerializer.Serialize(_edit.Effects) + JsonSerializer.Serialize(_edit.Pictures);
 
     private EditBar? _titleShown;           // the text or effect the page was built for
 
@@ -164,7 +166,7 @@ public partial class MainWindow
     {
         var panel = Segments([.. items.Select(i => (i.Value.ToString(Inv), i.Text))], out var box);
         Choose(panel, current.ToString(Inv));
-        foreach (var radio in Choices(panel)) radio.Checked += (_, _) => { if (!_edLoading) { EndTitleGrab(); TitleEdit(_ => set(double.Parse((string)radio.Tag, Inv))); EndTitleGrab(); } };
+        foreach (var radio in Choices(panel)) radio.Checked += (_, _) => { if (!_edLoading) { EndTitleGrab(); BarEdit(() => set(double.Parse((string)radio.Tag, Inv))); EndTitleGrab(); } };
         return box;
     }
 
@@ -204,7 +206,7 @@ public partial class MainWindow
             };
             swatch.SetResourceReference(Border.BorderBrushProperty, on ? "AccentBrush" : "StrokeStrongBrush");
             System.Windows.Automation.AutomationProperties.SetName(swatch, name);
-            swatch.MouseLeftButtonUp += (_, _) => { EndTitleGrab(); TitleEdit(_ => set(color), rebuild: true); EndTitleGrab(); };
+            swatch.MouseLeftButtonUp += (_, _) => { EndTitleGrab(); BarEdit(() => set(color), rebuild: true); EndTitleGrab(); };
             wrap.Children.Add(swatch);
         }
         return wrap;
@@ -277,6 +279,7 @@ public partial class MainWindow
         page.Children.Clear();
         RefreshEffectArea();
         if (_edit != null && Timeline.SelectedBar is EditEffect effect) BuildEffectPage(page, effect);
+        if (_edit != null && Timeline.SelectedBar is EditPicture picture) BuildPicturePage(page, picture);
         if (_edit == null || _titleSel is not { } l) return;
         bool before = _edLoading;
         _edLoading = true;
@@ -343,6 +346,7 @@ public partial class MainWindow
     private void RefreshTitlePreview()
     {
         if (_titleOverlay == null) return;
+        ShowPictures(Timeline.SeqPosition);
         if (_edit == null || !Editing || _edit.Titles.Count == 0 || VideoContent.ActualHeight < 10)
         {
             _titleOverlay.Set([], 0, new Rect(0, 0, 0, 0));

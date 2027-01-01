@@ -12,7 +12,7 @@ public partial class MainWindow
     {
         EffectArea.EditStarting += () => { PausePlayback(); EndTitleGrab(); };
         EffectArea.Editing += () => BarEdit(TakeEffectArea);
-        EffectArea.Edited += () => { EndTitleGrab(); BuildTitlePage(); };
+        EffectArea.Edited += () => { EndTitleGrab(); BuildTitlePage(); RefreshEffectArea(); };
     }
 
     private void BuildEffectsPage() =>
@@ -54,6 +54,11 @@ public partial class MainWindow
     private void RefreshEffectArea()
     {
         if (EffectArea.IsMouseCaptured) return;
+        if (_edit != null && Editing && Timeline.SelectedBar is EditPicture picture)
+        {
+            ShowPictureArea(picture);
+            return;
+        }
         if (_edit == null || !Editing || Timeline.SelectedBar is not EditEffect e || !e.HasArea && !e.HasPoint)
         {
             EffectArea.Set(new Rect(0, 0, 0, 0), false);
@@ -66,6 +71,7 @@ public partial class MainWindow
 
     private void TakeEffectArea()
     {
+        if (Timeline.SelectedBar is EditPicture picture) TakePictureArea(picture);
         if (Timeline.SelectedBar is not EditEffect e) return;
         Rect r = EffectArea.Crop;
         (e.X, e.Y) = (r.X + r.Width / 2, r.Y + r.Height / 2);

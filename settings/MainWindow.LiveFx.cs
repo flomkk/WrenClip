@@ -86,7 +86,7 @@ public partial class MainWindow
             effect.Set(active[i], sequence - active[i].Start);
             if (!ReferenceEquals(layers[i].Effect, effect)) layers[i].Effect = effect;
         }
-        bool texts = ShowTitles(sequence), cut = ShowLiveCut(sequence, crop);
+        bool texts = ShowTitles(sequence) | ShowPictures(sequence), cut = ShowLiveCut(sequence, crop);
         return texts || cut || active.Count > 0;
     }
 
