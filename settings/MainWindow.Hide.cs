@@ -142,6 +142,7 @@ public partial class MainWindow
                 editor.Activate();
                 editor.Close();  // asks by itself if something was drawn, and only after this call
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+                while (editor.IsVisible && AppDialog.IsOpen) await Task.Delay(50);
                 if (editor.IsVisible) return;
             }
             bool settings = _uiState.Count > 0 && IsDirty;
