@@ -51,14 +51,14 @@ WrenClip keeps the last minutes of your screen at all times. When something happ
 
 Your newest clip is at the top, everything else is sorted by day. Move the mouse over a clip and it plays right there.
 
-<p><img src="docs/images/gallery.jpg" alt="Gallery with the newest clip, the Replay card and clips sorted by day" width="100%"></p>
+<p><img src="docs/images/gallery.jpg" alt="Gallery with the clips sorted by day, on the left games and tags" width="100%"></p>
 
 ### Editor
 
 Everything you can add is on the left: clips, music, text, pictures, effects, filters and transitions. The picture is in the
 middle, the settings of whatever you selected are on the right. The original always stays untouched until you decide otherwise.
 
-<p><img src="docs/images/editor.jpg" alt="Editor with preview, effects and a timeline with one video and four audio tracks" width="100%"></p>
+<p><img src="docs/images/editor.jpg" alt="Editor with the library, two clips that fade into each other and a timeline with text, video, audio and music" width="100%"></p>
 
 <details>
 <summary><b>More pictures: player, overlay, Replay settings, hotkeys, screenshots</b></summary>

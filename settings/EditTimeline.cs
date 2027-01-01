@@ -574,6 +574,8 @@ public sealed class EditTimeline : FrameworkElement
                 }
                 foreach (var (segment, _, end) in Placed())
                     if (segment.Under > 0 && X(end + segment.Under) > LabelWidth && X(end) < ActualWidth) DrawOverlap(dc, X(end), X(end + segment.Under), segment.Under);
+                foreach (var (segment, start, _) in Placed())  // the overlap covered the frame of the selection
+                    if (!segment.Deleted && IsFramed(segment) && (segment.Under > 0 || _project!.Previous(segment) is { Under: > 0 })) OutlineAll(dc, X(start), X(start + segment.OutputLength));
                 foreach (var (segment, left, right) in _handles) DrawFadeHandles(dc, segment, left, right);  // above the neighbours
                 dc.Pop();
                 dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, ActualWidth - LabelWidth + 1, ActualHeight)));
@@ -714,8 +716,9 @@ public sealed class EditTimeline : FrameworkElement
         // name bar: number, length, speed and "fx" if effects are set
         string name = (_project!.Sources.Count > 0 && NameOf(s) is { Length: > 0 } clip ? clip : $"{number}") + ", " + Short(s.OutputLength) + (s.HasCurve ? ", " + L.T("Kurve") : Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
         var label = Text(name, 11.5, BarTextBrush);
-        double free = right - s.Under * Scale;  // the name stands beside the overlaps, they have their own
-        double textLeft = Math.Max(left + (_project.Previous(s)?.Under ?? 0) * Scale, LabelWidth) + 7;
+        double grip = selected && right - left > 90 ? 26 : 0;  // and beside the handles of the fades
+        double free = right - Math.Max(s.Under * Scale, grip);  // the name stands beside the overlaps, they have their own
+        double textLeft = Math.Max(left + Math.Max((_project.Previous(s)?.Under ?? 0) * Scale, grip), LabelWidth) + (grip > 0 ? 2 : 7);
         if ((_project.Sources.Count > 0 || s.Under > 0) && free - textLeft > 46)
         {
             (label.MaxTextWidth, label.MaxLineCount, label.Trimming) = (free - textLeft - 6, 1, TextTrimming.CharacterEllipsis);
@@ -753,6 +756,14 @@ public sealed class EditTimeline : FrameworkElement
             if (selected) Outline(dc, row);
             if (Locked(t)) dc.DrawRoundedRectangle(LockedBrush, null, row, 3, 3);
         }
+    }
+
+    private void OutlineAll(DrawingContext dc, double left, double right)
+    {
+        double width = Math.Max(1, right - left - 1);
+        Outline(dc, new Rect(left, VideoTop + 2, width, VideoHeight - 4));
+        for (int t = 0; t < Waves.Count; t++)
+            if (!Folded(t)) Outline(dc, new Rect(left, AudioTop(t) + 1.5, width, AudioHeight - 3));
     }
 
     private void Outline(DrawingContext dc, Rect box)

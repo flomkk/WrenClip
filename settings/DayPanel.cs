@@ -63,7 +63,7 @@ internal sealed class DayPanel : Panel
                 day = item.Modified.Date;
                 var same = new List<IDayItem>();
                 for (int k = i; k < InternalChildren.Count && Item(InternalChildren[k]) is { } next && next.Modified.Date == day; k++) same.Add(next);
-                _heads.Add((x, y, Name(day.Value), item.DayText(same), i, same.Count));
+                _heads.Add((x, y, DayName(day.Value), item.DayText(same), i, same.Count));
                 rowHeads++;
             }
             _slots.Add(new Point(x, y));
@@ -187,6 +187,6 @@ internal sealed class DayPanel : Panel
 
     private static IDayItem? Item(UIElement child) => (child as ContentPresenter)?.Content as IDayItem;
 
-    private static string Name(DateTime day) =>
+    private static string DayName(DateTime day) =>
         day == DateTime.Today ? L.T("Heute") : day == DateTime.Today.AddDays(-1) ? L.T("Gestern") : Lang.Day(day);
 }

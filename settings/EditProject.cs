@@ -340,7 +340,7 @@ public sealed partial class EditProject
             if (!chain) return null;
             p.MigrateChain();
         }
-        p.Sources.RemoveAll(s => s is not { Path.Length: > 0, Length: > 0 });
+        p.Sources!.RemoveAll(s => s is not { Path.Length: > 0, Length: > 0 });
         return p.Segments.Where(s => !s.Deleted).All(s => p.Bounds(s) is var (from, to) && s.Start >= from - 0.01 && s.End <= to + 0.5) && p.Segments.Any(s => !s.Deleted) ? p : null;
     }
 
