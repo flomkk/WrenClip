@@ -36,7 +36,7 @@ public partial class MainWindow : ISetupHost
         DebugLog.Write("ACTION", test ? "Setup opened as a test, nothing is saved" : again ? "Setup opened from the settings" : "First start: setup opened");
         _setupTest = test;
         var capture = test ? new JsonObject() : (JsonObject)_cfg.Section("capture").DeepClone();
-        ShowView(false);  // the setup lies over the gallery, like the settings
+        ShowView(false);  // the setup covers the gallery
         _setupOpen = true;
         SearchBox.Clear();
         StopPreview();
