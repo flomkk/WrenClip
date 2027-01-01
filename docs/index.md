@@ -2,9 +2,8 @@
 title: WrenClip
 ---
 
-Lightweight screen recording for Windows 10/11 – a lean alternative to NVIDIA
-ShadowPlay: Replay, hardware encoding on NVIDIA, AMD and Intel graphics cards and
-optional upload to YouTube.
+Instant replay, screen recording and a clip editor for Windows 10 and 11. Free, open source, no account, and light
+enough to leave running all day.
 
 ![WrenClip gallery](images/gallery.jpg)
 
@@ -17,6 +16,8 @@ optional upload to YouTube.
 - **Replay** from 30 seconds to 2 hours, saved with a hotkey
 - **Audio:** several devices, each on a track of your choice (separate or mixed)
 - **H.264, HEVC and AV1**
+- **Gallery and editor** with tags, effects, filters, text and music
+- **Overlay** with load and temperatures on top of the game
 - **Output** local as MP4/MKV, to YouTube or both
 
 ## Installation
@@ -26,8 +27,9 @@ The [README](../README.md#install-it) explains it with pictures: download `WrenC
 ## More pages
 
 - [Guide with all features and settings](GUIDE.md)
+- [Games that WrenClip recognizes](GAMES.md)
 - [Set up YouTube upload](YOUTUBE.md)
 - [Privacy policy](PRIVACY.md)
-- [Architecture](ARCHITECTURE.md) · [Performance](PERFORMANCE.md)
+- [Architecture](ARCHITECTURE.md), [Performance](PERFORMANCE.md)
 
 WrenClip as a whole is licensed under the GNU GPL v3 with [additional terms](../ADDITIONAL-TERMS.md). LiteCap, which it is built on, is licensed under the GNU GPL v2 or later.

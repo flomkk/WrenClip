@@ -14,7 +14,7 @@ Everything WrenClip can do, in detail. For the overview, building and installing
 
 ## Starting and using
 
-**First start:** On a new installation a short setup opens in three steps: what to record (game, screen or program), which sound (PC and microphone, with live levels), and the keys and length for clips. The choice is saved and the replay starts when the setup is finished. Skipping keeps what was already confirmed. An update never shows it. It can be opened again under Settings, General, Setup.
+**First start:** On a new installation a short setup opens in three steps: what to record (game, screen or program), which sound (PC and microphone, with live levels), and the keys and length for clips. The choice is saved and the replay starts when the setup is finished. Skipping keeps what was already confirmed. An update never shows it. It can be opened again under Settings → Help and backup.
 
 Start `wrenclip.exe` → icon in the notification area (click ^ to show it if needed).
 
@@ -37,26 +37,26 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 - “Start with Windows” in the menu or in the settings
 - **Notifications:** WrenClip reports the start and end of a recording, saved clips, Replay on/off and errors with its
   own notification instead of the Windows ones. It grows out of the left edge of the screen near the top (on the game's monitor
-  while a game is running), says in one sentence what happened and goes back into the edge. Under Settings → General they can be
+  while a game is running), says in one sentence what happened and goes back into the edge. Under Settings → App behavior they can be
   turned off (errors always appear) and given their own sound (`notifications.enabled`, `notifications.sound`; sound off by default).
   When a Replay clip is saved, “Saving clip” and the sound come right with the key press; once the file is written it changes to
   “Clip saved” with a check mark. A second line only appears where it is needed, for example the reason of an error. The line on the
   left tells what it is about: red = running or error, accent color = saved, green = update, gray = note.
   At most three notifications are stacked, further ones wait and are shown below as “+ 2 more”.
-- **Language:** The default is the Windows display language if there is a translation for it (German), otherwise English; you can change it under Settings → General → Language (`general.language`).
+- **Language:** The default is the Windows display language if there is a translation for it (German), otherwise English; you can change it under Settings → Language and look (`general.language`).
   The UI follows the language choice; the logs (core `wrenclip.log` and debug window) are always in English.
-- **Start Replay automatically:** the “Start automatically” switch on the Replay card in the gallery and under
+- **Start Replay automatically:** the “Start automatically” switch in the menu next to the Replay switch and under
   Settings → Replay (`general.startReplayOnLaunch`).
 - **Startup behavior:** When WrenClip starts, the window (gallery) opens. If you only want the tray icon, turn on
-  “Start minimized” under Settings → General (`general.startMinimized`). Starting `wrenclip.exe` a second time
+  “Start minimized” under Settings → App behavior (`general.startMinimized`). Starting `wrenclip.exe` a second time
   brings the open window to the front, even if it is minimized.
 - **UI** (`settings\wrenclip.exe`, dark design): The **gallery** is the start page – recordings and clips in the
-  destination folder as tiles with thumbnail and duration, with a type filter (All/Clips/Recordings), search (`Ctrl+K`) and sorting. Above them are the
-  newest clip and Replay with its fill level, “Save clip” and “Start recording”. A
+  destination folder as tiles with thumbnail and duration, with a type filter (All/Clips/Recordings), search (`Ctrl+K`) and sorting. In the bar at the top are
+  “Save clip”, “Start recording” and Replay with its fill level. Closing the window only hides it, “Exit” in the tray menu quits WrenClip. A
   click opens the built-in player in a window above the gallery (Esc = back). When the mouse is over a tile, the clip plays there as a preview: at the bottom a
   bar for skipping through, at the top right the sound button (applies to all previews and is remembered); all actions of a clip are behind the three dots next to the title
-  (or on right-click). Transitions are lightly animated; if “Animation effects” is off in Windows, that is dropped. The tabs at the top lead to
-  **Favorites**, **Screenshots**, **Uploads** (YouTube uploads) and **Settings** (Recording, Audio, Replay, Output, Screenshots, YouTube, Overlay, Hotkeys, General, Updates, Debug).
+  (or on right-click). Transitions are lightly animated; if “Animation effects” is off in Windows, that is dropped. The list on the left leads to
+  **Clips**, **Recordings**, **Screenshots**, **Uploads** (YouTube uploads), **Favorites**, your games and tags, and **Settings** (Recording, Audio, Replay, Storage, Screenshots, YouTube, Overlay, Hotkeys, Language and look, App behavior, Help and backup, Updates).
   The search field above the settings pages (`Ctrl+F`) shows only the matching settings.
   Thumbnails come from Windows Explorer, the duration is read from the MP4 header (running recordings don't
   show one yet).
@@ -67,9 +67,9 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
   with a live picture. With “Single window” there is a list of open windows with search and live preview. The preview
   pauses, blurred, as soon as another program is in front; recording and Replay keep running. If the
   program isn't running yet, you type its name and click it; an enabled Replay then starts as soon as you
-  open it. Below that are quality, resolution (original or smaller, e.g. 1080p), frame rate (30, 60 or 120 fps) and mouse pointer, and under “Advanced” window title
+  open it. Below that are quality, resolution (original or smaller, e.g. 1080p), frame rate (30, 60 or 120 fps) and mouse pointer, window title
   (only with “Single window”), codec, encoder, rate control and bitrate or quality level.
-- **Screenshots** (tab at the top): A click on a tile opens the picture large. The mouse wheel zooms, dragging pans,
+- **Screenshots** (in the list on the left): A click on a tile opens the picture large. The mouse wheel zooms, dragging pans,
   double-click switches between fit and 100%. `Ctrl` + `+`/`−` zooms, `Ctrl+0` fits, `Ctrl+1` shows 100%,
   `F11` turns the large view on and off, ←/→ browses, `Ctrl+C` copies the picture, `Del` deletes it (after asking),
   `Esc` goes back. The image editor has the same design as the rest of the program.
@@ -284,7 +284,7 @@ Starting with `--no-debug` hides the window for that run; the file is still writ
 
 ## Performance recording
 
-If WrenClip stutters or needs too much of your PC, go to **Settings → General → Advanced** and choose **Record**. WrenClip then measures
+If WrenClip stutters or needs too much of your PC, go to **Settings → Help and backup → Record performance** and choose **Start**. WrenClip then measures
 itself for 30 seconds. Meanwhile, use it in the way that causes the problem. Afterwards `WrenClip-Performance-<date>.zip` is in your Downloads folder.
 Nothing is sent, you decide whether to attach the file to a bug report.
 

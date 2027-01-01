@@ -68,7 +68,7 @@ itself does not contact a server for this. Discord then shows the status to the 
   number, the address of the game's picture on Discord's own server (Discord loads it, WrenClip does not), and a button
   that leads to the WrenClip page on GitHub. Never the name of another program, a window, a file or a clip.
 - **Data received:** Discord answers with your Discord name. WrenClip neither uses, stores nor logs it.
-- **Turning it off:** under Settings → General → “Show in Discord”.
+- **Turning it off:** under Settings → App behavior → “Show what you are clipping in your profile”.
 
 What Discord does with the status is governed by the [Discord Privacy Policy](https://discord.com/privacy).
 

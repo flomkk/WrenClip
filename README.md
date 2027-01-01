@@ -23,7 +23,8 @@
   <a href="#save-your-first-clip">First clip</a> &nbsp;|&nbsp;
   <a href="#build-it-yourself">Build it</a> &nbsp;|&nbsp;
   <a href="docs/GUIDE.md">Full guide</a> &nbsp;|&nbsp;
-  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#troubleshooting">Troubleshooting</a> &nbsp;|&nbsp;
+  <a href="#developer-mode">Developer mode</a>
 </p>
 
 WrenClip keeps the last minutes of your screen at all times. When something happens that you want to keep, press
@@ -39,17 +40,20 @@ WrenClip keeps the last minutes of your screen at all times. When something happ
 |---|---|
 | **Replay** | Keeps the last 30 seconds to 2 hours and saves them with one key |
 | **Recording** | Only your game, the whole screen or a single window, up to 120 fps, in H.264, HEVC or AV1 |
-| **Separate audio tracks** | Game, voice chat and microphone each on a track of their own |
-| **Gallery** | All clips with preview, search, favorites, names and your own tags |
-| **Editor** | Several clips in one video, crossfades, 16 effects, filters, text, music, spoken comments, export for Discord, YouTube, portrait video or GIF |
-| **Discord** | Your profile shows which game you are clipping, can be turned off |
+| **Game detection** | Recognizes [241 games](docs/GAMES.md) and only records while one of them is running, if you want that |
+| **Separate audio tracks** | PC sound, programs such as Discord or Spotify, and your microphone each on a track of their own |
+| **Gallery** | All clips by day with preview, search, favorites, names and your own tags, filtered by game, tag or date |
+| **Editor** | Several clips in one video, transitions, 16 effects, 16 filters, text, music, spoken comments, export for Discord, YouTube, portrait video or GIF |
+| **Discord** | Your profile shows which game you are clipping. Can be turned off under **Settings → App behavior** |
 | **Screenshots** | Whole screen or a region, with drawing tools and an image editor |
-| **Overlay** | CPU, GPU, memory and temperatures on top of the game |
+| **Overlay** | CPU, GPU, memory and temperatures on top of the game, as a card, a bar or text only, with a curve of the last minute if you like |
 | **Sharing** | Upload to YouTube or to a server of your own, if you want to |
 
 ### Gallery
 
-Your newest clip is at the top, everything else is sorted by day. Move the mouse over a clip and it plays right there.
+Your clips are sorted by day, the newest first. On the left you pick a game or a tag, at the top you filter by game, tags and
+date. Move the mouse over a clip and it plays right there. **Save clip**, **Start recording** and the Replay switch are always
+in the bar at the top.
 
 <p><img src="docs/images/gallery.jpg" alt="Gallery with the clips sorted by day, on the left games and tags" width="100%"></p>
 
@@ -94,7 +98,8 @@ middle, the settings of whatever you selected are on the right. The original alw
 
 1. Download **[WrenClip-Setup-0.7.3.exe](https://github.com/flomkk/WrenClip/releases/download/v0.7.3/WrenClip-Setup-0.7.3.exe)**.
 2. Start it and click **Install**. No administrator rights are needed.
-3. That's it, WrenClip opens by itself.
+3. WrenClip opens by itself and asks three short questions: what to record, which sound, and how long a clip should be.
+   You can skip them, and repeat them later under **Settings → Help and backup**.
 
 <p><img src="docs/images/installer.png" alt="The installer: folder, Start menu, desktop icon and start with Windows on one page, then the progress" width="100%"></p>
 
@@ -110,15 +115,18 @@ middle, the settings of whatever you selected are on the right. The original alw
 downloads it, checks its signature and installs it. You can pause this or turn it off there. If you want to try new versions
 earlier, turn on **Get beta updates** on the same page. They may still have bugs, and you can opt out again at any time.
 
-**Uninstall:** under Windows Settings → Apps. With the ZIP version, turn off “Start with Windows”, quit WrenClip and delete
+**Uninstall:** under Windows Settings → Apps. With the ZIP version, turn off **Start with Windows** under **Settings → App behavior**, quit WrenClip and delete
 its folder. Your clips always stay.
 
 ## Save your first clip
 
 1. Start WrenClip. The window opens and an icon appears next to the clock (click **^** if it is hidden).
-2. Turn on **Replay** on the right-hand side of the gallery.
+2. Check that **Replay** is on: the switch is in the bar at the top, next to the time.
 3. Play. When something great happens, press `Ctrl+Alt+F10`.
 4. The clip is in the gallery, and as a file in `Videos\WrenClip`.
+
+**Closing the window does not stop WrenClip.** It keeps running next to the clock, so that Replay can go on. To quit it
+completely, right-click the icon there and choose **Exit**.
 
 | Hotkey | Action |
 |---|---|
@@ -268,7 +276,42 @@ never make changes in it.
 | “WrenClip is still running” | Right-click the icon next to the clock, choose **Exit**, start again |
 | “No installer built: Inno Setup is missing” | Only a note. The program itself is finished |
 | A hotkey does nothing | Another program is using it. Choose a different one under **Settings → Hotkeys** |
-| Something else | The logs are in `%LocalAppData%\WrenClip\logs` |
+| The window is gone, but WrenClip is still running | That is intended. Click the icon next to the clock to open it, or right-click it and choose **Exit** |
+| WrenClip only waits for a game | Your game is not in the [list](docs/GAMES.md). Choose the screen or the program under **Settings → Recording** |
+| WrenClip stutters or slows the PC down | **Settings → Help and backup → Record performance** measures for 30 seconds and puts a file without personal data into Downloads. Attach it to your [issue](../../issues/new/choose) |
+| Something else | The logs are in `%LocalAppData%\WrenClip\logs`. For more detail, turn on the [developer mode](#developer-mode) |
+
+## Developer mode
+
+The developer mode adds a **Debug** page to the settings. There you can watch a live log of everything WrenClip does, and turn
+on a **Testing** page that triggers notifications, updates and the first setup on purpose. It is off by default, and you don't
+need it for normal use.
+
+**Turn it on:**
+
+1. Start WrenClip at least once, so that the file for it exists.
+2. Open the file. Press `Win+R`, paste this line and press Enter:
+
+   ```text
+   notepad %APPDATA%\WrenClip\debug.json
+   ```
+
+3. Change `false` to `true` and save with `Ctrl+S`:
+
+   ```json
+   { "debug": true }
+   ```
+
+4. Go back to the WrenClip window and open **Settings**. **Debug** is now at the bottom left. A restart is not needed.
+
+| On the Debug page | What it does |
+|---|---|
+| **Show window** | opens the live log in a window of its own |
+| **Write to file** | keeps the log in `%LocalAppData%\WrenClip\logs\wrenclip-debug.log` |
+| **Show Testing tab** | adds the **Testing** page below it |
+
+**Turn it off:** set the file back to `false`. Both pages and the log window disappear again.
+[More about the log](docs/GUIDE.md#debug-log-gui).
 
 ## Bugs, ideas and security
 
@@ -284,8 +327,12 @@ never make changes in it.
 | `src\` | recorder and main process, C++20: capture, encoding, audio, Replay, overlay, tray |
 | `settings\` | the window, C# and WPF on .NET 9 |
 | `installer\` | installer and uninstaller |
+| `games\` | the list of games that WrenClip recognizes |
 | `sensor\` | PawnIO, for the optional CPU temperature |
-| `tools\` | translation check, icons, logo, badges, publishing a release |
+| `res\` | program icon and version details of the recorder |
+| `ports\` | build recipe for AMD AMF |
+| `licenses\` | licenses of all libraries used |
+| `tools\` | checks for translations and games, icons, logo, banner, badges, publishing a release |
 | `docs\` | documentation |
 
 <details>
@@ -299,13 +346,16 @@ never make changes in it.
 .\WrenClipEncoder.exe --test-updates
 .\WrenClipEncoder.exe --test-database
 .\WrenClipEncoder.exe --test-storage
+.\WrenClipEncoder.exe --test-games
+.\WrenClipEncoder.exe --test-discord
 ```
 
-**Translations** (German and English), needs Node.js, in the source folder:
+**Translations** (German and English) **and the game list**, needs Node.js, in the source folder:
 
 ```powershell
 node tools/check-lang.mjs
 node tools/check-lang-ui.mjs
+node tools/check-games.mjs
 ```
 
 **New version:** change the number in `VERSION` and describe it in `CHANGES.json`, in German and English.
@@ -325,6 +375,7 @@ The result in `build\Release\` needs the .NET 9 Desktop Runtime. For passing Wre
 ## More documentation
 
 - [Guide](docs/GUIDE.md): every feature, all editor keys, all settings, command line
+- [Games that WrenClip recognizes](docs/GAMES.md)
 - [Set up YouTube uploads](docs/YOUTUBE.md)
 - [Architecture](docs/ARCHITECTURE.md), [performance](docs/PERFORMANCE.md), [database](docs/DATABASE.md),
   [updates and installer](docs/UPDATES.md)
