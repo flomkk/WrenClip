@@ -134,6 +134,16 @@ public sealed class EditTitle : EditBar
     public bool Shadow { get; set; } = true;
     public double FadeIn { get; set; }
     public double FadeOut { get; set; }
+    public string Box { get; set; } = "";        // color of a box behind the text, "" = none
+    public string Glow { get; set; } = "";       // color of a soft light around the letters, "" = none
+    /// <summary>type | count | pop | rise | slide; "" = it is simply there. Times as in the core (EditEffects.cpp, TitleRenderer).</summary>
+    public string Animation { get; set; } = "";
+
+    /// <summary>How long the animation runs: typing takes its time per letter, everything else is quick.</summary>
+    public double AnimationLength => Math.Min((End - Start) * 0.7, Animation switch { "type" => Text.Length * 0.06, "count" => 1.5, _ => 0.4 });
+
+    /// <summary>"Onest" comes with the program, everything else from Windows.</summary>
+    public static System.Windows.Media.FontFamily Family(string font) => font == "Onest" ? (System.Windows.Media.FontFamily)System.Windows.Application.Current.FindResource("UiFont") : new System.Windows.Media.FontFamily(font);
 
     public EditTitle Clone() => (EditTitle)MemberwiseClone();
 
@@ -145,6 +155,8 @@ public sealed class EditTitle : EditBar
         ["text"] = Text, ["start"] = Math.Max(0, Start - shift), ["end"] = End - shift, ["font"] = Font, ["size"] = Size,
         ["color"] = Rgb(Color), ["outlineColor"] = Rgb(OutlineColor), ["outline"] = Outline, ["x"] = X, ["y"] = Y,
         ["bold"] = Bold, ["italic"] = Italic, ["shadow"] = Shadow, ["fadeIn"] = FadeIn, ["fadeOut"] = FadeOut,
+        ["pitch"] = Family(Font).LineSpacing, ["baseline"] = Family(Font).Baseline,
+        ["box"] = Box == "" ? -1 : (int)Rgb(Box), ["glow"] = Glow == "" ? -1 : (int)Rgb(Glow), ["animation"] = Animation,
     };
 }
 
@@ -221,16 +233,24 @@ public sealed partial class EditSegment
     public double Rotation { get; set; }
     public double Opacity { get; set; } = 1;
     public List<EditKey> Keys { get; set; } = [];
+    /// <summary>Motion between keyframes starts and ends softly.</summary>
+    public bool Smooth { get; set; }
+    /// <summary>Speed curve in source time, sorted. Empty: Speed applies to the whole segment.</summary>
+    public List<EditPace> Curve { get; set; } = [];
 
     public bool HasTransition => Transition != "" && TransitionLen > 0;
     public bool HasMotion => Keys.Count > 0 || PosX != 0 || PosY != 0 || Scale != 1 || Rotation != 0 || Opacity != 1;
     /// <summary>Needs the core on export (re-encoding).</summary>
     public bool HasFx => HasTransition || Reverse || Freeze || HasMotion;
 
-    /// <summary>For cloning: the keyframes must not be shared between the copies.</summary>
-    private void CloneFx() => Keys = Keys.Select(k => new EditKey { Time = k.Time, PosX = k.PosX, PosY = k.PosY, Scale = k.Scale, Rotation = k.Rotation, Opacity = k.Opacity, VolumeDb = k.VolumeDb }).ToList();
+    /// <summary>For cloning: keyframes and curve must not be shared between the copies.</summary>
+    private void CloneFx()
+    {
+        Keys = Keys.Select(k => new EditKey { Time = k.Time, PosX = k.PosX, PosY = k.PosY, Scale = k.Scale, Rotation = k.Rotation, Opacity = k.Opacity, VolumeDb = k.VolumeDb }).ToList();
+        Curve = Curve.Select(c => new EditPace { Time = c.Time, Speed = c.Speed }).ToList();
+    }
 
-    /// <summary>Motion values at the source time (keyframes interpolated linearly), same computation as ValuesAt in the core.</summary>
+    /// <summary>Motion values at the source time (between keyframes evenly or softly), same computation as ValuesAt in the core.</summary>
     public EditKey ValuesAt(double time)
     {
         if (Keys.Count == 0) return new EditKey { Time = time, PosX = PosX, PosY = PosY, Scale = Scale, Rotation = Rotation, Opacity = Opacity };
@@ -242,6 +262,7 @@ public sealed partial class EditSegment
             var (a, b) = (keys[i], keys[i + 1]);
             if (time >= b.Time) continue;
             double f = b.Time > a.Time ? (time - a.Time) / (b.Time - a.Time) : 1;
+            if (Smooth) f = f * f * (3 - 2 * f);
             double Mix(double x, double y) => x + (y - x) * f;
             return new EditKey { Time = time, PosX = Mix(a.PosX, b.PosX), PosY = Mix(a.PosY, b.PosY), Scale = Mix(a.Scale, b.Scale), Rotation = Mix(a.Rotation, b.Rotation), Opacity = Mix(a.Opacity, b.Opacity), VolumeDb = Mix(a.VolumeDb, b.VolumeDb) };
         }
@@ -255,6 +276,8 @@ public sealed partial class EditSegment
             ["transition"] = HasTransition ? Transition : "", ["transitionLen"] = TransitionLen, ["reverse"] = Reverse, ["freeze"] = Freeze,
             ["posX"] = PosX, ["posY"] = PosY, ["scale"] = Scale, ["rotation"] = Rotation, ["opacity"] = Opacity,
         };
+        if (HasCurve) o["curve"] = new JsonArray(Curve.Select(c => (JsonNode)new JsonObject { ["t"] = c.Time, ["speed"] = c.Speed }).ToArray());
+        if (Smooth) o["smooth"] = true;
         if (Keys.Count > 0)
             o["keys"] = new JsonArray(Keys.OrderBy(k => k.Time).Select(k => (JsonNode)new JsonObject
             {
@@ -262,6 +285,13 @@ public sealed partial class EditSegment
             }).ToArray());
         return o;
     }
+}
+
+/// <summary>A point of the speed curve: at this second of the original the clip runs at this speed.</summary>
+public sealed class EditPace
+{
+    public double Time { get; set; }
+    public double Speed { get; set; } = 1;
 }
 
 public sealed partial class EditTrack

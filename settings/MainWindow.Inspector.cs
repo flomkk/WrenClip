@@ -236,7 +236,7 @@ public partial class MainWindow
         var level = AddSlider(part, L.T("Pegel"), -24, 12, 1, () => MotionNow().VolumeDb, v => SetMotion(_ => { }, k => k.VolumeDb = v), Decibel, L.T("Nur mit Keyframe: zusätzlicher Pegel an dieser Stelle"), key: true);
         _fxRefresh.Add(() => level.IsEnabled = FxSegment is { Keys.Count: > 0 });
 
-        var add = FxButton(L.T("Keyframe setzen"), (_, _) => AddKeyframe(), L.T("Speichert die Werte an der Abspielposition; dazwischen wird linear gemischt."));
+        var add = FxButton(L.T("Keyframe setzen"), (_, _) => AddKeyframe(), L.T("Speichert die Werte an der Abspielposition; dazwischen bewegt sich das Bild von einem zum nächsten."));
         _fxKeyClear = FxButton(L.T("Löschen"), (_, _) => Change(_ =>
         {
             if (FxSegment is not { Keys.Count: > 0 } s) return false;
@@ -250,6 +250,9 @@ public partial class MainWindow
         both.Children.Add(add);
         both.Children.Add(_fxKeyClear);
         part.Children.Add(both);
+        Line(part);
+        var course = AddChoice(part, L.T("Verlauf"), [("even", L.T("Gleichmäßig")), ("soft", L.T("Weich"))], () => FxSegment?.Smooth == true ? "soft" : "even", v => { if (FxSegment is { } s) s.Smooth = v == "soft"; }, L.T("Weich: Die Bewegung läuft an jedem Keyframe sanft an und aus."));
+        _fxRefresh.Add(() => course.IsEnabled = FxSegment is { Keys.Count: > 1 });
         _fxRefresh.Add(() => _fxKeyClear.IsEnabled = FxSegment is { Keys.Count: > 0 });
     }
 
@@ -287,13 +290,25 @@ public partial class MainWindow
     {
         Section(page, L.T("Tempo"));
         var part = SegmentPart(page);
-        void Set(double speed) { foreach (var s in SelectedLive()) { s.Speed = speed; s.ResetRamp(); } }
-        SpeedChoice = AddChoice(part, "", [("0.25", "25 %"), ("0.5", "50 %"), ("1", "100 %"), ("2", "200 %"), ("4", "400 %")], () => (FxSegment?.Speed ?? 1).ToString("0.##", Inv), v => Set(double.Parse(v, Inv)));
+        void Set(double speed) { foreach (var s in SelectedLive()) { s.Speed = speed; s.Curve = []; s.ResetRamp(); } }
+        SpeedChoice = AddChoice(part, "", [("0.25", "25 %"), ("0.5", "50 %"), ("1", "100 %"), ("2", "200 %"), ("4", "400 %")], () => FxSegment is { HasCurve: true } ? "" : (FxSegment?.Speed ?? 1).ToString("0.##", Inv), v => Set(double.Parse(v, Inv)));
         AddSlider(part, L.T("Genau"), 25, 400, 5, () => (FxSegment?.Speed ?? 1) * 100, v => Set(v / 100), v => $"{v:0} %", L.T("Unter 100 % läuft das Segment langsamer, darüber schneller."));
         AddSwitch(part, L.T("Weiche Zeitlupe"), () => FxSegment?.Ramp ?? false, v => { foreach (var s in SelectedLive()) { s.Ramp = v; s.ResetRamp(); } },
             L.T("Das Tempo ändert sich am Anfang und am Ende des Segments sanft statt auf einen Schlag."));
         _rampRow = (FrameworkElement)part.Children[^1];
-        _fxRefresh.Add(() => _rampRow.IsEnabled = FxSegment is { } s && Math.Abs(s.Speed - 1) > 0.001);
+        _fxRefresh.Add(() => _rampRow.IsEnabled = FxSegment is { HasCurve: false } s && Math.Abs(s.Speed - 1) > 0.001);
+        var clear = FxButton(L.T("Zurücksetzen"), (_, _) => Change(_ => { if (FxSegment is not { Curve.Count: > 0 } s) return false; (s.Curve, s.Speed) = ([], 1); return true; }), L.T("Entfernt die Kurve, der Clip läuft wieder mit 100 %."));
+        (clear.Style, clear.Height, clear.MinHeight, clear.Width, clear.FontSize, clear.Padding, clear.Margin) = (Res("EdIconBtn"), 22, 0, double.NaN, 13, new Thickness(6, 0, 0, 0), new Thickness(0, 0, 0, 2));
+        clear.FontFamily = (FontFamily)FindResource("UiFont");
+        clear.Foreground = (Brush)FindResource("MutedBrush");
+        Section(part, L.T("Tempokurve"), clear);
+        var curve = new SpeedCurve { ToolTip = L.T("Klick setzt einen Punkt, Ziehen ändert das Tempo an dieser Stelle, Rechtsklick entfernt ihn. Oben ist schnell, unten langsam, die Linie in der Mitte sind 100 %.") };
+        System.Windows.Automation.AutomationProperties.SetName(curve, L.T("Tempokurve"));
+        curve.Grabbed += OnSliderGrabbed;
+        curve.Changed += () => { Timeline.Redraw(); LoadInspector(); };
+        curve.Released += () => { OnSliderReleased(); SaveDraft(); };
+        part.Children.Add(curve);
+        _fxRefresh.Add(() => { curve.Show(FxSegment, Timeline.Position); curve.IsEnabled = FxSegment is { Reverse: false, Freeze: false }; clear.Visibility = FxSegment is { Curve.Count: > 0 } ? Visibility.Visible : Visibility.Hidden; });
         Line(part);
         AddSwitch(part, L.T("Rückwärts abspielen"), () => FxSegment?.Reverse ?? false, v => { if (FxSegment is { } s) { s.Reverse = v; if (v) s.Freeze = false; } },
             L.T("Bild und Ton laufen im fertigen Clip rückwärts. Die Vorschau spielt vorwärts."));

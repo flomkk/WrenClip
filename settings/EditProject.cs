@@ -31,11 +31,12 @@ public sealed partial class EditSegment
     /// <summary>Plays backwards (a freeze frame stands still and a gap is black).</summary>
     public bool Backwards => Reverse && !Freeze && !Deleted;
     public bool InSequence => !Deleted || Gap;
-    public bool HasEffects => Math.Abs(Speed - 1) > 0.001 || Math.Abs(Volume) > 0.05 || FadeIn > 0 || FadeOut > 0;
+    public bool HasEffects => Math.Abs(Speed - 1) > 0.001 || Curve.Count > 0 || Math.Abs(Volume) > 0.05 || FadeIn > 0 || FadeOut > 0;
     public EditSegment Clone() { var c = (EditSegment)MemberwiseClone(); c.CloneFx(); return c; }  // effects: EditEffectsModel.cs
 
     // there is no ramp backwards or as a freeze frame (like MakePlan in the core)
-    public bool HasRamp => Ramp && !Reverse && !Freeze && !Deleted && Math.Abs(Speed - 1) > 0.01;
+    public bool HasCurve => Curve.Count > 0 && !Reverse && !Freeze && !Deleted;
+    public bool HasRamp => Ramp && Curve.Count == 0 && !Reverse && !Freeze && !Deleted && Math.Abs(Speed - 1) > 0.01;
     public double RampFrom => Math.Min(RampStart ?? Start, Start);
     public double RampTo => Math.Max(RampEnd ?? End, End);
     private double RampLength => HasRamp ? Math.Min(0.5, (RampTo - RampFrom) / 4) : 0;
@@ -46,6 +47,7 @@ public sealed partial class EditSegment
     // same computation as TimeMap in src/output/ClipEditor.cpp
     public double SpeedAt(double time)
     {
+        if (HasCurve) return CurveAt(time);
         double ramp = RampLength;
         return ramp <= 0 ? Speed : 1 + (Speed - 1) * Math.Clamp(Math.Min(time - RampFrom, RampTo - time) / ramp, 0, 1);
     }
@@ -55,12 +57,72 @@ public sealed partial class EditSegment
     {
         double ramp = RampLength, whole = RampTo - RampFrom;
         time = Limit(time, Start, End);
+        if (HasCurve) return CurveOutput(time);
         if (ramp <= 0) return (time - Start) / Speed;
         return Whole(time - RampFrom) - Whole(Start - RampFrom);
         double Part(double v) => ramp / (Speed - 1) * Math.Log(1 + (Speed - 1) * v / ramp);
         double Whole(double u) => u < ramp ? Part(u)
             : u <= whole - ramp ? Part(ramp) + (u - ramp) / Speed
             : 2 * Part(ramp) + (whole - 2 * ramp) / Speed - Part(whole - u);
+    }
+
+    private (double Time, double Speed)[] _dense = [];
+    private int _denseFor;
+
+    /// <summary>The curve with its soft course between the points, as 12 straight pieces each (the same in the core, MakePlan).</summary>
+    private (double Time, double Speed)[] Dense()
+    {
+        var key = new HashCode();
+        foreach (var c in Curve) { key.Add(c.Time); key.Add(c.Speed); }
+        int now = key.ToHashCode();
+        if (_dense.Length > 0 && now == _denseFor) return _dense;
+        var dense = new List<(double, double)> { (Curve[0].Time, Curve[0].Speed) };
+        for (int i = 1; i < Curve.Count; i++)
+        {
+            var (a, b) = (Curve[i - 1], Curve[i]);
+            if (b.Time - a.Time < 1e-6) continue;
+            for (int k = 1; k <= 12; k++)
+            {
+                double f = k / 12.0;
+                dense.Add((a.Time + (b.Time - a.Time) * f, a.Speed + (b.Speed - a.Speed) * f * f * (3 - 2 * f)));
+            }
+        }
+        (_dense, _denseFor) = ([.. dense], now);
+        return _dense;
+    }
+
+    private double CurveAt(double time)
+    {
+        var c0 = Dense();
+        if (time <= c0[0].Time) return c0[0].Speed;
+        for (int i = 1; i < c0.Length; i++)
+            if (time < c0[i].Time) return c0[i - 1].Speed + (c0[i].Speed - c0[i - 1].Speed) * (time - c0[i - 1].Time) / (c0[i].Time - c0[i - 1].Time);
+        return c0[^1].Speed;
+    }
+
+    private double CurveOutput(double time)
+    {
+        double sum = 0, from = Start, speed = CurveAt(Start);
+        foreach (var c in Dense())
+        {
+            if (c.Time <= Start) continue;
+            if (c.Time >= time) break;
+            Add(c.Time, c.Speed);
+        }
+        Add(time, CurveAt(time));
+        return sum;
+        void Add(double to, double then)
+        {
+            sum += Math.Abs(then - speed) < 1e-6 ? (to - from) / speed : (to - from) * Math.Log(then / speed) / (then - speed);
+            (from, speed) = (to, then);
+        }
+    }
+
+    /// <summary>The curve was changed: Speed is its average, for everything that only estimates.</summary>
+    public void CurveChanged()
+    {
+        Curve.Sort((a, b) => a.Time.CompareTo(b.Time));
+        if (HasCurve) Speed = Math.Clamp(Length / Math.Max(0.01, OutputLength), MinSpeed, MaxSpeed);
     }
 
     /// <summary>Clamp without an exception when the bounds cross (pieces too short): the lower one then applies.</summary>
@@ -81,7 +143,7 @@ public sealed partial class EditSegment
     /// <summary>Inverse of ToOutput (source time in forward direction, without reverse/freeze frame): used for splitting.</summary>
     public double SplitSource(double output)
     {
-        if (RampLength <= 0) return Limit(Start + output * Speed, Start, End);
+        if (RampLength <= 0 && !HasCurve) return Limit(Start + output * Speed, Start, End);
         double low = Start, high = End;
         for (int i = 0; i < 30; i++)
         {
@@ -389,7 +451,7 @@ public sealed partial class EditProject
     private static EditSegment AsGap(EditSegment s)
     {
         var gap = s.Clone();
-        if (s.HasRamp) (gap.Start, gap.End, gap.Speed) = (0, s.OutputLength, 1);  // the gap stays as long as the piece with its ramp was
+        if (s.HasRamp || s.HasCurve) (gap.Start, gap.End, gap.Speed) = (0, s.OutputLength, 1);  // the gap stays as long as the piece with its ramp was
         (gap.Deleted, gap.Gap, gap.Ramp, gap.FadeIn, gap.FadeOut) = (true, true, false, 0, 0);
         gap.ResetRamp();
         return gap;
@@ -544,7 +606,7 @@ public sealed partial class EditProject
     /// <summary>Everything that can move along when dragging an edge. The next step starts from this state again, otherwise the steps add up.</summary>
     public Action Snapshot()
     {
-        var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd)).ToList();
+        var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve)).ToList();
         var marks = Marks.Select(m => (m, m.Time)).ToList();
         var (titles, effects) = (Titles.ToList(), Effects.ToList());
         var bars = Bars.Select(t => (t, t.Start, t.End)).ToList();
@@ -552,8 +614,8 @@ public sealed partial class EditProject
         return () =>
         {
             Segments = segments.Select(x => x.s).ToList();
-            foreach (var (s, start, end, speed, ramp, rampStart, rampEnd) in segments)
-                (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd) = (start, end, speed, ramp, rampStart, rampEnd);
+            foreach (var (s, start, end, speed, ramp, rampStart, rampEnd, curve) in segments)
+                (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve) = (start, end, speed, ramp, rampStart, rampEnd, curve);
             foreach (var (m, time) in marks) m.Time = time;
             (Titles, Effects) = (titles.ToList(), effects.ToList());
             foreach (var (t, start, end) in bars) (t.Start, t.End) = (start, end);

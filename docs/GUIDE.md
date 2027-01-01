@@ -149,11 +149,11 @@ selection box, `Ctrl`/`Shift`-click extends or shrinks the selection; `Del` and 
 selected segments in one step. The header of each audio track has **M** (mute), **S** (solo), the lock (the
 track then no longer reacts to the volume line, mute and solo) and the arrow (collapse; the track stays in the export).
 
-- **Effects per segment:** speed 25–400% in steps or exactly (optionally with “Smooth slow motion”, i.e. a gentle change at both ends), volume −24 to +12 dB, fade in
+- **Effects per segment:** speed 25–400% in steps or exactly (optionally with “Smooth slow motion”, i.e. a gentle change at both ends, or with a speed curve: a click sets a point, dragging changes the speed there, a right-click removes it), volume −24 to +12 dB, fade in
   and out. For the whole clip: crop original, 16:9, 9:16, 1:1 or free. When splitting, the ramp continues across the cut, the length stays the same.
 - **Audio tracks:** volume, mute (M) and solo (S) per track. Muted tracks are missing from the finished clip. The preview plays
   all tracks that are turned on together. While the mix is on, you only hear the mix, because it already contains the others.
-- **Text (“Text” in the library):** four templates to start with; titles and texts as layers over the picture: text, time range in seconds of the finished clip,
+- **Text (“Text” in the library):** eight templates to start with (title, name, outline, neon, box, counter, corner, typing), a box or glow behind the letters and an entrance (typing, counting up to the number in the text, pop, rise, slide in); titles and texts as layers over the picture: text, time range in seconds of the finished clip,
   font, size, color, outline, bold/italic/shadow, position (grid and sliders), fade in and out. The preview in the picture is rough,
   the export draws the text sharply (re-encoding required).
   In the timeline a separate “Text” row shows the time ranges as bars: dragging moves them, dragging the edges changes
@@ -176,7 +176,7 @@ no libavfilter, so WrenClip computes the effects on the pictures and audio itsel
   fade, sharpen, vignette; the 16 filters in the library set these sliders. Applies to the whole sequence. When the player is paused, `wrenclip.exe --edit-still`
   lays a still with all effects (color, motion, transition, titles) over the monitor; “Effect preview” turns it off.
 - **“Picture”, “Motion” and “Speed” tabs, per segment:** transition at the start (dissolve, through black, through white, push, wipe, zoom, spin, whip pan, glitch, circle, flash, blur, stripes; 0.5/1/2 s, audio with constant power),
-  fades in and out of any length, motion (position, scale, rotation, opacity, level) with linear keyframes at the playhead, reverse, freeze frame.
+  fades in and out of any length, motion (position, scale, rotation, opacity, level) with keyframes at the playhead (even or soft movement between them), reverse, freeze frame.
   A transition holds the last frame of the previous segment, because there is no extra material (no handles). It is also shown while playing.
 - **“Effects” in the library:** a click puts an effect at the playhead. It is a bar above the video like a text: move it, drag its ends, Del removes it, several may overlap.
   Motion: zoom in, pan, shake, pulse, flash. Hide: pixelate, blur, depth, spotlight. Style: glitch, color shift, VHS, film grain, mirror, vignette, cinema bars.

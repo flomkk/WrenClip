@@ -52,7 +52,10 @@ class TitleRenderer {
  struct Sprite;
 
  private:
+  std::unique_ptr<Sprite> Counted(const Sprite& sprite, double part) const;
+
   std::vector<std::unique_ptr<Sprite>> sprites_;
+  int width_ = 0, height_ = 0;
 };
 
 // Writes an NV12 picture as a 24-bit BMP (preview only). maxWidth > 0 scales down.

@@ -27,6 +27,11 @@ struct EditSegment {
   struct Key {             // keyframe; time in seconds of the original, linearly blended in between
     double t = 0, posX = 0, posY = 0, scale = 1, rotation = 0, opacity = 1, volumeDb = 0;
   };
+  bool smooth = false;     // motion between keyframes starts and ends softly
+  struct Pace {            // speed curve: at this time of the original this speed, softly blended in between
+    double t = 0, speed = 1;
+  };
+  std::vector<Pace> curve; // not empty: replaces speed and ramp; points may lie outside the segment (after a cut)
   std::vector<Key> keys;   // not empty: replace the fixed values above; volumeDb is added to the segment volume
   // internal, set by the core from the transition (not read from the file): fade at start/end with constant power in the audio
   double fxIn = 0, fxOut = 0, ghost = 0;
@@ -62,6 +67,10 @@ struct EditTitle {
   bool bold = true, italic = false, shadow = true;
   double outline = 0;      // outline width as a fraction of font height (0 … 0.2)
   double fadeIn = 0, fadeOut = 0;
+  double pitch = 0, baseline = 0;  // line distance and baseline in parts of the font size, as the preview has them; 0 = as the font says
+  int box = -1;            // color of a box behind the text, -1 = none
+  int glow = -1;           // color of a soft light around the letters, -1 = none
+  std::string animation;   // type, count, pop, rise, slide; otherwise it is simply there
 };
 
 // An effect on the finished picture, below the texts (kinds: PictureFx.cpp). Times in seconds of the finished clip,

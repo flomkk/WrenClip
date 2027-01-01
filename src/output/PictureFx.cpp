@@ -33,7 +33,7 @@ AvFramePtr NewLike(const AVFrame& f) {
   out->format = AV_PIX_FMT_NV12;
   out->width = f.width;
   out->height = f.height;
-  AvCheck(av_frame_get_buffer(out.get(), 0), "Bild anlegen");
+  AvCheck(av_frame_get_buffer(out.get(), 0), "Bildpuffer");
   return out;
 }
 

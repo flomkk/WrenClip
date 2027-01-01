@@ -201,6 +201,9 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       seg.scale = s.value("scale", 1.0);
       seg.rotation = s.value("rotation", 0.0);
       seg.opacity = s.value("opacity", 1.0);
+      seg.smooth = s.value("smooth", false);
+      for (const json& c : s.value("curve", json::array()))
+        seg.curve.push_back({c.value("t", 0.0), std::clamp(c.value("speed", 1.0), 0.1, 10.0)});
       for (const json& k : s.value("keys", json::array())) {
         EditSegment::Key key;
         key.t = k.value("t", 0.0);
@@ -267,6 +270,11 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       title.outline = t.value("outline", 0.0);
       title.fadeIn = t.value("fadeIn", 0.0);
       title.fadeOut = t.value("fadeOut", 0.0);
+      title.pitch = std::clamp(t.value("pitch", 0.0), 0.0, 4.0);
+      title.baseline = std::clamp(t.value("baseline", 0.0), 0.0, 4.0);
+      title.box = t.value("box", -1);
+      title.glow = t.value("glow", -1);
+      title.animation = t.value("animation", "");
       spec.titles.push_back(std::move(title));
     }
     if (j.contains("audio")) {

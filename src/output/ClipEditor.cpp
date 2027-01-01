@@ -101,7 +101,27 @@ struct TimeMap {
   double length = 0, speed = 1, ramp = 0;
   double lead = 0, whole = 0;  // The ramp applies for `whole` seconds, the segment starts `lead` seconds into it
 
+  struct Knot {
+    double u, speed, out;  // second in the original, speed there, second in the finished clip
+  };
+  std::vector<Knot> curve;
+
   explicit TimeMap(const EditSegment& s) : length(s.end - s.start), speed(s.gap ? 1 : s.speed) {
+    if (!s.curve.empty() && !s.gap) {
+      const auto at = [&](double t) {
+        const auto& c = s.curve;
+        if (t <= c.front().t) return c.front().speed;
+        for (size_t i = 1; i < c.size(); ++i)
+          if (t < c[i].t) return c[i - 1].speed + (c[i].speed - c[i - 1].speed) * (t - c[i - 1].t) / (c[i].t - c[i - 1].t);
+        return c.back().speed;
+      };
+      curve.push_back({0, at(s.start), 0});
+      const auto add = [&](double u, double v) { curve.push_back({u, v, curve.back().out + Stretch(u - curve.back().u, curve.back().speed, v)}); };
+      for (const EditSegment::Pace& p : s.curve)
+        if (p.t > s.start + 1e-6 && p.t < s.end - 1e-6) add(p.t - s.start, p.speed);
+      add(length, at(s.end));
+      return;
+    }
     if (s.ramp && !s.gap && std::abs(speed - 1) > 0.01) {
       const double from = s.rampStart >= 0 ? std::min(s.rampStart, s.start) : s.start, to = std::max(s.rampEnd, s.end);
       lead = s.start - from;
@@ -109,13 +129,29 @@ struct TimeMap {
       ramp = std::min(0.5, whole / 4);
     }
   }
+  // how long it takes to pass u seconds while the speed goes evenly from a to b
+  static double Stretch(double u, double a, double b) { return std::abs(b - a) < 1e-6 ? u / a : u * std::log(b / a) / (b - a); }
+  size_t KnotBefore(double u) const {
+    size_t i = 0;
+    while (i + 2 < curve.size() && u >= curve[i + 1].u) ++i;
+    return i;
+  }
+  bool Steady() const { return curve.empty() && ramp <= 0; }
   double SpeedAt(double u) const {
+    if (!curve.empty()) {
+      const Knot &a = curve[KnotBefore(u)], &b = curve[KnotBefore(u) + 1];
+      return b.u > a.u ? a.speed + (b.speed - a.speed) * std::clamp((u - a.u) / (b.u - a.u), 0.0, 1.0) : a.speed;
+    }
     if (ramp <= 0) return speed;
     const double edge = std::clamp(std::min(lead + u, whole - lead - u) / ramp, 0.0, 1.0);
     return 1 + (speed - 1) * edge;
   }
   double ToOutput(double u) const {
     u = std::clamp(u, 0.0, length);
+    if (!curve.empty()) {
+      const Knot& a = curve[KnotBefore(u)];
+      return a.out + Stretch(u - a.u, a.speed, SpeedAt(u));
+    }
     if (ramp <= 0) return u / speed;
     return Whole(lead + u) - Whole(lead);
   }
@@ -131,7 +167,7 @@ struct TimeMap {
   // Inverse of ToOutput: seconds in the original's segment for a time in the finished clip
   double ToSource(double out) const {
     out = std::clamp(out, 0.0, OutputLength());
-    if (ramp <= 0) return std::clamp(out * speed, 0.0, length);
+    if (Steady()) return std::clamp(out * speed, 0.0, length);
     double low = 0, high = length;
     for (int i = 0; i < 30; ++i) {
       const double middle = (low + high) / 2;
@@ -166,7 +202,7 @@ class TempoChanger {
  private:
   static constexpr int kHop = 768, kWindow = 2 * kHop, kSearch = 384;
 
-  bool Unchanged() const { return map_.ramp <= 0 && std::abs(map_.speed - 1) < 0.001; }
+  bool Unchanged() const { return map_.Steady() && std::abs(map_.speed - 1) < 0.001; }
   const float* At(int64_t frame) const { return in_.data() + (frame - inStart_) * 2; }
 
   void Process(std::vector<float>& out) {
@@ -242,7 +278,8 @@ MotionValues ValuesAt(const EditSegment& s, double t) {
   for (size_t i = 0; i + 1 < s.keys.size(); ++i) {
     const EditSegment::Key &a = s.keys[i], &b = s.keys[i + 1];
     if (t >= b.t) continue;
-    const double f = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1;
+    double f = b.t > a.t ? (t - a.t) / (b.t - a.t) : 1;
+    if (s.smooth) f = f * f * (3 - 2 * f);
     const MotionValues x = from(a), y = from(b);
     const auto mix = [f](double p, double q) { return p + (q - p) * f; };
     return {mix(x.x, y.x), mix(x.y, y.y), mix(x.scale, y.scale), mix(x.rotation, y.rotation), mix(x.opacity, y.opacity), mix(x.volumeDb, y.volumeDb)};
@@ -1044,7 +1081,24 @@ EditSpec MakePlan(const EditSpec& spec) {
   EditSpec plan = spec;
   for (EditSegment& s : plan.segments) {
     std::sort(s.keys.begin(), s.keys.end(), [](const EditSegment::Key& a, const EditSegment::Key& b) { return a.t < b.t; });
-    if (s.reverse || s.freeze) s.ramp = false;
+    std::sort(s.curve.begin(), s.curve.end(), [](const EditSegment::Pace& a, const EditSegment::Pace& b) { return a.t < b.t; });
+    if (s.reverse || s.freeze) {
+      s.ramp = false;
+      s.curve.clear();
+    }
+    // soft course between the points: 12 straight pieces each, exactly like EditSegment.Dense in the preview
+    if (s.curve.size() > 1) {
+      std::vector<EditSegment::Pace> dense{s.curve.front()};
+      for (size_t i = 1; i < s.curve.size(); ++i) {
+        const auto a = s.curve[i - 1], b = s.curve[i];
+        if (b.t - a.t < 1e-6) continue;
+        for (int k = 1; k <= 12; ++k) {
+          const double f = k / 12.0;
+          dense.push_back({a.t + (b.t - a.t) * f, a.speed + (b.speed - a.speed) * f * f * (3 - 2 * f)});
+        }
+      }
+      s.curve = std::move(dense);
+    }
     s.fxIn = s.fxOut = s.ghost = 0;
     s.fxInVideo = s.fxInWhite = s.fxOutVideo = s.fxOutWhite = false;
   }

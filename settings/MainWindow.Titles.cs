@@ -86,6 +86,7 @@ public partial class MainWindow
     {
         var layer = new TitleLayer { Text = L.T("Dein Text"), End = 3 };
         look?.Invoke(layer);
+        if (layer.Animation == "count") layer.Text = L.T("25 Kills");  // counts up to the number in the text
         AddBar(layer, p => p.Titles.Add(layer));
     }
 
@@ -112,10 +113,14 @@ public partial class MainWindow
 
     private static (string Name, Action<TitleLayer> Look)[] TextTemplates =>
     [
-        (L.T("Titel"), t => (t.Font, t.Size, t.Y) = ("Onest", 0.13, 0.5)),
-        (L.T("Name##Textvorlage"), t => (t.Font, t.Size, t.X, t.Y) = ("Onest", 0.055, 0.16, 0.88)),
-        (L.T("Kontur"), t => (t.Font, t.Size, t.Outline, t.Shadow, t.Y) = ("Impact", 0.14, 0.09, false, 0.5)),
+        (L.T("Titel"), t => (t.Font, t.Size, t.Y, t.Animation) = ("Onest", 0.13, 0.5, "rise")),
+        (L.T("Name##Textvorlage"), t => (t.Font, t.Size, t.X, t.Y, t.Color, t.Box, t.Shadow, t.Animation) = ("Onest", 0.05, 0.16, 0.88, "#000000", "#F2B01E", false, "slide")),
+        (L.T("Kontur"), t => (t.Font, t.Size, t.Outline, t.Shadow, t.Y, t.Animation) = ("Impact", 0.14, 0.09, false, 0.5, "pop")),
+        (L.T("Neon"), t => (t.Font, t.Size, t.Y, t.Color, t.Glow, t.Shadow) = ("Onest", 0.12, 0.5, "#FFE9B8", "#F2B01E", false)),
+        (L.T("Kasten"), t => (t.Font, t.Size, t.Y, t.Box, t.Shadow) = ("Onest", 0.06, 0.85, "#000000", false)),
+        (L.T("Zähler"), t => (t.Font, t.Size, t.Y, t.Color, t.Animation) = ("Onest", 0.16, 0.5, "#FF5C5C", "count")),
         (L.T("Ecke"), t => (t.Font, t.Size, t.X, t.Y, t.Color) = ("Bahnschrift", 0.05, 0.88, 0.12, "#F2B01E")),
+        (L.T("Tippen"), t => (t.Font, t.Size, t.Y, t.Animation) = ("Consolas", 0.07, 0.8, "type")),
     ];
 
     private void BuildTextPage()
@@ -182,18 +187,19 @@ public partial class MainWindow
 
     private void BuildTitlePageLater() => Dispatcher.BeginInvoke(new Action(() => { if (Timeline.SelectedBar != null && EditTitlePage.IsVisible) BuildTitlePage(); }), System.Windows.Threading.DispatcherPriority.Background);
 
-    private WrapPanel Swatches(Func<string> current, Action<string> set)
+    private WrapPanel Swatches(Func<string> current, Action<string> set, bool none = false)
     {
         var wrap = new WrapPanel();
-        for (int i = 0; i < TitleColors.Length; i++)
+        for (int i = none ? -1 : 0; i < TitleColors.Length; i++)
         {
-            string color = TitleColors[i];
-            string name = ColourText(i);
+            string color = i < 0 ? "" : TitleColors[i];
+            string name = i < 0 ? L.T("Aus") : ColourText(i);
             bool on = string.Equals(current(), color, StringComparison.OrdinalIgnoreCase);
             var swatch = new Border
             {
                 Width = 24, Height = 24, CornerRadius = new CornerRadius(4), Margin = new Thickness(6, 0, 0, 0), Cursor = Cursors.Hand,
-                Background = new SolidColorBrush(Rgb(color, 1)),
+                Background = i < 0 ? Brushes.Transparent : new SolidColorBrush(Rgb(color, 1)),
+                Child = i < 0 ? new System.Windows.Shapes.Line { X1 = 3, Y1 = 17, X2 = 17, Y2 = 3, Stroke = (Brush)FindResource("MutedBrush"), StrokeThickness = 1.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null,
                 BorderThickness = new Thickness(on ? 2.5 : 1), ToolTip = name,
             };
             swatch.SetResourceReference(Border.BorderBrushProperty, on ? "AccentBrush" : "StrokeStrongBrush");
@@ -294,6 +300,8 @@ public partial class MainWindow
         OptionRow(page, L.T("Farbe"), Swatches(() => l.Color, c => l.Color = c));
         OptionRow(page, L.T("Kontur"), Swatches(() => l.OutlineColor, c => l.OutlineColor = c));
         page.Children.Add(Slide(L.T("Konturbreite"), 0, 20, l.Outline * 100, v => v < 0.5 ? L.T("Aus") : $"{v:0} %", v => l.Outline = v / 100));
+        OptionRow(page, L.T("Kasten"), Swatches(() => l.Box, c => l.Box = c, none: true), L.T("Farbige Fläche hinter dem Text"));
+        OptionRow(page, L.T("Leuchten"), Swatches(() => l.Glow, c => l.Glow = c, none: true), L.T("Weiches Licht um die Buchstaben"));
         var shadow = new CheckBox { Style = Res("Switch"), IsChecked = l.Shadow };
         System.Windows.Automation.AutomationProperties.SetName(shadow, L.T("Schatten"));
         shadow.Click += (_, _) => { EndTitleGrab(); TitleEdit(_ => l.Shadow = shadow.IsChecked == true); EndTitleGrab(); };
@@ -316,6 +324,12 @@ public partial class MainWindow
         page.Children.Add(Slide(L.T("Senkrecht"), 0, 100, l.Y * 100, v => $"{v:0} %", v => l.Y = v / 100));
 
         BarTimes(page, l);
+        Section(page, L.T("Animation"));
+        (string Id, string Name)[] ways = [("", L.T("Keine##Animation")), ("type", L.T("Tippen")), ("count", L.T("Hochzählen")), ("pop", L.T("Aufspringen")), ("rise", L.T("Aufsteigen")), ("slide", L.T("Hereingleiten"))];
+        var way = new ComboBox { Width = 150, Height = 30, MinHeight = 30, ItemsSource = ways.Select(w => w.Name).ToList(), SelectedIndex = Math.Max(0, Array.FindIndex(ways, w => w.Id == l.Animation)) };
+        way.SelectionChanged += (_, _) => { if (_edLoading || way.SelectedIndex < 0) return; EndTitleGrab(); TitleEdit(x => x.Animation = ways[way.SelectedIndex].Id); EndTitleGrab(); };
+        System.Windows.Automation.AutomationProperties.SetName(way, L.T("Animation"));
+        OptionRow(page, L.T("Auftritt"), way, L.T("So erscheint der Text. Hochzählen beginnt bei 0 und endet bei der Zahl im Text."));
         (string, double)[] fades = [(L.T("Aus"), 0), (L.T("0,5 s"), 0.5), ("1 s", 1)];
         OptionRow(page, L.T("Einblenden"), SegBox(fades, l.FadeIn, v => l.FadeIn = v));
         OptionRow(page, L.T("Ausblenden##Blende"), SegBox(fades, l.FadeOut, v => l.FadeOut = v));
@@ -334,10 +348,18 @@ public partial class MainWindow
             _titleOverlay.Set([], 0, new Rect(0, 0, 0, 0));
             return;
         }
-        double at = Timeline.SeqPosition;
+        ShowTitles(Timeline.SeqPosition);
+    }
+
+    /// <summary>True while one of the texts moves.</summary>
+    private bool ShowTitles(double at)
+    {
+        if (_titleOverlay == null || _edit == null || _edit.Titles.Count == 0) return false;
         var (x, y, w, h) = (PictureRect().X, PictureRect().Y, PictureRect().Width, PictureRect().Height);
         var area = new Rect(x + _edit.CropX * w, y + _edit.CropY * h, _edit.CropW * w, _edit.CropH * h);
-        _titleOverlay.Set(_edit.Titles.Where(t => at >= t.Start && at < t.End).ToList(), at, area);
+        var shown = _edit.Titles.Where(t => t.At(at)).ToList();
+        _titleOverlay.Set(shown, at, area);
+        return shown.Any(t => t.Animation != "" && at < t.Start + t.AnimationLength || t.FadeIn > 0 && at < t.Start + t.FadeIn || t.FadeOut > 0 && at > t.End - t.FadeOut);
     }
 
     /// <summary>Drawn titles: fill, outline and shadow as in the export, just without its fine details.</summary>
@@ -363,30 +385,63 @@ public partial class MainWindow
                 double alpha = 1;
                 if (t.FadeIn > 0) alpha = Math.Min(alpha, (_at - t.Start) / t.FadeIn);
                 if (t.FadeOut > 0) alpha = Math.Min(alpha, (t.End - _at) / t.FadeOut);
-                Draw(dc, t, _area, Math.Clamp(alpha, 0, 1), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                double length = t.AnimationLength;
+                Draw(dc, t, _area, Math.Clamp(alpha, 0, 1), VisualTreeHelper.GetDpi(this).PixelsPerDip, t.Animation != "" && length > 0 ? Math.Clamp((_at - t.Start) / length, 0, 1) : 1);
             }
         }
 
-        public static void Draw(DrawingContext dc, TitleLayer t, Rect area, double alpha, double dpi)
+        public static void Draw(DrawingContext dc, TitleLayer t, Rect area, double alpha, double dpi, double p = 1)
         {
             if (string.IsNullOrWhiteSpace(t.Text) || area.Height < 10) return;
-            var face = new Typeface(t.Font == "Onest" ? (FontFamily)Application.Current.FindResource("UiFont") : new FontFamily(t.Font), t.Italic ? FontStyles.Italic : FontStyles.Normal, t.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal);
-            double size = Math.Max(6, t.Size * area.Height);
-            var text = new FormattedText(t.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, Brushes.White, dpi)
+            var face = new Typeface(TitleLayer.Family(t.Font), t.Italic ? FontStyles.Italic : FontStyles.Normal, t.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal);
+            double size = Math.Max(6, t.Size * area.Height), soft = 1 - Math.Pow(1 - p, 3);  // p = progress of the animation, same ways as in the core
+            string words = t.Animation == "count" && p < 1 ? Counted(t.Text, soft) : t.Text;
+            var text = new FormattedText(words, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, Brushes.White, dpi)
             {
                 TextAlignment = TextAlignment.Center,
-                MaxTextWidth = Math.Max(20, area.Width * 0.94),
+                MaxTextWidth = Math.Max(20, area.Width * 0.9),
             };
-            var origin = new Point(area.X + t.X * area.Width - text.MaxTextWidth / 2, area.Y + t.Y * area.Height - text.Height / 2);
+            var center = new Point(area.X + t.X * area.Width, area.Y + t.Y * area.Height);
+            if (t.Animation == "rise") (center.Y, alpha) = (center.Y + (1 - soft) * area.Height * 0.08, alpha * p);
+            if (t.Animation == "slide") (center.X, alpha) = (center.X - (1 - soft) * area.Width * 0.12, alpha * p);
+            int pushed = 0;
+            if (t.Animation == "pop" && p < 1)
+            {
+                double scale = Math.Max(0.05, 0.4 + 0.6 * (1 + 2.2 * Math.Pow(p - 1, 3) + 1.2 * Math.Pow(p - 1, 2)));
+                alpha *= Math.Min(1, p * 3);
+                dc.PushTransform(new ScaleTransform(scale, scale, center.X, center.Y));
+                pushed++;
+            }
+            var origin = new Point(center.X - text.MaxTextWidth / 2, center.Y - text.Height / 2);
             var geometry = text.BuildGeometry(origin);
-            if (t.Shadow)
+            var box = new Rect(center.X - text.Width / 2 - size * 0.3, origin.Y - size * 0.1, text.Width + size * 0.6, text.Height + size * 0.2);
+            if (t.Box != "")
+            {
+                if (t.Shadow) dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(alpha * 120), 0, 0, 0)), null, Rect.Offset(box, size * 0.05, size * 0.05), size / 12, size / 12);
+                dc.DrawRoundedRectangle(new SolidColorBrush(Rgb(t.Box, alpha)), null, box, size / 12, size / 12);
+            }
+            if (t.Animation == "type" && p < 1)
+            {
+                int typed = (int)(words.Length * p);
+                dc.PushClip((typed > 0 ? text.BuildHighlightGeometry(origin, 0, typed) : null) ?? Geometry.Empty);
+                pushed++;
+            }
+            if (t.Glow != "")
+                for (int i = 7; i >= 1; i--) dc.DrawGeometry(null, new Pen(new SolidColorBrush(Rgb(t.Glow, alpha * 0.2)), size * 0.075 * i) { LineJoin = PenLineJoin.Round }, geometry);
+            if (t.Shadow && t.Box == "")
             {
                 var shadow = geometry.Clone();
                 shadow.Transform = new TranslateTransform(size * 0.05, size * 0.05);
                 dc.DrawGeometry(new SolidColorBrush(Color.FromArgb((byte)(alpha * 150), 0, 0, 0)), null, shadow);
             }
-            var pen = t.Outline > 0.004 ? new Pen(new SolidColorBrush(Rgb(t.OutlineColor, alpha)), Math.Max(1, size * t.Outline)) { LineJoin = PenLineJoin.Round } : null;
-            dc.DrawGeometry(new SolidColorBrush(Rgb(t.Color, alpha)), pen, geometry);
+            var pen = t.Outline > 0.004 ? new Pen(new SolidColorBrush(Rgb(t.OutlineColor, alpha)), Math.Max(1, size * t.Outline * 2)) { LineJoin = PenLineJoin.Round } : null;
+            if (pen != null) dc.DrawGeometry(null, pen, geometry);  // behind the letters, so they keep their full width
+            dc.DrawGeometry(new SolidColorBrush(Rgb(t.Color, alpha)), null, geometry);
+            for (; pushed > 0; pushed--) dc.Pop();
         }
+
+        /// <summary>The first number in the text, only counted up so far.</summary>
+        private static string Counted(string text, double part) =>
+            new System.Text.RegularExpressions.Regex("[0-9]{1,9}").Replace(text, m => Math.Round(double.Parse(m.Value, CultureInfo.InvariantCulture) * part).ToString("0", CultureInfo.InvariantCulture), 1);
     }
 }

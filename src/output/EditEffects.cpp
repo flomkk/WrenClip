@@ -268,7 +268,10 @@ void BlendFrames(const AVFrame& a, const AVFrame& b, AVFrame& out, double weight
 struct TitleRenderer::Sprite {
   EditTitle title;
   int w = 0, h = 0, left = 0, top = 0;
-  std::vector<uint8_t> fill, outline, shadow;
+  std::vector<uint8_t> fill, outline, shadow, box, glow;
+  // for typing: how far each line of the text reaches to the right after every letter
+  int margin = 0, lineHeight = 1;
+  std::vector<std::vector<int>> reach;
 };
 
 namespace {
@@ -357,7 +360,7 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
   };
   const auto marginFor = [&](int size) {
     const int r = static_cast<int>(std::lround(std::clamp(t.outline, 0.0, 0.25) * size));
-    return r + (t.shadow ? std::max(2, size / 18) : 0) + (t.shadow ? std::max(1, size / 25) : 0) + 4;
+    return r + (t.box >= 0 ? size * 2 / 5 : 0) + (t.glow >= 0 ? size / 2 : 0) + (t.shadow ? std::max(2, size / 18) : 0) + (t.shadow ? std::max(1, size / 25) : 0) + 4;
   };
   // Text at most 90 % of the picture width: wrap longer lines; a single word that is too long shrinks the font
   const auto limitFor = [&](int size) { return std::max(16, static_cast<int>(W * 0.9) - 2 * marginFor(size)); };
@@ -377,13 +380,35 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
     px = std::max(8, static_cast<int>(px * static_cast<double>(limit) / widest * 0.98));
     openFont(px);
   }
-  RECT rc{0, 0, 0, 0};
-  DrawTextW(dc, text.c_str(), -1, &rc, DT_CALCRECT | DT_NOPREFIX);
-  const bool wrap = rc.right > limitFor(px);
-  if (wrap) {
-    rc = RECT{0, 0, limitFor(px), 0};
-    DrawTextW(dc, text.c_str(), -1, &rc, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+  // Own line breaks and line distances, so that the finished clip looks exactly like the preview
+  TEXTMETRICW metric{};
+  GetTextMetricsW(dc, &metric);
+  const int pitch = std::max(1, t.pitch > 0 ? static_cast<int>(std::lround(t.pitch * px)) : static_cast<int>(metric.tmHeight));
+  const int baseline = t.baseline > 0 ? static_cast<int>(std::lround(t.baseline * px)) : static_cast<int>(metric.tmAscent);
+  const auto width = [&](const std::wstring& line, size_t n) {
+    SIZE extent{};
+    GetTextExtentPoint32W(dc, line.c_str(), static_cast<int>(n), &extent);
+    return static_cast<int>(extent.cx);
+  };
+  std::vector<std::wstring> lines{L""};
+  for (size_t from = 0; from < text.size();) {
+    if (text[from] == L'\n' || text[from] == L'\r') {
+      if (text[from] == L'\n') lines.emplace_back();
+      ++from;
+      continue;
+    }
+    size_t to = text.find_first_of(L" \r\n", from + 1);
+    if (to == std::wstring::npos) to = text.size();
+    std::wstring piece = text.substr(from, to - from);
+    if (!lines.back().empty() && width(lines.back() + piece, lines.back().size() + piece.size()) > limitFor(px)) {
+      lines.emplace_back();
+      if (piece[0] == L' ') piece.erase(0, 1);
+    }
+    lines.back() += piece;
+    from = to;
   }
+  RECT rc{0, 0, 0, static_cast<LONG>(lines.size()) * pitch};
+  for (const std::wstring& line : lines) rc.right = std::max(rc.right, static_cast<LONG>(width(line, line.size())));
   const int ring = static_cast<int>(std::lround(std::clamp(t.outline, 0.0, 0.25) * px));
   const int shadowOffset = t.shadow ? std::max(2, px / 18) : 0, shadowBlur = t.shadow ? std::max(1, px / 25) : 0;
   const int margin = marginFor(px);
@@ -411,9 +436,19 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
   std::memset(bits, 0, static_cast<size_t>(s->w) * s->h * 4);
   SetBkMode(dc, TRANSPARENT);
   SetTextColor(dc, RGB(255, 255, 255));
-  RECT target{margin, margin, margin + rc.right, margin + rc.bottom};
-  DrawTextW(dc, text.c_str(), -1, &target, DT_CENTER | DT_NOPREFIX | (wrap ? DT_WORDBREAK : 0));
+  SetTextAlign(dc, TA_LEFT | TA_BASELINE | TA_NOUPDATECP);
+  for (size_t i = 0; i < lines.size(); ++i)
+    TextOutW(dc, margin + (static_cast<int>(rc.right) - width(lines[i], lines[i].size())) / 2, margin + static_cast<int>(i) * pitch + baseline, lines[i].c_str(), static_cast<int>(lines[i].size()));
   GdiFlush();
+  s->margin = margin;
+  s->lineHeight = pitch;
+  if (t.animation == "type")
+    for (const std::wstring& line : lines) {
+      const int left = margin + (static_cast<int>(rc.right) - width(line, line.size())) / 2;
+      std::vector<int> right;
+      for (size_t i = 1; i <= line.size(); ++i) right.push_back(left + width(line, i));
+      s->reach.push_back(std::move(right));
+    }
   s->fill.resize(static_cast<size_t>(s->w) * s->h);
   const uint8_t* p = static_cast<const uint8_t*>(bits);
   for (size_t i = 0; i < s->fill.size(); ++i) s->fill[i] = p[i * 4 + 1];
@@ -441,8 +476,24 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
         }
       }
   }
+  if (t.glow >= 0) {  // light: the letters, widely blurred and strengthened
+    s->glow = ring > 0 ? s->outline : s->fill;
+    BoxBlur(s->glow, s->w, s->h, std::max(1, px / 9));
+    BoxBlur(s->glow, s->w, s->h, std::max(1, px / 9));
+    for (uint8_t& v : s->glow) v = static_cast<uint8_t>(std::min(255, v * 2));
+  }
+  if (t.box >= 0) {  // box with slightly rounded corners around the text
+    const int padX = px * 3 / 10, padY = px / 10, radius = std::max(1, px / 12);
+    const int bx0 = margin - padX, by0 = margin - padY, bx1 = margin + static_cast<int>(rc.right) + padX, by1 = margin + static_cast<int>(rc.bottom) + padY;
+    s->box.assign(s->fill.size(), 0);
+    for (int y = std::max(0, by0); y < std::min(s->h, by1); ++y)
+      for (int x = std::max(0, bx0); x < std::min(s->w, bx1); ++x) {
+        const double dx = std::max({bx0 + radius - x - 0.5, x + 0.5 - (bx1 - radius), 0.0}), dy = std::max({by0 + radius - y - 0.5, y + 0.5 - (by1 - radius), 0.0});
+        s->box[static_cast<size_t>(y) * s->w + x] = static_cast<uint8_t>(255 * std::clamp(radius - std::sqrt(dx * dx + dy * dy) + 0.5, 0.0, 1.0));
+      }
+  }
   if (t.shadow) {  // shadow: shape of the text (including outline), offset and blurred
-    const std::vector<uint8_t>& base = ring > 0 ? s->outline : s->fill;
+    const std::vector<uint8_t>& base = !s->box.empty() ? s->box : ring > 0 ? s->outline : s->fill;
     s->shadow.assign(base.size(), 0);
     for (int y = 0; y < s->h; ++y)
       for (int x = 0; x < s->w; ++x) {
@@ -456,7 +507,7 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
 
 } // namespace
 
-TitleRenderer::TitleRenderer(const std::vector<EditTitle>& titles, int width, int height) {
+TitleRenderer::TitleRenderer(const std::vector<EditTitle>& titles, int width, int height) : width_(width), height_(height) {
   for (const EditTitle& t : titles) {
     if (t.text.empty() || !(t.end > t.start)) continue;
     auto s = BuildSprite(t, width, height);
@@ -467,6 +518,18 @@ TitleRenderer::TitleRenderer(const std::vector<EditTitle>& titles, int width, in
 }
 
 TitleRenderer::~TitleRenderer() = default;
+
+// The text with its first number counted up only so far; empty if there is no number in it
+std::unique_ptr<TitleRenderer::Sprite> TitleRenderer::Counted(const Sprite& sprite, double part) const {
+  const std::string& text = sprite.title.text;
+  const size_t from = text.find_first_of("0123456789");
+  if (from == std::string::npos) return nullptr;
+  size_t to = from;
+  while (to < text.size() && to - from < 9 && text[to] >= '0' && text[to] <= '9') ++to;
+  EditTitle now = sprite.title;
+  now.text.replace(from, to - from, std::to_string(std::lround(std::stod(text.substr(from, to - from)) * part)));
+  return BuildSprite(now, width_, height_);
+}
 
 bool TitleRenderer::Active(double time) const {
   for (const auto& sp : sprites_)
@@ -482,9 +545,72 @@ void TitleRenderer::Draw(AVFrame& f, double time) {
     if (t.fadeIn > 0) alpha = std::min(alpha, (time - t.start) / t.fadeIn);
     if (t.fadeOut > 0) alpha = std::min(alpha, (t.end - time) / t.fadeOut);
     alpha = std::clamp(alpha, 0.0, 1.0);
-    if (!sp->shadow.empty()) Overlay(f, sp->shadow, sp->w, sp->h, sp->left, sp->top, 0x000000, alpha);
-    if (!sp->outline.empty()) Overlay(f, sp->outline, sp->w, sp->h, sp->left, sp->top, t.outlineColor, alpha);
-    Overlay(f, sp->fill, sp->w, sp->h, sp->left, sp->top, t.color, alpha);
+
+    // animation at the start (the same times and ways as TitleOverlay in MainWindow.Titles.cs)
+    const size_t letters = Utf8ToWide(t.text).size();
+    const double length = std::min((t.end - t.start) * 0.7, t.animation == "type" ? static_cast<double>(letters) * 0.06 : t.animation == "count" ? 1.5 : 0.4);
+    const double p = length > 0 ? std::clamp((time - t.start) / length, 0.0, 1.0) : 1, soft = 1 - std::pow(1 - p, 3);
+    int left = sp->left, top = sp->top, w = sp->w, h = sp->h;
+    double scale = 1;
+    const TitleRenderer::Sprite* shown = sp.get();
+    std::unique_ptr<TitleRenderer::Sprite> changed;
+    if (t.animation == "rise") {
+      top += static_cast<int>(std::lround((1 - soft) * height_ * 0.08));
+      alpha *= p;
+    } else if (t.animation == "slide") {
+      left -= static_cast<int>(std::lround((1 - soft) * width_ * 0.12));
+      alpha *= p;
+    } else if (t.animation == "pop" && p < 1) {  // grows a little too large and settles
+      const double back = 1 + 2.2 * std::pow(p - 1, 3) + 1.2 * std::pow(p - 1, 2);
+      scale = std::max(0.05, 0.4 + 0.6 * back);
+      alpha *= std::min(1.0, p * 3);
+    } else if (t.animation == "count" && p < 1) {
+      changed = Counted(*sp, soft);
+      if (changed) {
+        shown = changed.get();
+        w = shown->w;
+        h = shown->h;
+        left = static_cast<int>(std::lround(t.x * width_ - w / 2.0));
+        top = static_cast<int>(std::lround(t.y * height_ - h / 2.0));
+      }
+    }
+    int typed = t.animation == "type" && p < 1 ? static_cast<int>(static_cast<double>(letters) * p) : -1;
+    const auto lay = [&](const std::vector<uint8_t>& mask, unsigned color, bool letter) {
+      if (mask.empty()) return;
+      if (typed >= 0 && letter) {
+        std::vector<uint8_t> part = mask;
+        int rest = typed;
+        for (size_t line = 0; line < sp->reach.size(); ++line) {
+          const auto& reach = sp->reach[line];
+          const int shownHere = std::clamp(rest, 0, static_cast<int>(reach.size()));
+          rest -= static_cast<int>(reach.size()) + 1;
+          if (shownHere == static_cast<int>(reach.size())) continue;
+          const int from = shownHere == 0 ? 0 : reach[static_cast<size_t>(shownHere - 1)];
+          const int y0 = line == 0 ? 0 : sp->margin + static_cast<int>(line) * sp->lineHeight, y1 = line + 1 == sp->reach.size() ? h : std::min(h, sp->margin + static_cast<int>(line + 1) * sp->lineHeight);
+          for (int y = y0; y < y1; ++y) std::fill(part.begin() + static_cast<ptrdiff_t>(y) * w + std::min(from, w), part.begin() + static_cast<ptrdiff_t>(y + 1) * w, static_cast<uint8_t>(0));
+        }
+        Overlay(f, part, w, h, left, top, color, alpha);
+      } else if (scale != 1) {
+        const int sw = std::max(1, static_cast<int>(w * scale)), sh = std::max(1, static_cast<int>(h * scale));
+        std::vector<uint8_t> sized(static_cast<size_t>(sw) * sh);
+        for (int y = 0; y < sh; ++y)
+          for (int x = 0; x < sw; ++x) {
+            const double fx = std::clamp((x + 0.5) / scale - 0.5, 0.0, w - 1.0), fy = std::clamp((y + 0.5) / scale - 0.5, 0.0, h - 1.0);
+            const int x0 = static_cast<int>(fx), y0 = static_cast<int>(fy), x1 = std::min(x0 + 1, w - 1), y1 = std::min(y0 + 1, h - 1);
+            const auto at = [&](int px, int py) { return static_cast<double>(mask[static_cast<size_t>(py) * w + px]); };
+            const double a = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * (fx - x0), b = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * (fx - x0);
+            sized[static_cast<size_t>(y) * sw + x] = static_cast<uint8_t>(a + (b - a) * (fy - y0) + 0.5);
+          }
+        Overlay(f, sized, sw, sh, left + (w - sw) / 2, top + (h - sh) / 2, color, alpha);
+      } else {
+        Overlay(f, mask, w, h, left, top, color, alpha);
+      }
+    };
+    lay(shown->shadow, 0x000000, shown->box.empty());
+    lay(shown->box, static_cast<unsigned>(t.box), false);
+    lay(shown->glow, static_cast<unsigned>(t.glow), true);
+    lay(shown->outline, t.outlineColor, true);
+    lay(shown->fill, t.color, true);
   }
 }
 

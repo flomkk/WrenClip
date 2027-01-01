@@ -68,6 +68,7 @@ public partial class MainWindow
         if (s.Keys.Count == 0)  // the first keyframe holds the previous fixed values
         {
             double time = FxTime(s);
+            s.Smooth = true;
             s.Keys.Add(new EditKey { Time = time, PosX = s.PosX, PosY = s.PosY, Scale = s.Scale, Rotation = s.Rotation, Opacity = s.Opacity });
         }
         else
@@ -177,6 +178,7 @@ public partial class MainWindow
         if (!_fxBuilt || _edit == null) return;
         RefreshInspector();
         if (!_isPlaying && _libraryPage is ("Filters" or "Transitions" or "Effects")) RefreshLibrary();  // the tiles show the picture at the playhead
+        RefreshTitlePreview();
         ApplyLiveFx();
         RequestFxPreview();
     }

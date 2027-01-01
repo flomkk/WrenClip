@@ -560,7 +560,7 @@ public sealed class EditTimeline : FrameworkElement
             }
         }
         // name bar: number, length, speed and "fx" if effects are set
-        string name = $"{number}, {Short(s.OutputLength)}" + (Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
+        string name = $"{number}, {Short(s.OutputLength)}" + (s.HasCurve ? ", " + L.T("Kurve") : Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
         var label = Text(name, 11.5, BarTextBrush);
         double textLeft = Math.Max(left, LabelWidth) + 7;
         if (textLeft + label.Width + 4 < right) dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
@@ -1173,6 +1173,7 @@ public sealed class EditTimeline : FrameworkElement
                 break;
             case Drag.Rate:
                 s.Ramp = false;
+                s.Curve = [];
                 s.Speed = Math.Clamp(s.Length / Math.Max(0.02, _lengthBefore + (_dragStart ? -delta : delta)), EditSegment.MinSpeed, EditSegment.MaxSpeed);
                 break;
             case Drag.Volume:
