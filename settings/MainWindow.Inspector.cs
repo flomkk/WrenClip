@@ -346,6 +346,7 @@ public partial class MainWindow
         _fxRefresh.Add(() => ((FrameworkElement)peak.Parent).Visibility = _edit!.Audio.Normalize ? Visibility.Visible : Visibility.Collapsed);
         AddSwitch(page, L.T("Kompressor"), () => _edit!.Audio.Compressor, v => _edit!.Audio.Compressor = v, L.T("Macht leise Stellen lauter und laute leiser (Verhältnis 3:1)."));
         AddSwitch(page, L.T("Limiter"), () => _edit!.Audio.Limiter, v => _edit!.Audio.Limiter = v, L.T("Hält den Ton unter −1 dB, damit nichts übersteuert."));
+        AddSwitch(page, L.T("Musik leiser"), () => _edit!.Audio.Duck, v => _edit!.Audio.Duck = v, L.T("Senkt die Musik, solange jemand spricht. Das hörst du auch in der Vorschau."));
     }
 
     private static (string Tag, string Text)[] ChannelKinds => [("", L.T("Stereo")), ("left", L.T("Links")), ("right", L.T("Rechts")), ("mix", L.T("Mono"))];
@@ -395,6 +396,13 @@ public partial class MainWindow
             var range = AddSlider(_trackRows, Timeline.Waves[i].Name, -24, 12, 1, () => Track()?.Gain ?? 0, v => { if (Track() is { } t) t.Gain = v; }, Decibel, height: 29);
             _fxRefresh.Add(() => ((FrameworkElement)range.Parent).IsEnabled = Track() is { Mute: false, Locked: false });
         }
+        var music = AddSlider(_trackRows, L.T("Musik"), -24, 12, 1, () => _edit?.MusicTrack.Gain ?? 0, v => _edit!.MusicTrack.Gain = v, Decibel, height: 29);
+        _fxRefresh.Add(() =>
+        {
+            var row = (FrameworkElement)music.Parent;
+            row.Visibility = _edit?.Sounds.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            row.IsEnabled = _edit?.MusicTrack is { Mute: false, Locked: false };
+        });
         pages.AddRange(_trackRefresh);
         _fxRefresh = page;
         RefreshInspector();
@@ -456,7 +464,7 @@ public partial class MainWindow
     private void ShowInspectorTabs()
     {
         bool title = Timeline.SelectedBar != null;
-        if (title) TabTitle.Content = Timeline.SelectedBar is EditEffect ? L.T("Effekt") : Timeline.SelectedBar is EditPicture p ? (p.Shape != "" ? L.T("Form") : L.T("Bild##zweite Spur")) : L.T("Text");
+        if (title) TabTitle.Content = Timeline.SelectedBar is EditEffect ? L.T("Effekt") : Timeline.SelectedBar is EditPicture p ? (p.Shape != "" ? L.T("Form") : L.T("Bild##zweite Spur")) : Timeline.SelectedBar is EditSound ? L.T("Ton") : L.T("Text");
         if (title == (TabTitle.Visibility == Visibility.Visible)) return;
         foreach (var tab in InspectorTabs) tab.Visibility = title == (tab == TabTitle) ? Visibility.Visible : Visibility.Collapsed;
         (title ? TabTitle : _clipTab ?? TabPicture).IsChecked = true;

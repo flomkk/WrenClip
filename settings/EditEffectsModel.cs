@@ -79,6 +79,10 @@ public abstract class EditBar
     public double End { get; set; }
 
     public bool At(double sequence) => sequence >= Start && sequence < End;
+    /// <summary>The longest it can be from its start on.</summary>
+    [JsonIgnore] public virtual double MaxLength => double.MaxValue;
+    /// <summary>Later or earlier beginning, the end stays.</summary>
+    public virtual void TrimStart(double start) => Start = start;
 }
 
 /// <summary>An effect on the picture (src/output/PictureFx.cpp). Place and size as fractions of the whole picture.</summary>
@@ -168,6 +172,8 @@ public sealed class EditAudioFx
     public double Noise { get; set; }              // noise reduction 0 … 100
     public bool Compressor { get; set; }
     public bool Limiter { get; set; }
+    /// <summary>The music becomes quieter while someone speaks.</summary>
+    public bool Duck { get; set; }
     public bool Active => Normalize || Noise > 0 || Compressor || Limiter;
 }
 
@@ -307,14 +313,20 @@ public sealed partial class EditProject
     public List<EditEffect> Effects { get; set; } = [];
     /// <summary>Second picture track.</summary>
     public List<EditPicture> Pictures { get; set; } = [];
+    /// <summary>Music track: songs, noises and spoken comments, with volume, mute and solo like the tracks of the clip.</summary>
+    public List<EditSound> Sounds { get; set; } = [];
+    public EditTrack MusicTrack { get; set; } = new();
     /// <summary>Everything that lies over the video as a bar.</summary>
-    [JsonIgnore] public IEnumerable<EditBar> Bars => Titles.Concat<EditBar>(Effects).Concat(Pictures);
+    [JsonIgnore] public IEnumerable<EditBar> Overlays => Titles.Concat<EditBar>(Effects).Concat(Pictures);
+    /// <summary>Everything with a beginning and an end of its own, the music track included.</summary>
+    [JsonIgnore] public IEnumerable<EditBar> Bars => Overlays.Concat(Sounds);
 
     public void RemoveBar(EditBar bar)
     {
         if (bar is EditTitle title) Titles.Remove(title);
         else if (bar is EditEffect effect) Effects.Remove(effect);
         else if (bar is EditPicture picture) Pictures.Remove(picture);
+        else if (bar is EditSound sound) Sounds.Remove(sound);
     }
 
     public EditAudioFx Audio { get; set; } = new();
@@ -325,7 +337,7 @@ public sealed partial class EditProject
     /// <summary>File extension of the output.</summary>
     public string ExportExtension => Output.Gif ? "gif" : Output.AudioOnly ? "m4a" : Container;
 
-    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Effects.Count > 0 || Pictures.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
+    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Effects.Count > 0 || Pictures.Count > 0 || Sounds.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
                                  Output.AudioOnly || Output.Gif || Output.MixTracks || Live.Any(s => s.HasFx) || Tracks.Any(t => t.Channels != "");
 
     /// <summary>Video bitrate (kbit/s) for a target size: one tenth reserve, the rest after subtracting the audio.</summary>

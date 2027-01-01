@@ -274,6 +274,19 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       p.keys.push_back({k.value("t", 0.0), k.value("x", 0.5), k.value("y", 0.5), std::clamp(k.value("w", 0.3), 0.005, 5.0), k.value("rotation", 0.0), k.value("opacity", 1.0), 0});
     spec.pictures.push_back(std::move(p));
   }
+  for (const json& e : j.value("sounds", json::array())) {
+    EditSound s;
+    s.file = e.value("file", "");
+    s.start = e.value("start", 0.0);
+    s.end = e.value("end", 0.0);
+    s.from = std::max(0.0, e.value("from", 0.0));
+    s.gainDb = std::clamp(e.value("gain", 0.0), -80.0, 24.0);
+    s.fadeIn = e.value("fadeIn", 0.0);
+    s.fadeOut = e.value("fadeOut", 0.0);
+    s.duck = e.value("duck", false);
+    spec.sounds.push_back(std::move(s));
+  }
+  for (const json& l : j.value("duck", json::array())) spec.duck.push_back({l.at(0).get<double>(), l.at(1).get<double>()});
   for (const json& t : j.value("titles", json::array())) {
       EditTitle title;
       title.text = t.value("text", "");

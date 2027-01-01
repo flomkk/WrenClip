@@ -131,6 +131,9 @@ public partial class MainWindow
         HideEffects();
         ReleaseGapless();  // Agent 3: release the second player (seamless boundaries)
         CloseEditAudio();
+        FinishVoice();
+        CloseSounds();
+        StopListening();
         _undo.Clear();
         _redo.Clear();
         if (EditToggle == null || Timeline == null) return;
@@ -234,6 +237,7 @@ public partial class MainWindow
             var waves = WavesOf(info);
             while (_edit!.Tracks.Count < waves.Count) _edit.Tracks.Add(new EditTrack());
             Timeline.SetWaves(waves);
+            _duck = null;
             FitTimelineHeight();
             BuildTrackRows();
             LoadInspector();
@@ -373,6 +377,7 @@ public partial class MainWindow
 
     private void SaveDraft()
     {
+        _duck = null;  // every change comes by here
         if (_edit == null || _draftKey is not { } key) return;
         try
         {
@@ -692,7 +697,7 @@ public partial class MainWindow
     }
 
     private int _editWidth;  // of the video in pixels
-    private int BarRows() => (_edit!.Titles.Count + _edit.Effects.Count > 0 ? 1 : 0) + (_edit.Pictures.Count > 0 ? 2 : 0);
+    private int BarRows() => (_edit!.Titles.Count + _edit.Effects.Count > 0 ? 1 : 0) + (_edit.Pictures.Count > 0 ? 2 : 0) + (_edit.Sounds.Count > 0 ? 4 : 0);
     private int _titleRowShown;
 
     private void AfterChange()
@@ -778,6 +783,8 @@ public partial class MainWindow
         Timeline.Notice += text => ShowToast(text);
         Timeline.Cut += SplitAt;
         Timeline.TrackToggled += OnTrackToggled;
+        Timeline.PeaksOf = SoundPeaks;
+        Timeline.SoundCut += CutSound;
         Timeline.MarkContext += OnMarkContext;
         Timeline.ViewChanged += UpdateZoomControls;
         Timeline.SizeChanged += (_, _) => UpdateZoomControls();
@@ -1063,7 +1070,7 @@ public partial class MainWindow
     {
         Change(p =>
         {
-            var t = p.Tracks[track];
+            var t = track < Timeline.Waves.Count ? p.Tracks[track] : p.MusicTrack;
             if (kind == 2) t.Locked = !t.Locked;
             else if (kind == 3) t.Hidden = !t.Hidden;
             else if (kind == 1) t.Solo = !t.Solo;
@@ -1192,6 +1199,7 @@ public partial class MainWindow
         Player.Pause();
         _editAudio?.Follow(0, 1, false, []);
         SetPlaying(false);
+        FollowSounds();
     }
 
     /// <summary>Seeks in the sequence; the video follows to the source position of the segment at that point.</summary>
@@ -1284,9 +1292,10 @@ public partial class MainWindow
                 double own = Math.Pow(10, (_edit.Tracks[i].Gain + (s.Deleted ? 0 : s.Volume)) / 20);
                 level = Math.Max(level, peaks[Math.Clamp((int)(time / _edit.Duration * peaks.Length), 0, peaks.Length - 1)] / 100.0 * own * fade);
             }
-        Meter.Level = level;
+        Meter.Level = _clipLevel = level;
     }
 
+    private double _clipLevel;  // what the tracks of the clip show on the meter; the music track may be louder
     private EditAudio? _editAudio;
 
     /// <summary>
@@ -1338,6 +1347,12 @@ public partial class MainWindow
 
     /// <summary>From the playback timer: show the position and jump to the right source position at segment boundaries.</summary>
     private void EditTick(double time)
+    {
+        EditStep(time);
+        FollowSounds();  // the music track (MainWindow.Sounds.cs)
+    }
+
+    private void EditStep(double time)
     {
         if (_edit == null) return;
         if (!_isPlaying)
@@ -1696,6 +1711,7 @@ public partial class MainWindow
             Directory.CreateDirectory(Path.GetDirectoryName(spec)!);
             var job = project.ToSpec();
             layers = AttachPictures(project, job, Math.Max(_editWidth, 640) * project.CropW);
+            AttachSounds(project, job);
             await File.WriteAllTextAsync(spec, job.ToJsonString());
             if (gif)  // Leftovers of earlier crashes; the window exists only once, so none of them belongs to a running export
                 foreach (string old in Directory.GetFiles(Path.GetDirectoryName(output)!, "export-*.gif")) File.Delete(old);

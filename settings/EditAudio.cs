@@ -43,14 +43,17 @@ internal sealed class EditAudio : IDisposable
     internal int Jumps { get; private set; }
     internal float Peak { get; private set; }
 
-    public EditAudio(string path)
+    /// <summary>started: the helper from Start, if it was started beforehand in the background.</summary>
+    public EditAudio(string path, Process? started = null)
     {
         FilePath = path;
-        _process = MainWindow.StartCore(["--edit-audio", path], input: true);
+        _process = started ?? Start(path);
         MainWindow.CoreReaders[_process] = path;  // renaming and deleting terminate it
         _thread = new Thread(Run) { IsBackground = true, Name = "Edit audio", Priority = ThreadPriority.Highest };
         _thread.Start();
     }
+
+    public static Process Start(string path) => MainWindow.StartCore(["--edit-audio", path], input: true);
 
     /// <summary>Position of the picture (seconds in the original), speed and volume per track; not running = silence at once.</summary>
     public void Follow(double position, double speed, bool running, float[] gains)

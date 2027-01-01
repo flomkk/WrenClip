@@ -299,7 +299,7 @@ public sealed partial class EditProject
     public IEnumerable<EditSegment> Sequence => Segments.Where(s => s.InSequence);
     public bool IsCropped => CropW < 0.999 || CropH < 0.999;
     public bool HasRange => InPoint != null || OutPoint != null;
-    public bool IsSilent(EditTrack track) => track.Mute || (!track.Solo && Tracks.Any(t => t.Solo));
+    public bool IsSilent(EditTrack track) => track.Mute || (!track.Solo && (Tracks.Any(t => t.Solo) || MusicTrack.Solo && Sounds.Count > 0));
     /// <summary>Only possible by re-encoding.</summary>
     public bool NeedsEncode => Live.Any(s => s.HasEffects) || IsCropped || MaxHeight > 0 || Segments.Any(s => s.Deleted && s.Gap) ||
                                Tracks.Any(t => !IsSilent(t) && Math.Abs(t.Gain) > 0.05) || FxNeedsEncode || IsReordered;  // FxNeedsEncode: EditEffectsModel.cs
@@ -608,7 +608,7 @@ public sealed partial class EditProject
     {
         var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve)).ToList();
         var marks = Marks.Select(m => (m, m.Time)).ToList();
-        var (titles, effects, pictures) = (Titles.ToList(), Effects.ToList(), Pictures.ToList());
+        var (titles, effects, pictures, sounds) = (Titles.ToList(), Effects.ToList(), Pictures.ToList(), Sounds.ToList());
         var bars = Bars.Select(t => (t, t.Start, t.End)).ToList();
         var (from, to) = (InPoint, OutPoint);
         return () =>
@@ -617,7 +617,7 @@ public sealed partial class EditProject
             foreach (var (s, start, end, speed, ramp, rampStart, rampEnd, curve) in segments)
                 (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd, s.Curve) = (start, end, speed, ramp, rampStart, rampEnd, curve);
             foreach (var (m, time) in marks) m.Time = time;
-            (Titles, Effects, Pictures) = (titles.ToList(), effects.ToList(), pictures.ToList());
+            (Titles, Effects, Pictures, Sounds) = (titles.ToList(), effects.ToList(), pictures.ToList(), sounds.ToList());
             foreach (var (t, start, end) in bars) (t.Start, t.End) = (start, end);
             (InPoint, OutPoint) = (from, to);
         };

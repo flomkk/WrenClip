@@ -39,6 +39,7 @@ public partial class MainWindow
             switch (page)
             {
                 case "Clips": BuildClipsPage(); break;
+                case "Music": BuildMusicPage(); break;
                 case "Text": BuildTextPage(); break;
                 case "Pictures": BuildPicturesPage(); break;
                 case "Effects": BuildEffectsPage(); break;

@@ -80,7 +80,7 @@ public sealed class EditPicture : EditBar
     {
         double widest = Math.Max(0.02, Keys.Count > 0 ? Keys.Max(k => k.Scale) : W) * width;
         int w = (int)Math.Clamp(Math.Round(widest), 8, 3840), h = (int)Math.Clamp(Math.Round(w / ShownAspect), 8, 4320);
-        string file = Path.Combine(folder, $"layer-{Environment.ProcessId}-{index}");
+        string file = Path.Combine(folder, $"fx-layer-{Environment.ProcessId}-{index}");
         var spec = new JsonObject
         {
             ["start"] = Start - shift, ["end"] = End - shift, ["fadeIn"] = FadeIn, ["fadeOut"] = FadeOut, ["image"] = file + ".bgra", ["imageW"] = w, ["imageH"] = h,

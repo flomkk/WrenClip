@@ -14,6 +14,7 @@
 #include "output/EditEffects.h"
 #include "output/PictureFx.h"
 #include "output/PictureLayers.h"
+#include "output/SoundLayers.h"
 #include "output/GifImage.h"
 #include "output/Muxer.h"
 #include "util/Lang.h"
@@ -301,12 +302,12 @@ void ApplyChannels(float* pcm, size_t frames, int mode) {
   }
 }
 
-// One audio track: decode → place on segment time → speed, volume, fades, noise reduction, dynamics → AAC
+// One audio track (stream = nullptr: silence, for a clip that only has music): decode → place on segment time → speed, volume, fades, noise reduction, dynamics → AAC
 class AudioLane {
  public:
   AudioLane(const AVStream* stream, const EditTrack& track, const EditAudio& fx, int kbps)
-      : stream_(stream), gainDb_(track.gainDb), mode_(ChannelMode(track.channels)), dec_(OpenAudioDecoder(stream)) {
-    if (!dec_) throw std::runtime_error(Tr("Eine Tonspur kann nicht dekodiert werden."));
+      : stream_(stream), gainDb_(track.gainDb), mode_(ChannelMode(track.channels)), dec_(stream ? OpenAudioDecoder(stream) : nullptr) {
+    if (!dec_ && stream) throw std::runtime_error(Tr("Eine Tonspur kann nicht dekodiert werden."));
     const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_AAC);
     if (!codec) throw std::runtime_error(Tr("Der AAC-Encoder fehlt."));
     enc_.reset(avcodec_alloc_context3(codec));
@@ -330,7 +331,7 @@ class AudioLane {
   void AddTo(Muxer& mux) {
     AVCodecParameters* par = avcodec_parameters_alloc();
     avcodec_parameters_from_context(par, enc_.get());
-    outIndex_ = mux.AddStream(par, enc_->time_base, TitleOf(stream_));
+    outIndex_ = mux.AddStream(par, enc_->time_base, stream_ ? TitleOf(stream_) : "Audio");
     avcodec_parameters_free(&par);
     mux_ = &mux;
   }
@@ -344,7 +345,7 @@ class AudioLane {
   }
 
   void Begin(const EditSegment& s, double absStart, double outLength, int64_t outSamples) {
-    avcodec_flush_buffers(dec_.get());
+    if (dec_) avcodec_flush_buffers(dec_.get());
     resampler_.Reset();
     segment_ = &s;
     absStart_ = absStart;
@@ -355,7 +356,7 @@ class AudioLane {
     gain_ = std::pow(10.0, (gainDb_ + normDb_ + s.volumeDb) / 20);
     map_ = std::make_unique<TimeMap>(s);
     tempo_ = std::make_unique<TempoChanger>(*map_);
-    finished_ = s.gap || s.freeze;
+    finished_ = s.gap || s.freeze || !dec_;
     reverse_ = s.reverse && !finished_;
     rev_.clear();
     keyGain_ = 1;
@@ -1191,7 +1192,9 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
     ++track;
     if (!settings.mute && !gif) audio[i] = std::make_unique<AudioLane>(in->streams[i], settings, plan.audio, plan.output.audioKbps);
   }
-  if (audioOnly && std::none_of(audio.begin(), audio.end(), [](const auto& lane) { return lane != nullptr; }))
+  const bool sounds = !plan.sounds.empty() && !gif;
+  const bool silent = std::none_of(audio.begin(), audio.end(), [](const auto& lane) { return lane != nullptr; });
+  if (audioOnly && silent && !sounds)
     throw std::runtime_error(Tr("Es ist keine Tonspur eingeschaltet."));
   if (plan.audio.normalize && !gif) {  // first pass: measure peak level
     const std::vector<double> peaks = MeasurePeaks(in.get(), plan);
@@ -1199,12 +1202,18 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
       if (audio[i] && peaks[i] > 1e-4) audio[i]->SetNormalize(std::clamp(plan.audio.normalizeDb - 20 * std::log10(peaks[i]), -40.0, 40.0));
   }
 
+  if (sounds && silent) audio.push_back(std::make_unique<AudioLane>(nullptr, EditTrack{}, plan.audio, plan.output.audioKbps));
+
   // mixing: only the first track is encoded, it gets the sum of all enabled tracks
   std::vector<AudioLane*> mixed;
   if (plan.output.mixTracks)
     for (auto& lane : audio)
       if (lane) mixed.push_back(lane.get());
   if (mixed.size() < 2) mixed.clear();
+  // the music goes into the first track, that is the one every player plays
+  if (sounds && mixed.empty()) mixed.push_back(std::find_if(audio.begin(), audio.end(), [](const auto& lane) { return lane != nullptr; })->get());
+  const std::unique_ptr<SoundLayers> music = sounds ? std::make_unique<SoundLayers>(plan) : nullptr;
+  int64_t mixedSamples = 0;
   for (AudioLane* lane : mixed) lane->SetMixSink();
   Dynamics mixLimiter(false, true);  // the sum of several tracks must not clip
   const auto drainMix = [&] {
@@ -1218,6 +1227,8 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
       for (size_t i = 0; i < n * 2; ++i) sum[i] += q[i];
       q.erase(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(n * 2));
     }
+    if (music) music->Mix(sum.data(), mixedSamples, n);
+    mixedSamples += static_cast<int64_t>(n);
     mixLimiter.Process(sum.data(), n);
     for (float& v : sum) v = std::clamp(v, -1.0f, 1.0f);
     mixed.front()->PushMixed(sum.data(), n);
@@ -1227,7 +1238,7 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
   if (!scan) mux.Open(outFile, Muxer::Mode::Clip);
   video.AddTo(mux);
   for (auto& lane : audio)
-    if (lane && (mixed.empty() || lane.get() == mixed.front())) lane->AddTo(mux);
+    if (lane && (std::find(mixed.begin(), mixed.end(), lane.get()) == mixed.end() || lane.get() == mixed.front())) lane->AddTo(mux);
   if (!scan) mux.WriteHeader();
 
   const double fileStart = StartOf(in.get());

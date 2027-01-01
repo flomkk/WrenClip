@@ -1975,6 +1975,7 @@ public partial class MainWindow : Window, IDialogHost
         else Player.Play();
         if (_isPlaying) _editAudio?.Follow(0, 1, false, []);
         SetPlaying(!_isPlaying);
+        if (Editing) FollowSounds();
         ShowOsd(_isPlaying ? "\uE768" : "\uE769");
     }
 

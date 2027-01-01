@@ -243,6 +243,7 @@ constexpr Entry kTexts[] = {
     LC_TEXT("Die Datei bleibt trotz niedrigerer Datenrate über der Größengrenze.", "The file stays above the size limit even at a lower bitrate."),
     LC_TEXT("Es ist keine Tonspur eingeschaltet.", "No audio track is enabled."),
     LC_TEXT("Der Titeltext kann nicht gezeichnet werden.", "The title text can't be drawn."),
+    LC_TEXT("Ein Ton der Musikspur kann nicht gelesen werden.", "A sound of the music track can't be read."),
     LC_TEXT("Ein Bild der zweiten Spur kann nicht gelesen werden.", "A picture of the second track can't be read."),
     LC_TEXT("Die Vorschaudatei kann nicht geschrieben werden.", "The preview file can't be written."),
     LC_TEXT("Die Datei enthält keinen Videostream.", "The file has no video stream."),

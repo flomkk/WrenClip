@@ -39,7 +39,7 @@ public partial class MainWindow
         InitEffects();
     }
 
-    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles) + JsonSerializer.Serialize(_edit.Effects) + JsonSerializer.Serialize(_edit.Pictures);
+    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles) + JsonSerializer.Serialize(_edit.Effects) + JsonSerializer.Serialize(_edit.Pictures) + JsonSerializer.Serialize(_edit.Sounds);
 
     private EditBar? _titleShown;           // the text or effect the page was built for
 
@@ -249,8 +249,8 @@ public partial class MainWindow
     private void BarTimes(StackPanel page, EditBar l)
     {
         Section(page, L.T("Zeit"));
-        var from = NumberBox(l.Start, v => { l.Start = Math.Min(v, Math.Max(0, _edit!.OutputLength - 0.1)); if (l.End < l.Start + 0.1) l.End = l.Start + 0.1; });
-        var to = NumberBox(l.End, v => l.End = Math.Max(Math.Min(v, _edit!.OutputLength), l.Start + 0.1));
+        var from = NumberBox(l.Start, v => { l.TrimStart(Math.Min(v, Math.Max(0, (l is EditSound ? l.End : _edit!.OutputLength) - 0.1))); if (l.End < l.Start + 0.1) l.End = l.Start + 0.1; });
+        var to = NumberBox(l.End, v => l.End = Math.Max(Math.Min(v, Math.Min(_edit!.OutputLength, l.Start + l.MaxLength)), l.Start + 0.1));
         to.Margin = new Thickness(6, 0, 0, 0);
         OptionRow(page, L.T("Von / bis"), new StackPanel { Orientation = Orientation.Horizontal, Children = { from, to } }, L.T("Zeiten in Sekunden des fertigen Clips"));
         var here = FxButton(L.T("Zur Abspielposition"), (_, _) =>
@@ -280,6 +280,7 @@ public partial class MainWindow
         RefreshEffectArea();
         if (_edit != null && Timeline.SelectedBar is EditEffect effect) BuildEffectPage(page, effect);
         if (_edit != null && Timeline.SelectedBar is EditPicture picture) BuildPicturePage(page, picture);
+        if (_edit != null && Timeline.SelectedBar is EditSound sound) BuildSoundBarPage(page, sound);
         if (_edit == null || _titleSel is not { } l) return;
         bool before = _edLoading;
         _edLoading = true;

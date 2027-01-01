@@ -1318,7 +1318,7 @@
                   <RadioButton x:Name="LibClips" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Clips'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Clips'}">
                     <Path Style="{StaticResource EdFill}" Data="F0 M3.2,2.5 H12.8 A1.7,1.7 0 0 1 14.5,4.2 V11.8 A1.7,1.7 0 0 1 12.8,13.5 H3.2 A1.7,1.7 0 0 1 1.5,11.8 V4.2 A1.7,1.7 0 0 1 3.2,2.5 Z M6.5,5.2 V10.8 L11,8 Z"/>
                   </RadioButton>
-                  <RadioButton x:Name="LibMusic" Visibility="Collapsed" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Musik'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Musik'}">
+                  <RadioButton x:Name="LibMusic" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Musik'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Musik'}">
                     <Path Style="{StaticResource EdLine}" Data="M6,12.5 V3.2 L13.5,2 V11 M6,12.5 A2,1.7 0 1 1 2,12.5 A2,1.7 0 1 1 6,12.5 M13.5,11 A2,1.7 0 1 1 9.5,11 A2,1.7 0 1 1 13.5,11 M6,5.8 L13.5,4.6"/>
                   </RadioButton>
                   <RadioButton x:Name="LibText" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Text'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Text'}">

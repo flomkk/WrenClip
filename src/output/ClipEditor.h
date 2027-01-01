@@ -94,6 +94,16 @@ struct EditPicture {
   std::vector<EditSegment::Key> keys;  // t = seconds since start, posX/posY = center, scale = width
 };
 
+// Music, a noise or a spoken comment on the music track. Times in seconds of the finished clip, from = second of the file.
+struct EditSound {
+  std::string file;
+  double start = 0, end = 0, from = 0, gainDb = 0, fadeIn = 0, fadeOut = 0;
+  bool duck = false;  // becomes quieter as given by EditSpec::duck
+};
+struct EditLevel {
+  double t = 0, db = 0;
+};
+
 // audio: levels and effect on the whole clip
 struct EditAudio {
   bool normalize = false;  // raise or lower the peak level of each track to normalizeDb
@@ -131,6 +141,8 @@ struct EditSpec {
   std::vector<EditTitle> titles;
   std::vector<EditEffect> effects;
   std::vector<EditPicture> pictures;
+  std::vector<EditSound> sounds;
+  std::vector<EditLevel> duck;         // how much quieter the music is while someone speaks, in order of time
   EditAudio audio;
   EditOutput output;
 };

@@ -88,7 +88,7 @@ public sealed class EditTimeline : FrameworkElement
     private const double TitleLane = 27, MaxTitleLanes = 4;
     private Dictionary<EditBar, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
     private int _laneCount, _laneScroll, _textLanes;  // _textLanes: as many of them belong to texts and effects, the rest to the second picture track
-    private double TitleHeight => _project?.Bars.Any() == true ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
+    private double TitleHeight => _project?.Overlays.Any() == true ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
 
     /// <summary>Distribute overlapping titles onto sub-rows: each into the first row where the previous one has already ended.</summary>
     private void ComputeLanes()
@@ -106,18 +106,91 @@ public sealed class EditTimeline : FrameworkElement
             }
             return ends.Count;
         }
-        var all = _project?.Bars.ToList() ?? [];
+        var all = _project?.Overlays.ToList() ?? [];
         _textLanes = Spread(all.Where(t => t is not EditPicture), 0);
         _laneCount = Math.Max(1, _textLanes + Spread(all.Where(t => t is EditPicture), _textLanes));
+        _soundLanes = Spread(_project?.Sounds ?? [], 0);
         _laneScroll = Math.Clamp(_laneScroll, 0, Math.Max(0, _laneCount - (int)MaxTitleLanes));
     }
+
+    // --- music track: the last row, below the tracks of the clip
+    private const double SoundLane = 24;
+    private int _soundLanes;
+    private bool HasMusic => _project?.Sounds.Count > 0;
+    private int Rows => Waves.Count + (HasMusic ? 1 : 0);
+    private double MusicTop => AudioTop(Waves.Count);
+    /// <summary>Waveform of a sound, empty as long as it is not known.</summary>
+    internal Func<EditSound, int[]>? PeaksOf { get; set; }
+    /// <summary>Click with the razor blade on a sound (sequence time).</summary>
+    public event Action<EditSound, double>? SoundCut;
+
+    private Rect SoundBox(EditSound s)
+    {
+        bool one = _soundLanes <= 1;
+        double x0 = X(s.Start), high = one ? AudioHeight : SoundLane;
+        return new(x0, MusicTop + (one ? 0 : _lanes.GetValueOrDefault(s) * SoundLane) + 1.5, Math.Max(3, X(s.End) - x0 - 1), high - 3);
+    }
+
+    private (EditBar? Sound, int Mode) SoundHitAt(Point p)
+    {
+        if (!HasMusic || Folded(Waves.Count) || p.X < LabelWidth || p.Y < MusicTop) return (null, 0);
+        foreach (var s in _project!.Sounds.AsEnumerable().Reverse())
+        {
+            var box = SoundBox(s);
+            double grip = Math.Min(EdgeGrip, box.Width / 3);
+            if (p.X < box.X - 2 || p.X > box.Right + 2 || p.Y < box.Y || p.Y > box.Bottom) continue;
+            return (s, p.X <= box.X + grip ? 1 : p.X >= box.Right - grip ? 2 : 0);
+        }
+        return (null, 0);
+    }
+
+    private void DrawMusic(DrawingContext dc)
+    {
+        if (!HasMusic) return;
+        bool folded = Folded(Waves.Count), silent = _project!.IsSilent(_project.MusicTrack);
+        foreach (var s in _project.Sounds)
+        {
+            var box = SoundBox(s);
+            if (box.Right < LabelWidth - 10 || box.X > ActualWidth) continue;
+            if (folded)
+            {
+                dc.DrawRoundedRectangle(MusicBrush, null, new Rect(box.X, MusicTop + 5, box.Width, FoldedHeight - 10), 3, 3);
+                continue;
+            }
+            dc.DrawRoundedRectangle(MusicBrush, null, box, 3, 3);
+            int[] peaks = PeaksOf?.Invoke(s) ?? [];
+            double top = peaks.Length > 0 ? Math.Max(1, peaks.Max()) : 1, gain = Math.Min(1.3, Math.Pow(10, s.Gain / 60)), middle = box.Y + box.Height / 2;  // the shape matters more than the real height
+            for (double x = Math.Max(box.X + 1, LabelWidth); peaks.Length > 0 && x < Math.Min(ActualWidth, box.Right - 2); x += 3)
+            {
+                double at = SequenceAt(x), file = at - s.Start + s.From;
+                int first = Math.Clamp((int)(file / s.Length * peaks.Length), 0, peaks.Length - 1), last = Math.Clamp((int)((file + 3 / Scale) / s.Length * peaks.Length), first, peaks.Length - 1), peak = 0;
+                for (int i = first; i <= last; i++) peak = Math.Max(peak, peaks[i]);
+                double bar = Math.Max(1, Math.Clamp(peak / top * gain * s.FadeAt(at), 0, 1) * (box.Height - 6));
+                dc.DrawRectangle(silent ? DimWave : MusicWave, null, new Rect(x, middle - bar / 2, 2, bar));
+            }
+            DrawFades(dc, s.FadeIn * Scale, s.FadeOut * Scale, box.X, box.Right, box.Y, box.Bottom);
+            double left = Math.Max(box.X, LabelWidth) + 5, room = box.Right - left - 12;
+            if (room > 24)
+            {
+                var label = Text(s.Name, 11.5, BarTextBrush);
+                (label.MaxTextWidth, label.MaxLineCount, label.Trimming) = (room, 1, TextTrimming.CharacterEllipsis);
+                dc.DrawRoundedRectangle(MusicPlate, null, new Rect(left - 2, box.Y + 2, label.Width + 8, label.Height + 1), 3, 3);
+                dc.DrawText(label, new Point(left + 2, box.Y + 2));
+            }
+            if (s == SelectedBar) Outline(dc, box);
+        }
+        if (!folded && Locked(Waves.Count)) dc.DrawRectangle(LockedBrush, null, new Rect(LabelWidth, MusicTop + 1.5, Math.Max(0, ActualWidth - LabelWidth), RowHeight(Waves.Count) - 3));
+    }
+
+    private static readonly Brush MusicBrush = Solid(255, 0x2A, 0x2D, 0x5E), MusicPlate = Solid(205, 0x2A, 0x2D, 0x5E);
+    internal static readonly Brush MusicWave = Solid(255, 0x8A, 0x91, 0xDE);
 
     private double LaneTop(EditBar t) => RulerHeight + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
     private double VideoTop => RulerHeight + TitleHeight;
     private double _titleMeasured = -1;
     private EditBar? _dragTitle;
     private int _titleMode;                       // 0 move, 1 start, 2 end
-    private double _titleStart0, _titleEnd0;
+    private double _titleStart0, _titleEnd0, _soundFrom0;
     /// <summary>The selected text or effect. As long as there is one, Del and the settings apply to it, not to the selected segment.</summary>
     public EditBar? SelectedBar { get; private set; }
 
@@ -136,7 +209,7 @@ public sealed class EditTimeline : FrameworkElement
     private (EditBar? Title, int Mode) TitleHitAt(Point p)
     {
         if (_project == null || p.X < LabelWidth || p.Y < RulerHeight || p.Y >= VideoTop) return (null, 0);
-        foreach (var t in _project.Bars.Reverse())
+        foreach (var t in _project.Overlays.Reverse())
         {
             double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End)), grip = Math.Min(EdgeGrip, (x1 - x0) / 3), top = LaneTop(t);
             if (p.X < x0 - 2 || p.X > x1 + 2 || p.Y < top || p.Y >= top + TitleLane) continue;
@@ -148,7 +221,7 @@ public sealed class EditTimeline : FrameworkElement
     private void DrawTitleBars(DrawingContext dc)
     {
         if (TitleHeight <= 0) return;
-        foreach (var t in _project!.Bars)
+        foreach (var t in _project!.Overlays)
         {
             double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End));
             if (x1 < LabelWidth - 10 || x0 > ActualWidth) continue;
@@ -358,7 +431,7 @@ public sealed class EditTimeline : FrameworkElement
     protected override int VisualChildrenCount => 2;
     protected override Visual GetVisualChild(int index) => index == 0 ? _content : _head;
     protected override Size MeasureOverride(Size available) =>
-        new(double.IsInfinity(available.Width) ? 600 : available.Width, VideoTop + VideoHeight + AudioTotal() + 2);
+        new(double.IsInfinity(available.Width) ? 600 : available.Width, VideoTop + VideoHeight + AudioTotal() + (HasMusic ? RowHeight(Waves.Count) : 0) + 2);
 
     // ------------------------------------------------------------------ Drawing
 
@@ -382,10 +455,10 @@ public sealed class EditTimeline : FrameworkElement
     private double SourceAt(double x) => _project!.ToSource(Math.Max(0, SequenceAt(x)));
     private static string Inv(FormattableString text) => FormattableString.Invariant(text);
     private const double FoldedHeight = 20;
-    private EditTrack? TrackAt(int track) => _project != null && track < _project.Tracks.Count ? _project.Tracks[track] : null;
+    private EditTrack? TrackAt(int track) => HasMusic && track == Waves.Count ? _project!.MusicTrack : _project != null && track < _project.Tracks.Count ? _project.Tracks[track] : null;
     private bool Folded(int track) => TrackAt(track)?.Hidden == true;
     private bool Locked(int track) => TrackAt(track)?.Locked == true;
-    private double RowHeight(int track) => Folded(track) ? FoldedHeight : AudioHeight;
+    private double RowHeight(int track) => Folded(track) ? FoldedHeight : track == Waves.Count && _soundLanes > 1 ? _soundLanes * SoundLane : AudioHeight;
     private double AudioTop(int track) { double y = VideoTop + VideoHeight; for (int i = 0; i < track; i++) y += RowHeight(i); return y; }
     private double AudioTotal() { double h = 0; for (int i = 0; i < Waves.Count; i++) h += RowHeight(i); return h; }
     private double VolumeY(int track, double decibel) => AudioTop(track) + 6 + (MaxDecibel - decibel) / (MaxDecibel - MinDecibel) * (AudioHeight - 12);
@@ -407,12 +480,13 @@ public sealed class EditTimeline : FrameworkElement
 
     public void Redraw()
     {
-        if (Math.Abs(TitleHeight - _titleMeasured) > 0.1)
+        if (_drag != Drag.Title) ComputeLanes();
+        double rows = TitleHeight + (HasMusic ? RowHeight(Waves.Count) : 0);
+        if (Math.Abs(rows - _titleMeasured) > 0.1)
         {
-            _titleMeasured = TitleHeight;
+            _titleMeasured = rows;
             InvalidateMeasure();  // the text row was added or removed
         }
-        if (_drag != Drag.Title) ComputeLanes();
         _offset = Math.Clamp(_offset, 0, Math.Max(0, ViewLength - VisibleSeconds));  // the sequence may have become shorter
         using (var dc = _content.RenderOpen())
         {
@@ -434,6 +508,9 @@ public sealed class EditTimeline : FrameworkElement
                     else DrawSegment(dc, segment, number, start, left, right);
                 }
                 foreach (var (segment, left, right) in _handles) DrawFadeHandles(dc, segment, left, right);  // above the neighbours
+                dc.Pop();
+                dc.PushClip(new RectangleGeometry(new Rect(LabelWidth - 1, 0, ActualWidth - LabelWidth + 1, ActualHeight)));
+                DrawMusic(dc);
                 dc.Pop();
                 DrawMove(dc);
                 if (_drag == Drag.Marquee && _marqueeTo > _marqueeFrom)
@@ -470,13 +547,12 @@ public sealed class EditTimeline : FrameworkElement
         }
         Lane(VideoTop + 2, VideoHeight - 4);
         Name("Video", VideoTop, VideoHeight, 100);
-        for (int i = 0; i < Waves.Count; i++)
+        for (int i = 0; i < Rows; i++)
         {
             double rowHeight = RowHeight(i);
             Lane(AudioTop(i) + 1.5, rowHeight - 3);
-            Name(Waves[i].Name, AudioTop(i), rowHeight, LabelWidth - HeadLeft - (Folded(i) ? 26 : 86));
-            if (i >= _project!.Tracks.Count) continue;
-            var track = _project.Tracks[i];
+            Name(i < Waves.Count ? Waves[i].Name : L.T("Musik"), AudioTop(i), rowHeight, LabelWidth - HeadLeft - (Folded(i) ? 26 : 86));
+            if (TrackAt(i) is not { } track) continue;
             for (int kind = 0; kind < 4; kind++)
             {
                 var box = TrackButton(i, kind);
@@ -630,7 +706,11 @@ public sealed class EditTimeline : FrameworkElement
 
     private void DrawFades(DrawingContext dc, EditSegment s, double left, double right, double top, double bottom)
     {
-        double inWidth = s.Fitting(s.FadeIn) * Scale, outWidth = s.Fitting(s.FadeOut) * Scale;
+        DrawFades(dc, s.Fitting(s.FadeIn) * Scale, s.Fitting(s.FadeOut) * Scale, left, right, top, bottom);
+    }
+
+    private void DrawFades(DrawingContext dc, double inWidth, double outWidth, double left, double right, double top, double bottom)
+    {
         if (inWidth > 2) Curve(left, left + inWidth);
         if (outWidth > 2) Curve(right - 1, right - 1 - outWidth);
 
@@ -714,7 +794,7 @@ public sealed class EditTimeline : FrameworkElement
 
     private (EditSegment Segment, bool Start)? EdgeAt(Point p)
     {
-        if (_project == null || p.X < LabelWidth - EdgeGrip || p.Y < VideoTop) return null;
+        if (_project == null || p.X < LabelWidth - EdgeGrip || p.Y < VideoTop || p.Y >= MusicTop) return null;
         (EditSegment, bool)? best = null;
         double bestDistance = EdgeGrip + 0.1;
         foreach (var (segment, from, to) in Placed())
@@ -786,7 +866,7 @@ public sealed class EditTimeline : FrameworkElement
         _changed = false;
         if (p.X < LabelWidth - EdgeGrip)
         {
-            for (int t = 0; t < Math.Min(Waves.Count, _project.Tracks.Count); t++)
+            for (int t = 0; t < Rows; t++)
                 for (int kind = 0; kind < 4; kind++)
                     if (TrackButton(t, kind).Contains(p)) TrackToggled?.Invoke(t, kind);
             return;
@@ -814,9 +894,9 @@ public sealed class EditTimeline : FrameworkElement
             Seek?.Invoke(mark?.Time ?? Snapped(Math.Max(0, SequenceAt(p.X))));
             return;
         }
-        if (p.Y < VideoTop)  // text row
+        if (p.Y < VideoTop || HasMusic && p.Y >= MusicTop)  // text row or music track
         {
-            var (title, mode) = TitleHitAt(p);
+            var (title, mode) = p.Y < VideoTop ? TitleHitAt(p) : SoundHitAt(p);
             if (title == null)
             {
                 if (SelectedBar != null) SelectBar(null);
@@ -826,14 +906,19 @@ public sealed class EditTimeline : FrameworkElement
             SelectedMark = null;
             Redraw();
             BarClicked?.Invoke(title);
-            if (AnyLocked)
+            if (title is EditSound ? _project.MusicTrack.Locked : AnyLocked)
             {
                 Notice?.Invoke(L.T("Die Spur ist gesperrt."));
                 return;
             }
             CollectSnapPoints(withHead: true);
+            if (title is EditSound sound && _tool == EditTool.Razor)
+            {
+                SoundCut?.Invoke(sound, Snapped(SequenceAt(p.X)));
+                return;
+            }
             _snapPoints = _snapPoints.Concat(_project.Bars.Where(t => t != title).SelectMany(t => new[] { t.Start, t.End })).ToArray();
-            (_dragTitle, _titleMode, _titleStart0, _titleEnd0) = (title, mode, title.Start, title.End);
+            (_dragTitle, _titleMode, _titleStart0, _titleEnd0, _soundFrom0) = (title, mode, title.Start, title.End, (title as EditSound)?.From ?? 0);
             _grabbedSequence = SequenceAt(p.X);
             Begin(Drag.Title);
             return;
@@ -1057,7 +1142,7 @@ public sealed class EditTimeline : FrameworkElement
         if (_drag == Drag.None)
         {
             Cursor = CursorAt(p);
-            var over = p.Y >= VideoTop && p.X >= LabelWidth - EdgeGrip && SegmentAt(p.X) is { Deleted: false } hit ? hit : null;
+            var over = p.Y >= VideoTop && p.Y < MusicTop && p.X >= LabelWidth - EdgeGrip && SegmentAt(p.X) is { Deleted: false } hit ? hit : null;
             if (!ReferenceEquals(over, _overSegment))
             {
                 _overSegment = over;
@@ -1127,8 +1212,13 @@ public sealed class EditTimeline : FrameworkElement
                 title.Start = Math.Clamp(start, 0, Math.Max(0, total - length));
                 title.End = title.Start + length;
             }
-            else if (_titleMode == 1) title.Start = Math.Clamp(Snapped(_titleStart0 + moved), 0, Math.Max(0, _titleEnd0 - 0.1));
-            else title.End = Math.Clamp(Snapped(_titleEnd0 + moved), _titleStart0 + 0.1, Math.Max(total, _titleStart0 + 0.1));
+            else if (_titleMode == 1)
+            {
+                title.Start = _titleStart0;  // always from the state at the beginning, otherwise the way of the mouse counts
+                if (title is EditSound sound) sound.From = _soundFrom0;
+                title.TrimStart(Math.Clamp(Snapped(_titleStart0 + moved), 0, Math.Max(0, _titleEnd0 - 0.1)));
+            }
+            else title.End = Math.Clamp(Snapped(_titleEnd0 + moved), _titleStart0 + 0.1, Math.Max(Math.Min(total, _titleStart0 + title.MaxLength), _titleStart0 + 0.1));
             Redraw();
             BarsChanging?.Invoke();
             return;
@@ -1201,11 +1291,10 @@ public sealed class EditTimeline : FrameworkElement
         if (p.X < LabelWidth - EdgeGrip)
         {
             string? tip = null;
-            for (int t = 0; t < Math.Min(Waves.Count, _project?.Tracks.Count ?? 0) && tip == null; t++)
+            for (int t = 0; t < Rows && tip == null; t++)
                 for (int kind = 0; kind < 4; kind++)
-                    if (TrackButton(t, kind).Contains(p))
+                    if (TrackButton(t, kind).Contains(p) && TrackAt(t) is { } track)
                     {
-                        var track = _project!.Tracks[t];
                         tip = kind switch { 0 => L.T("Stumm"), 1 => L.T("Solo"), 2 => track.Locked ? L.T("Spur entsperren") : L.T("Spur sperren"), _ => track.Hidden ? L.T("Spur ausklappen") : L.T("Spur einklappen") };
                     }
             if (!Equals(ToolTip, tip)) ToolTip = tip;
@@ -1216,6 +1305,7 @@ public sealed class EditTimeline : FrameworkElement
         if (_tool == EditTool.Zoom || (_tool == EditTool.Razor && p.Y >= VideoTop)) return Cursors.Cross;
         if (p.Y < RulerHeight) return Cursors.Hand;
         if (p.Y < VideoTop) return TitleHitAt(p) is { Title: not null } hit ? (hit.Mode == 0 ? Cursors.SizeAll : Cursors.SizeWE) : null;
+        if (HasMusic && p.Y >= MusicTop) return SoundHitAt(p) is { Sound: { } } sound ? (_tool == EditTool.Razor ? Cursors.Cross : sound.Mode == 0 ? Cursors.SizeAll : Cursors.SizeWE) : null;
         if (FadeHandleAt(p) is { } handle)
         {
             ToolTip = handle.Start ? L.T("Ziehen: einblenden, Bild und Ton") : L.T("Ziehen: ausblenden, Bild und Ton");

@@ -58,6 +58,7 @@ add_executable(wrenclip WIN32
   src/output/EditEffects.cpp
   src/output/PictureFx.cpp
   src/output/PictureLayers.cpp
+  src/output/SoundLayers.cpp
   src/output/GifImage.cpp
   src/output/FileNamer.cpp
   src/output/FilmStrip.cpp
