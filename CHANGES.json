@@ -1,12 +1,8 @@
 {
   "de": [
-    "„Beenden“ im Tray-Menü schließt jetzt das ganze Programm, auch wenn das Fenster offen ist",
-    "Ist ein Filter oder Menü offen, öffnet ein Klick auf das nächste es direkt, vorher waren zwei Klicks nötig",
-    "Knöpfe in kleinen Menüs, zum Beispiel „Replay einstellen“, heben sich besser vom Hintergrund ab"
+    "Öffnest du WrenClip über das angeheftete Symbol in der Taskleiste, startet der Recorder wieder mit, und das Replay auch, wenn es automatisch starten soll"
   ],
   "en": [
-    "Exit in the tray menu now closes the whole program, even while its window is open",
-    "While a filter or menu is open, one click opens the next one directly, before it took two clicks",
-    "Buttons in small menus, such as \"Replay settings\", stand out better from the background"
+    "Opening WrenClip from its pinned taskbar icon starts the recorder again, and the replay too if it is set to start automatically"
   ]
 }

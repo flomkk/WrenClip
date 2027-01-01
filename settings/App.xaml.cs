@@ -111,8 +111,10 @@ public partial class App : Application
         DebugLog.Initialize(this);
         DispatcherUnhandledException += OnUnhandled;  // after DebugLog: the error is already in there by then
         base.OnStartup(e);
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        var opened = new MainWindow();
+        MainWindow = opened;
+        opened.Show();
+        if (!e.Args.Contains(AfterArgument)) opened.StartWithWindow();  // after a restart of the window everything stays as it was
     }
 
     /// <summary>Never hold up shutdown or sign-out: no prompt about unsaved settings.</summary>
@@ -156,5 +158,6 @@ public partial class App : Application
         window.Topmost = true;   // Windows only allows other processes limited activation;
         window.Topmost = false;  // briefly setting it "on top" reliably brings the window in front of the others
         window.Focus();
+        (window as MainWindow)?.StartWithWindow();
     }
 }

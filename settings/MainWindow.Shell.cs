@@ -253,6 +253,15 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Opening the window means starting WrenClip: a pinned taskbar icon points to this window, not to the main process.
+    /// Only when it is opened, so a window that stays after Exit does not bring the recorder back by itself.
+    /// </summary>
+    internal void StartWithWindow()
+    {
+        if (!CoreWindow.IsRunning && File.Exists(Core.MainExe)) _ = StartWrenClipAsync();
+    }
+
     private void OnSaveClip(object sender, RoutedEventArgs e)
     {
         if (!_status.Running) _ = StartWrenClipAsync();
