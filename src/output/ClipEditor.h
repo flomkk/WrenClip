@@ -10,6 +10,8 @@ namespace wrenclip {
 // A segment of the finished clip. Times in seconds of the original.
 struct EditSegment {
   double start = 0, end = 0;
+  int source = 0;          // 0 = the clip itself, from 1 on EditSpec::sources; start and end are seconds of that file
+  double under = 0;        // the end lies this many seconds (finished clip) under the start of the next segment: both run, one fades into the other
   double speed = 1;        // 0,25 … 4
   double volumeDb = 0;     // in addition to the track volume
   double fadeIn = 0, fadeOut = 0;  // seconds in the finished clip (video from/to black and audio)
@@ -35,6 +37,7 @@ struct EditSegment {
   std::vector<Key> keys;   // not empty: replace the fixed values above; volumeDb is added to the segment volume
   // internal, set by the core from the transition (not read from the file): fade at start/end with constant power in the audio
   double fxIn = 0, fxOut = 0, ghost = 0;
+  double partFrom = 0, partLength = 0;  // the segment is a piece (body or overlapping end): where it begins in the whole one, and how long that is
   bool fxInVideo = false, fxInWhite = false, fxOutVideo = false, fxOutWhite = false;
   bool HasMotion() const {
     return keys.size() > 0 || posX != 0 || posY != 0 || scale != 1 || rotation != 0 || opacity != 1;
@@ -132,6 +135,7 @@ struct EditTrack {
 
 struct EditSpec {
   std::vector<EditSegment> segments;
+  std::vector<std::string> sources;    // further clips in the same video; their picture is fitted into that of the first
   std::vector<EditTrack> tracks;       // audio tracks in file order; missing ones stay unchanged
   double cropX = 0, cropY = 0, cropW = 1, cropH = 1;  // fraction of the picture
   int maxHeight = 0;                   // 0 = resolution of the crop

@@ -183,6 +183,8 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       EditSegment seg;
       seg.start = s.at("start");
       seg.end = s.at("end");
+      seg.source = s.value("source", 0);
+      seg.under = s.value("under", 0.0);
       seg.speed = s.value("speed", 1.0);
       seg.volumeDb = s.value("volume", 0.0);
       seg.fadeIn = s.value("fadeIn", 0.0);
@@ -217,6 +219,7 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       }
       spec.segments.push_back(std::move(seg));
     }
+    for (const json& s : j.value("sources", json::array())) spec.sources.push_back(s.get<std::string>());
     for (const json& t : j.value("tracks", json::array())) {
       EditTrack track;
       track.gainDb = t.value("gain", 0.0);

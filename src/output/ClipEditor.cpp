@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <format>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <numbers>
@@ -261,6 +262,10 @@ class TempoChanger {
 
 double FadeAt(const EditSegment& s, double outTime, double outLength) {
   double level = 1;
+  if (s.partLength > 0) {
+    outTime += s.partFrom;
+    outLength = s.partLength;
+  }
   if (s.fadeIn > 0) level = std::min(level, outTime / s.fadeIn);
   if (s.fadeOut > 0) level = std::min(level, (outLength - outTime) / s.fadeOut);
   level = std::clamp(level, 0.0, 1.0);
@@ -305,9 +310,15 @@ void ApplyChannels(float* pcm, size_t frames, int mode) {
 // One audio track (stream = nullptr: silence, for a clip that only has music): decode → place on segment time → speed, volume, fades, noise reduction, dynamics → AAC
 class AudioLane {
  public:
-  AudioLane(const AVStream* stream, const EditTrack& track, const EditAudio& fx, int kbps)
-      : stream_(stream), gainDb_(track.gainDb), mode_(ChannelMode(track.channels)), dec_(stream ? OpenAudioDecoder(stream) : nullptr) {
-    if (!dec_ && stream) throw std::runtime_error(Tr("Eine Tonspur kann nicht dekodiert werden."));
+  // streams: this track in each of the clips, nullptr where one has no such track
+  AudioLane(std::vector<const AVStream*> streams, const EditTrack& track, const EditAudio& fx, int kbps)
+      : streams_(std::move(streams)), gainDb_(track.gainDb), mode_(ChannelMode(track.channels)) {
+    for (const AVStream* s : streams_) {
+      decoders_.push_back(s ? OpenAudioDecoder(s) : nullptr);
+      if (s && !decoders_.back()) throw std::runtime_error(Tr("Eine Tonspur kann nicht dekodiert werden."));
+      if (s && title_.empty()) title_ = TitleOf(s);
+    }
+    if (std::none_of(streams_.begin(), streams_.end(), [](const AVStream* s) { return s != nullptr; })) title_ = "Audio";
     const AVCodec* codec = avcodec_find_encoder(AV_CODEC_ID_AAC);
     if (!codec) throw std::runtime_error(Tr("Der AAC-Encoder fehlt."));
     enc_.reset(avcodec_alloc_context3(codec));
@@ -331,7 +342,7 @@ class AudioLane {
   void AddTo(Muxer& mux) {
     AVCodecParameters* par = avcodec_parameters_alloc();
     avcodec_parameters_from_context(par, enc_.get());
-    outIndex_ = mux.AddStream(par, enc_->time_base, stream_ ? TitleOf(stream_) : "Audio");
+    outIndex_ = mux.AddStream(par, enc_->time_base, title_);
     avcodec_parameters_free(&par);
     mux_ = &mux;
   }
@@ -344,8 +355,14 @@ class AudioLane {
     EncodeFifo();
   }
 
-  void Begin(const EditSegment& s, double absStart, double outLength, int64_t outSamples) {
-    if (dec_) avcodec_flush_buffers(dec_.get());
+  // capture: the end of a segment that lies under the next one; its sound is kept and added when that one runs
+  void Begin(const EditSegment& s, double absStart, double outLength, int64_t outSamples, bool capture = false) {
+    const size_t source = static_cast<size_t>(s.source);
+    stream_ = source < streams_.size() ? streams_[source] : nullptr;
+    dec_ = stream_ ? decoders_[source].get() : nullptr;
+    if (dec_) avcodec_flush_buffers(dec_);
+    capture_ = capture;
+    if (capture) under_.clear();
     resampler_.Reset();
     segment_ = &s;
     absStart_ = absStart;
@@ -366,8 +383,8 @@ class AudioLane {
   bool Finished() const { return finished_; }
 
   void Decode(const AVPacket* pkt) {
-    if (finished_ || avcodec_send_packet(dec_.get(), pkt) < 0) return;  // skip single broken packets
-    while (avcodec_receive_frame(dec_.get(), frame_.get()) == 0) {
+    if (finished_ || avcodec_send_packet(dec_, pkt) < 0) return;  // skip single broken packets
+    while (avcodec_receive_frame(dec_, frame_.get()) == 0) {
       Place();
       av_frame_unref(frame_.get());
     }
@@ -390,6 +407,7 @@ class AudioLane {
     }
     scratch_.assign(static_cast<size_t>(std::max<int64_t>(outTotal_ - outDone_, 0)) * 2, 0.0f);
     Emit(scratch_);
+    if (!capture_) under_.clear();
   }
 
   void Flush() {
@@ -491,6 +509,12 @@ class AudioLane {
         const double level = gain_ * LevelAt(u) * (keyed ? keyGain_ : 1.0);
         for (int c = 0; c < 2; ++c) work_[static_cast<size_t>(i * 2 + c)] = static_cast<float>(work_[static_cast<size_t>(i * 2 + c)] * level);
       }
+      if (capture_) {
+        under_.insert(under_.end(), work_.begin(), work_.end());
+        outDone_ += count;
+        return;
+      }
+      for (size_t i = 0, at = static_cast<size_t>(outDone_) * 2; i < work_.size() && at + i < under_.size(); ++i) work_[i] += under_[at + i];
       if (dynamics_) dynamics_->Process(work_.data(), static_cast<size_t>(count));
       if (sink_) queue_.insert(queue_.end(), work_.begin(), work_.end());
       else for (float v : work_) fifo_.push_back(std::clamp(v, -1.0f, 1.0f));
@@ -528,10 +552,14 @@ class AudioLane {
     }
   }
 
-  const AVStream* stream_;
+  std::vector<const AVStream*> streams_;
+  std::vector<AvCodecCtxPtr> decoders_;
+  std::string title_;
+  const AVStream* stream_ = nullptr;
+  AVCodecContext* dec_ = nullptr;
   double gainDb_ = 0, gain_ = 1, normDb_ = 0, keyGain_ = 1, keyTarget_ = 1;
   int mode_ = 0;
-  AvCodecCtxPtr dec_, enc_;
+  AvCodecCtxPtr enc_;
   StereoResampler resampler_;
   std::unique_ptr<TimeMap> map_;
   std::unique_ptr<TempoChanger> tempo_;
@@ -540,8 +568,8 @@ class AudioLane {
   const EditSegment* segment_ = nullptr;
   double absStart_ = 0, outLength_ = 0;
   int64_t inTotal_ = 0, inDone_ = 0, outTotal_ = 0, outDone_ = 0, encoded_ = 0;
-  std::vector<float> scratch_, fifo_, chan_, work_, rev_, queue_, denoised_;
-  bool finished_ = false, reverse_ = false, sink_ = false;
+  std::vector<float> scratch_, fifo_, chan_, work_, rev_, queue_, denoised_, under_;
+  bool finished_ = false, reverse_ = false, sink_ = false, capture_ = false;
   AvFramePtr frame_ = MakeFrame();
   AvPacketPtr packet_ = MakePacket();
   Muxer* mux_ = nullptr;
@@ -558,16 +586,109 @@ AVPixelFormat PickD3d11(AVCodecContext*, const AVPixelFormat* formats) {
   return AV_PIX_FMT_NONE;
 }
 
+// One of the clips a video is made of
+struct Source {
+  FormatPtr file;
+  double start = 0, length = 0;
+  int video = -1;
+  std::vector<int> lanes;  // stream index → audio track, -1 = none
+  std::vector<const AVStream*> tracks;
+  AVStream* Video() const { return video >= 0 ? file->streams[video] : nullptr; }
+};
+
+Source OpenSource(const std::string& path) {
+  Source s;
+  s.file = OpenInput(path);
+  s.start = StartOf(s.file.get());
+  s.length = s.file->duration > 0 ? static_cast<double>(s.file->duration) / AV_TIME_BASE : 0;
+  s.video = av_find_best_stream(s.file.get(), AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+  s.lanes.assign(s.file->nb_streams, -1);
+  for (unsigned i = 0; i < s.file->nb_streams; ++i) {
+    if (s.file->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) continue;
+    s.lanes[i] = static_cast<int>(s.tracks.size());
+    s.tracks.push_back(s.file->streams[i]);
+  }
+  return s;
+}
+
+std::vector<Source> OpenSources(const std::string& first, const EditSpec& spec) {
+  std::vector<Source> all;
+  all.push_back(OpenSource(first));
+  for (const std::string& path : spec.sources) all.push_back(OpenSource(path));
+  for (const EditSegment& s : spec.segments)
+    if (s.source < 0 || static_cast<size_t>(s.source) >= all.size()) throw std::runtime_error(Tr("Ungültiges Segment."));
+  return all;
+}
+
+// Cuts the end that lies under the next segment off a segment: first what plays alone, then the overlapping piece.
+std::pair<EditSegment, EditSegment> SplitUnder(const EditSegment& s) {
+  const TimeMap map(s);
+  const double whole = map.OutputLength(), alone = whole - s.under, cut = map.ToSource(alone);
+  EditSegment body = s, tail = s;
+  if (s.ramp) {
+    body.rampStart = tail.rampStart = s.rampStart >= 0 ? std::min(s.rampStart, s.start) : s.start;
+    body.rampEnd = tail.rampEnd = std::max(s.rampEnd, s.end);
+  }
+  if (s.reverse) {
+    body.start = tail.end = s.end - cut;
+  } else if (s.freeze) {
+    body.end = s.start + cut;
+    tail.end = s.start + (map.length - cut);
+  } else {
+    body.end = tail.start = s.start + cut;
+  }
+  body.under = tail.under = 0;
+  body.partLength = tail.partLength = whole;
+  tail.partFrom = alone;
+  body.fxOut = 0;
+  body.fxOutVideo = tail.fxInVideo = false;
+  tail.fxIn = tail.ghost = 0;
+  return {body, tail};
+}
+
 // Video track: decode (GPU, otherwise CPU), crop, scale, color, motion, fades, titles, encode at a fixed frame rate
 class VideoLane {
  public:
-  enum class Use { Encode, Still, Off, GifScan, Gif };
+  enum class Use { Encode, Still, Off, GifScan, Gif, Under };
 
   // Off: only output audio (stream may then be null); Still: a single frame for the preview, without encoder;
-  // GifScan: only collect the colors for gif; Gif: encode with the finished palette
-  VideoLane(AVFormatContext* in, AVStream* stream, const EditSpec& spec, Use use, GifImage* gif = nullptr)
-      : stream_(stream), spec_(spec), use_(use), gif_(gif), grader_(spec.color) {
+  // GifScan: only collect the colors for gif; Gif: encode with the finished palette; Under: the pictures go into a queue (Overlap)
+  VideoLane(const std::vector<Source>& sources, const EditSpec& spec, Use use, GifImage* gif = nullptr)
+      : sources_(sources), spec_(spec), use_(use), gif_(gif), grader_(spec.color) {
     if (use == Use::Off) return;
+    OpenDecoder(0);
+    AVStream* stream = sources[0].Video();
+    AVFormatContext* in = sources[0].file.get();
+    rate_ = FrameRateOf(in, stream);
+    if (spec.output.fps >= 1 && spec.output.fps <= 240) rate_ = av_d2q(spec.output.fps, 100000);
+    frameW_ = stream->codecpar->width;
+    frameH_ = stream->codecpar->height;
+    const int w = frameW_, h = frameH_;
+    const auto even = [](double v) { return static_cast<int>(v) & ~1; };
+    cropX_ = std::clamp(even(spec.cropX * w + 0.5), 0, std::max(0, w - 16));
+    cropY_ = std::clamp(even(spec.cropY * h + 0.5), 0, std::max(0, h - 16));
+    cropW_ = std::clamp(even(spec.cropW * w + 1), 16, w - cropX_);
+    cropH_ = std::clamp(even(spec.cropH * h + 1), 16, h - cropY_);
+    double scale = 1;
+    if (spec.maxHeight > 0 && std::min(cropW_, cropH_) > spec.maxHeight)  // "1080p" means the shorter side
+      scale = static_cast<double>(spec.maxHeight) / std::min(cropW_, cropH_);
+    if (spec.output.gif) scale = std::min(1.0, static_cast<double>(std::max(16, spec.output.gifSize)) / std::max(cropW_, cropH_));
+    width_ = std::max(16, even(cropW_ * scale + 1));
+    height_ = std::max(16, even(cropH_ * scale + 1));
+    if (use == Use::Encode) OpenEncoder();
+    if (use == Use::Gif) OpenGif();
+    if (use == Use::Under) return;
+    if (!spec.pictures.empty()) layers_ = std::make_unique<PictureLayers>(spec.pictures, width_, height_);
+    if (!spec.titles.empty()) titles_ = std::make_unique<TitleRenderer>(spec.titles, width_, height_);
+  }
+
+  // One decoder at a time: a graphics card only has so many of them
+  void OpenDecoder(int source) {
+    if (source == source_) return;
+    AVStream* stream = sources_[static_cast<size_t>(source)].Video();
+    if (!stream) throw std::runtime_error(Tr("Die Datei enthält keinen Videostream."));
+    current_.reset();
+    dec_.reset();
     const AVCodec* codec = avcodec_find_decoder(stream->codecpar->codec_id);
     if (!codec) throw std::runtime_error(Tr("Kein Decoder für dieses Videoformat verfügbar."));
     dec_.reset(avcodec_alloc_context3(codec));
@@ -582,25 +703,9 @@ class VideoLane {
     dec_->thread_count = 0;
     AvCheck(avcodec_open2(dec_.get(), codec, nullptr), "Decoder öffnen");
 
-    rate_ = FrameRateOf(in, stream);
-    sourceRate_ = rate_;
-    if (spec.output.fps >= 1 && spec.output.fps <= 240) rate_ = av_d2q(spec.output.fps, 100000);
-    const int w = stream->codecpar->width, h = stream->codecpar->height;
-    const auto even = [](double v) { return static_cast<int>(v) & ~1; };
-    cropX_ = std::clamp(even(spec.cropX * w + 0.5), 0, std::max(0, w - 16));
-    cropY_ = std::clamp(even(spec.cropY * h + 0.5), 0, std::max(0, h - 16));
-    cropW_ = std::clamp(even(spec.cropW * w + 1), 16, w - cropX_);
-    cropH_ = std::clamp(even(spec.cropH * h + 1), 16, h - cropY_);
-    double scale = 1;
-    if (spec.maxHeight > 0 && std::min(cropW_, cropH_) > spec.maxHeight)  // "1080p" means the shorter side
-      scale = static_cast<double>(spec.maxHeight) / std::min(cropW_, cropH_);
-    if (gif_) scale = std::min(1.0, static_cast<double>(std::max(16, spec.output.gifSize)) / std::max(cropW_, cropH_));
-    width_ = std::max(16, even(cropW_ * scale + 1));
-    height_ = std::max(16, even(cropH_ * scale + 1));
-    if (use == Use::Encode) OpenEncoder();
-    if (use == Use::Gif) OpenGif();
-    if (!spec.pictures.empty()) layers_ = std::make_unique<PictureLayers>(spec.pictures, width_, height_);
-    if (!spec.titles.empty()) titles_ = std::make_unique<TitleRenderer>(spec.titles, width_, height_);
+    stream_ = stream;
+    source_ = source;
+    sourceRate_ = FrameRateOf(sources_[static_cast<size_t>(source)].file.get(), stream);
   }
 
   int Width() const { return width_; }
@@ -618,6 +723,7 @@ class VideoLane {
   }
 
   void Begin(const EditSegment& s, double absStart, double outStart, double outLength) {
+    if (!Off() && !s.gap) OpenDecoder(s.source);
     if (dec_) avcodec_flush_buffers(dec_.get());
     segment_ = &s;
     map_ = std::make_unique<TimeMap>(s);
@@ -627,10 +733,19 @@ class VideoLane {
     current_.reset();
     picture_.reset();
     ghost_.reset();
+    under_ = nullptr;
     if (s.ghost > 0) ghost_ = std::move(lastOut_);  // cross-dissolve: the last picture of the previous segment stays frozen
     lastOut_.reset();
     finished_ = s.gap || Off();
   }
+
+  // The previous segment goes on under this one: asks for its next picture, once per picture of the finished clip
+  void SetUnder(std::function<AvFramePtr()> next) { under_ = std::move(next); }
+
+  // Use::Under: its first picture is the one the main track is at
+  void StartAt(int64_t picture) { next_ = picture; }
+  int64_t At() const { return next_; }
+  std::deque<AvFramePtr>& Queue() { return queue_; }
 
   bool Finished() const { return finished_; }
 
@@ -893,14 +1008,33 @@ class VideoLane {
     return f;
   }
 
+  // Another clip (w × h) fitted into the frame of the first one: from = its visible part, to = place in the finished picture. false = nothing visible
+  bool Fit(int w, int h, int& fromX, int& fromY, int& fromW, int& fromH, int& toX, int& toY, int& toW, int& toH) const {
+    const double f = std::min(static_cast<double>(frameW_) / w, static_cast<double>(frameH_) / h);
+    const double left = (frameW_ - w * f) / 2, top = (frameH_ - h * f) / 2;
+    const double x0 = std::max<double>(cropX_, left), y0 = std::max<double>(cropY_, top);
+    const double x1 = std::min<double>(cropX_ + cropW_, left + w * f), y1 = std::min<double>(cropY_ + cropH_, top + h * f);
+    const auto even = [](double v) { return static_cast<int>(std::lround(v / 2)) * 2; };
+    const double sx = static_cast<double>(width_) / cropW_, sy = static_cast<double>(height_) / cropH_;
+    toX = std::clamp(even((x0 - cropX_) * sx), 0, width_);
+    toY = std::clamp(even((y0 - cropY_) * sy), 0, height_);
+    toW = std::min(even((x1 - cropX_) * sx), width_) - toX;
+    toH = std::min(even((y1 - cropY_) * sy), height_) - toY;
+    fromX = std::clamp(even((x0 - left) / f), 0, w);
+    fromY = std::clamp(even((y0 - top) / f), 0, h);
+    fromW = std::min(even((x1 - left) / f), w) - fromX;
+    fromH = std::min(even((y1 - top) / f), h) - fromY;
+    return toW >= 2 && toH >= 2 && fromW >= 2 && fromH >= 2;
+  }
+
   // cropped, scaled and color-corrected picture of the current source frame (black if there is none)
   void PreparePicture() {
     if (picture_) return;
     picture_ = NewPicture();
-    if (!current_) {
+    if (!current_ || source_ > 0) {
       for (int y = 0; y < height_; ++y) std::memset(picture_->data[0] + y * picture_->linesize[0], 16, static_cast<size_t>(width_));
       for (int y = 0; y < height_ / 2; ++y) std::memset(picture_->data[1] + y * picture_->linesize[1], 128, static_cast<size_t>(width_));
-      return;
+      if (!current_) return;
     }
     AvFramePtr source = MakeFrame();
     if (current_->format == AV_PIX_FMT_D3D11) {
@@ -911,17 +1045,22 @@ class VideoLane {
     } else {
       AvCheck(av_frame_ref(source.get(), current_.get()), "Bild übernehmen");
     }
-    source->crop_left = static_cast<size_t>(cropX_);
-    source->crop_top = static_cast<size_t>(cropY_);
-    source->crop_right = static_cast<size_t>(std::max(0, source->width - cropX_ - cropW_));
-    source->crop_bottom = static_cast<size_t>(std::max(0, source->height - cropY_ - cropH_));
+    // what of this picture is visible, and where it goes; another clip is fitted into the frame of the first, with black bars
+    int fromX = cropX_, fromY = cropY_, fromW = cropW_, fromH = cropH_, toX = 0, toY = 0, toW = width_, toH = height_;
+    if (source_ > 0 && !Fit(source->width, source->height, fromX, fromY, fromW, fromH, toX, toY, toW, toH)) return;
+    source->crop_left = static_cast<size_t>(fromX);
+    source->crop_top = static_cast<size_t>(fromY);
+    source->crop_right = static_cast<size_t>(std::max(0, source->width - fromX - fromW));
+    source->crop_bottom = static_cast<size_t>(std::max(0, source->height - fromY - fromH));
     AvCheck(av_frame_apply_cropping(source.get(), AV_FRAME_CROP_UNALIGNED), "Bild zuschneiden");
     sws_.reset(sws_getCachedContext(sws_.release(), source->width, source->height, static_cast<AVPixelFormat>(source->format),
-                                    width_, height_, AV_PIX_FMT_NV12, SWS_BICUBIC, nullptr, nullptr, nullptr));
+                                    toW, toH, AV_PIX_FMT_NV12, SWS_BICUBIC, nullptr, nullptr, nullptr));
     if (!sws_) throw std::runtime_error(Tr("Das Bildformat kann nicht umgewandelt werden."));
     const int* table = sws_getCoefficients(SWS_CS_ITU709);
     sws_setColorspaceDetails(sws_.get(), table, source->color_range == AVCOL_RANGE_JPEG, table, 0, 0, 1 << 16, 1 << 16);
-    sws_scale(sws_.get(), source->data, source->linesize, 0, source->height, picture_->data, picture_->linesize);
+    uint8_t* to[4] = {picture_->data[0] + static_cast<ptrdiff_t>(toY) * picture_->linesize[0] + toX,
+                      picture_->data[1] + static_cast<ptrdiff_t>(toY / 2) * picture_->linesize[1] + toX, nullptr, nullptr};
+    sws_scale(sws_.get(), source->data, source->linesize, 0, source->height, to, picture_->linesize);
     if (grader_.Active()) grader_.Apply(*picture_);
   }
 
@@ -948,12 +1087,22 @@ class VideoLane {
       fade(FadeAt(*segment_, u, outLength_), false);
       if (segment_->fxInVideo && segment_->fxIn > 0) fade(std::clamp(u / segment_->fxIn, 0.0, 1.0), segment_->fxInWhite);
       if (segment_->fxOutVideo && segment_->fxOut > 0) fade(std::clamp((outLength_ - u) / segment_->fxOut, 0.0, 1.0), segment_->fxOutWhite);
+      if (under_ && u < segment_->ghost)  // overlapping clips: the one before goes on
+        if (AvFramePtr next = under_()) ghost_ = std::move(next);
       if (ghost_ && segment_->ghost > 0 && u < segment_->ghost) {  // transition from the last picture of the previous segment
-        AvFramePtr mixed = NewPicture();
-        ApplyTransition(segment_->transition, *ghost_, *result, *mixed, u / segment_->ghost);
-        result = std::move(mixed);
+        const double done = u / segment_->ghost;
+        if (segment_->transition == "dipBlack" || segment_->transition == "dipWhite") {
+          AvFramePtr faded = NewPicture();
+          FadeToward(done < 0.5 ? *ghost_ : *result, *faded, std::abs(done * 2 - 1), segment_->transition == "dipWhite");
+          result = std::move(faded);
+        } else {
+          AvFramePtr mixed = NewPicture();
+          ApplyTransition(segment_->transition, *ghost_, *result, *mixed, done);
+          result = std::move(mixed);
+        }
       }
     }
+    if (use_ == Use::Under) return result;
     lastOut_ = MakeFrame();
     AvCheck(av_frame_ref(lastOut_.get(), result.get()), "Bild übernehmen");
     for (const EditEffect& fx : spec_.effects) {
@@ -972,6 +1121,11 @@ class VideoLane {
   }
 
   void Encode(AvFramePtr f) {
+    if (use_ == Use::Under) {
+      queue_.push_back(std::move(f));
+      ++next_;
+      return;
+    }
     if (use_ == Use::GifScan) {
       gif_->Collect(*f);
       ++next_;
@@ -999,7 +1153,9 @@ class VideoLane {
     }
   }
 
-  AVStream* stream_;
+  const std::vector<Source>& sources_;
+  int source_ = -1;
+  AVStream* stream_ = nullptr;
   const EditSpec& spec_;
   Use use_;
   GifImage* gif_ = nullptr;
@@ -1009,7 +1165,9 @@ class VideoLane {
   AvCodecCtxPtr dec_, enc_;
   SwsPtr sws_;
   AVRational rate_{60, 1}, sourceRate_{60, 1};
-  int cropX_ = 0, cropY_ = 0, cropW_ = 0, cropH_ = 0, width_ = 0, height_ = 0;
+  int cropX_ = 0, cropY_ = 0, cropW_ = 0, cropH_ = 0, width_ = 0, height_ = 0, frameW_ = 0, frameH_ = 0;
+  std::function<AvFramePtr()> under_;
+  std::deque<AvFramePtr> queue_;
   const EditSegment* segment_ = nullptr;
   std::unique_ptr<TimeMap> map_;
   double absStart_ = 0, outStart_ = 0, outLength_ = 0, clock_ = 0;
@@ -1023,8 +1181,8 @@ class VideoLane {
 };
 
 // Peak level of each audio track across all segments (with track level, segment volume and channel choice), for "Normalize".
-// Result per stream index; 0 if the track is muted or contains nothing.
-std::vector<double> MeasurePeaks(AVFormatContext* in, const EditSpec& spec) {
+// Result per track, over all clips; 0 if the track is muted or contains nothing.
+void MeasurePeaks(AVFormatContext* in, int source, const EditSpec& spec, std::vector<double>& result) {
   std::vector<double> peaks(in->nb_streams, 0.0);
   struct Lane {
     AvCodecCtxPtr dec;
@@ -1064,7 +1222,7 @@ std::vector<double> MeasurePeaks(AVFormatContext* in, const EditSpec& spec) {
           const double at = static_cast<double>(frame->best_effort_timestamp) * av_q2d(in->streams[pkt->stream_index]->time_base) - fileStart;
           double loudest = -1000;  // the same section can occur several times, also at different volumes
           for (const EditSegment& s : spec.segments)
-            if (!s.gap && !s.freeze && at >= s.start - 0.05 && at < s.end) loudest = std::max(loudest, s.volumeDb);
+            if (s.source == source && !s.gap && !s.freeze && at >= s.start - 0.05 && at < s.end) loudest = std::max(loudest, s.volumeDb);
           if (loudest > -1000) {
             pcm = lane.resampler.Convert(frame.get());
             ApplyChannels(pcm.data(), pcm.size() / 2, lane.mode);
@@ -1078,8 +1236,13 @@ std::vector<double> MeasurePeaks(AVFormatContext* in, const EditSpec& spec) {
       av_packet_unref(pkt.get());
     }
   }
-  for (unsigned i = 0; i < in->nb_streams; ++i) in->streams[i]->discard = AVDISCARD_DEFAULT;
-  return peaks;
+  track = 0;
+  for (unsigned i = 0; i < in->nb_streams; ++i) {
+    in->streams[i]->discard = AVDISCARD_DEFAULT;
+    if (in->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) continue;
+    if (track < result.size()) result[track] = std::max(result[track], peaks[i]);
+    ++track;
+  }
 }
 
 // copy of the job with preparation: keyframes sorted, transitions translated into fades and cross-dissolves
@@ -1108,8 +1271,20 @@ EditSpec MakePlan(const EditSpec& spec) {
     s.fxIn = s.fxOut = s.ghost = 0;
     s.fxInVideo = s.fxInWhite = s.fxOutVideo = s.fxOutWhite = false;
   }
+  for (size_t i = 0; i < plan.segments.size(); ++i) {  // overlapping clips: never more than half of either
+    EditSegment& s = plan.segments[i];
+    EditSegment* next = i + 1 < plan.segments.size() ? &plan.segments[i + 1] : nullptr;
+    if (!next || s.gap || next->gap) s.under = 0;
+    else s.under = std::clamp(s.under, 0.0, std::min(TimeMap(s).OutputLength(), TimeMap(*next).OutputLength()) / 2);
+    if (s.under < 0.02) s.under = 0;
+    else if (next->transition.empty() || next->transition == "none") next->transition = "dissolve";
+  }
   for (size_t i = 0; i < plan.segments.size(); ++i) {
     EditSegment& s = plan.segments[i];
+    if (i > 0 && plan.segments[i - 1].under > 0) {
+      s.fxIn = s.ghost = plan.segments[i - 1].fxOut = plan.segments[i - 1].under;
+      continue;
+    }
     if (s.transition.empty() || s.transition == "none" || s.transitionLen <= 0 || s.gap) continue;
     const bool white = s.transition == "dipWhite";
     EditSegment* prev = i > 0 && !plan.segments[i - 1].gap ? &plan.segments[i - 1] : nullptr;
@@ -1140,33 +1315,76 @@ EditSpec MakePlan(const EditSpec& spec) {
   return plan;
 }
 
+// The pictures of a segment's end that lies under the next one. It reads the file a second time, because both run at once.
+class Overlap {
+ public:
+  Overlap(const std::string& path, const EditSpec& plan, const std::vector<Source>& sources, const EditSegment& tail, double outStart, double length, int64_t picture)
+      : file_(OpenSource(path)), tail_(tail), lane_(sources, plan, VideoLane::Use::Under) {
+    lane_.StartAt(picture);
+    lane_.Begin(tail_, file_.start + tail_.start, outStart, length);
+    if (tail_.reverse) {
+      lane_.RenderReversed(file_.file.get(), file_.start, packet_.get(), [] {});
+      Finish();
+      return;
+    }
+    const double from = std::max(file_.start, file_.start + tail_.start - 0.1);
+    AvCheck(av_seek_frame(file_.file.get(), -1, static_cast<int64_t>(from * AV_TIME_BASE), AVSEEK_FLAG_BACKWARD), "Springen in der Datei");
+  }
+
+  // The next picture; nullptr when there is none left (the last one then stays)
+  AvFramePtr Next() {
+    while (lane_.Queue().empty() && !done_) {
+      if (lane_.Finished() || av_read_frame(file_.file.get(), packet_.get()) < 0) {
+        Finish();
+        break;
+      }
+      if (packet_->stream_index == file_.video) lane_.Decode(packet_.get());
+      av_packet_unref(packet_.get());
+    }
+    if (lane_.Queue().empty()) return nullptr;
+    AvFramePtr f = std::move(lane_.Queue().front());
+    lane_.Queue().pop_front();
+    return f;
+  }
+
+ private:
+  void Finish() {
+    lane_.End();
+    done_ = true;
+  }
+
+  Source file_;
+  const EditSegment tail_;
+  VideoLane lane_;
+  AvPacketPtr packet_ = MakePacket();
+  bool done_ = false;
+};
+
 // One pass over all segments. gif: palette; scan = true only collects its colors and writes no file.
 EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, const EditSpec& spec,
                       const std::function<void(double)>& onProgress, GifImage* gif = nullptr, bool scan = false) {
   if (spec.segments.empty()) throw std::runtime_error(Tr("Es ist kein Segment übrig."));
-  double total = 0;
   for (const EditSegment& s : spec.segments) {
     if (s.start < -0.01 || !(s.end > s.start) || s.speed < 0.1 || s.speed > 10) throw std::runtime_error(Tr("Ungültiges Segment."));
-    total += TimeMap(s).OutputLength();
   }
 
   if (!(spec.cropW > 0) || !(spec.cropH > 0) || spec.cropX < -0.01 || spec.cropY < -0.01)
     throw std::runtime_error(Tr("Ungültiger Bildausschnitt."));
-  EditSpec plan = MakePlan(spec);
-  const bool audioOnly = plan.output.audioOnly;
+  const bool audioOnly = spec.output.audioOnly;
 
-  FormatPtr in = OpenInput(inPath);
+  const std::vector<Source> sources = OpenSources(inPath, spec);
+  EditSpec plan = spec;
   // Don't pad segments beyond the end of the file with a freeze frame: trim to the file length or drop them (with a warning)
   std::vector<std::string> warnings;
-  const double fileLength = in->duration > 0 ? static_cast<double>(in->duration) / AV_TIME_BASE : 0;
-  if (fileLength > 0) {
+  {
     std::vector<EditSegment> kept;
     for (EditSegment s : plan.segments) {
-      if (!s.gap && s.start >= fileLength - 0.05) {
+      const double fileLength = sources[static_cast<size_t>(s.source)].length;
+      if (fileLength > 0 && !s.gap && s.start >= fileLength - 0.05) {
         warnings.push_back(TrFormat("Segment {:.2f}–{:.2f} s liegt hinter dem Dateiende ({:.2f} s) und wurde weggelassen", s.start, s.end, fileLength));
         continue;
       }
-      if (!s.gap && s.end > fileLength + 0.05) {
+      if (fileLength > 0 && !s.gap && s.end > fileLength + 0.05) {
         warnings.push_back(TrFormat("Segment {:.2f}–{:.2f} s ragt über das Dateiende ({:.2f} s) und wurde gekürzt", s.start, s.end, fileLength));
         s.end = fileLength;
       }
@@ -1175,34 +1393,35 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
     plan.segments = std::move(kept);
     if (std::none_of(plan.segments.begin(), plan.segments.end(), [](const EditSegment& s) { return !s.gap; }))
       throw std::runtime_error(Tr("Ein Segment liegt hinter dem Ende des Videos."));
-    total = 0;
-    for (const EditSegment& s : plan.segments) total += TimeMap(s).OutputLength();
   }
+  plan = MakePlan(plan);
+  double total = 0;
+  for (const EditSegment& s : plan.segments) total += TimeMap(s).OutputLength() - s.under;
   for (const std::string& w : warnings) log::Warn("Edit: {}", w);
-  const int videoIndex = av_find_best_stream(in.get(), AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-  if (videoIndex < 0 && !audioOnly) throw std::runtime_error(Tr("Die Datei enthält keinen Videostream."));
-  VideoLane video(in.get(), videoIndex >= 0 ? in->streams[videoIndex] : nullptr, plan,
+  VideoLane video(sources, plan,
                   audioOnly ? VideoLane::Use::Off : !gif ? VideoLane::Use::Encode : scan ? VideoLane::Use::GifScan : VideoLane::Use::Gif, gif);
 
-  std::vector<std::unique_ptr<AudioLane>> audio(in->nb_streams);
-  size_t track = 0;
-  for (unsigned i = 0; i < in->nb_streams; ++i) {
-    if (in->streams[i]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) continue;
+  size_t trackCount = 0;
+  for (const Source& s : sources) trackCount = std::max(trackCount, s.tracks.size());
+  std::vector<std::unique_ptr<AudioLane>> audio(trackCount);
+  for (size_t track = 0; track < trackCount; ++track) {
     const EditTrack settings = track < plan.tracks.size() ? plan.tracks[track] : EditTrack{};
-    ++track;
-    if (!settings.mute && !gif) audio[i] = std::make_unique<AudioLane>(in->streams[i], settings, plan.audio, plan.output.audioKbps);
+    std::vector<const AVStream*> streams;
+    for (const Source& s : sources) streams.push_back(track < s.tracks.size() ? s.tracks[track] : nullptr);
+    if (!settings.mute && !gif) audio[track] = std::make_unique<AudioLane>(std::move(streams), settings, plan.audio, plan.output.audioKbps);
   }
   const bool sounds = !plan.sounds.empty() && !gif;
   const bool silent = std::none_of(audio.begin(), audio.end(), [](const auto& lane) { return lane != nullptr; });
   if (audioOnly && silent && !sounds)
     throw std::runtime_error(Tr("Es ist keine Tonspur eingeschaltet."));
   if (plan.audio.normalize && !gif) {  // first pass: measure peak level
-    const std::vector<double> peaks = MeasurePeaks(in.get(), plan);
+    std::vector<double> peaks(trackCount, 0.0);
+    for (size_t i = 0; i < sources.size(); ++i) MeasurePeaks(sources[i].file.get(), static_cast<int>(i), plan, peaks);
     for (size_t i = 0; i < audio.size(); ++i)
       if (audio[i] && peaks[i] > 1e-4) audio[i]->SetNormalize(std::clamp(plan.audio.normalizeDb - 20 * std::log10(peaks[i]), -40.0, 40.0));
   }
 
-  if (sounds && silent) audio.push_back(std::make_unique<AudioLane>(nullptr, EditTrack{}, plan.audio, plan.output.audioKbps));
+  if (sounds && silent) audio.push_back(std::make_unique<AudioLane>(std::vector<const AVStream*>{}, EditTrack{}, plan.audio, plan.output.audioKbps));
 
   // mixing: only the first track is encoded, it gets the sum of all enabled tracks
   std::vector<AudioLane*> mixed;
@@ -1241,39 +1460,47 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
     if (lane && (std::find(mixed.begin(), mixed.end(), lane.get()) == mixed.end() || lane.get() == mixed.front())) lane->AddTo(mux);
   if (!scan) mux.WriteHeader();
 
-  const double fileStart = StartOf(in.get());
   AvPacketPtr pkt = MakePacket();
   double outStart = 0;
   int64_t outSamples = 0;
-  for (const EditSegment& s : plan.segments) {
+  std::unique_ptr<Overlap> overlap;  // the end of the segment before, while it lies under the current one
+  for (const EditSegment& whole : plan.segments) {
+    const auto [body, tail] = whole.under > 0 ? SplitUnder(whole) : std::pair{whole, EditSegment{}};
+    const EditSegment& s = body;
+    const Source& source = sources[static_cast<size_t>(s.source)];
+    AVFormatContext* in = source.file.get();
+    const int videoIndex = source.video;
+    const double fileStart = source.start;
     const TimeMap map(s);
     const double outLength = map.OutputLength();
     const double absStart = fileStart + s.start, absEnd = fileStart + s.end;
     const int64_t samplesEnd = std::llround((outStart + outLength) * kRate);
     video.Begin(s, absStart, outStart, outLength);
+    if (overlap) video.SetUnder([&] { return overlap->Next(); });
     for (auto& lane : audio)
       if (lane) lane->Begin(s, absStart, outLength, samplesEnd - outSamples);
 
-    // Reads the segment from the file; withVideo = false: audio only (in the reverse run the video is fetched separately)
-    const auto readSegment = [&](bool withVideo) {
+    // Reads a piece of the file; withVideo = false: audio only (in the reverse run the video is fetched separately)
+    const auto readSegment = [&](bool withVideo, double absStart, double absEnd) {
       // start a little earlier so the audio has fully settled too
       const int64_t target = static_cast<int64_t>(std::max(fileStart, absStart - 0.1) * AV_TIME_BASE);
-      AvCheck(av_seek_frame(in.get(), -1, target, AVSEEK_FLAG_BACKWARD), "Springen in der Datei");
+      AvCheck(av_seek_frame(in, -1, target, AVSEEK_FLAG_BACKWARD), "Springen in der Datei");
       const auto allFinished = [&] {
         return (!withVideo || video.Finished()) && std::all_of(audio.begin(), audio.end(), [](const auto& lane) { return !lane || lane->Finished(); });
       };
       int read = 0;
       double readEnd = 0;  // end of what has been read so far
-      while (!allFinished() && (read = av_read_frame(in.get(), pkt.get())) >= 0) {
+      while (!allFinished() && (read = av_read_frame(in, pkt.get())) >= 0) {
         const int i = pkt->stream_index;
+        const int track = source.lanes[static_cast<size_t>(i)];
         const int64_t ts = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
         const double at = ts != AV_NOPTS_VALUE ? static_cast<double>(ts) * av_q2d(in->streams[i]->time_base) : absStart;
         if (ts != AV_NOPTS_VALUE)
           readEnd = std::max(readEnd, at + static_cast<double>(std::max<int64_t>(pkt->duration, 0)) * av_q2d(in->streams[i]->time_base));
         if (i == videoIndex) {
           if (withVideo) video.Decode(pkt.get());
-        } else if (audio[static_cast<size_t>(i)] && at < absEnd) {
-          audio[static_cast<size_t>(i)]->Decode(pkt.get());
+        } else if (track >= 0 && audio[static_cast<size_t>(track)] && at < absEnd) {
+          audio[static_cast<size_t>(track)]->Decode(pkt.get());
           drainMix();
         }
         av_packet_unref(pkt.get());
@@ -1287,10 +1514,10 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
     };
 
     if (s.reverse && !s.gap && !s.freeze) {
-      readSegment(false);
-      if (!video.Off()) video.RenderReversed(in.get(), fileStart, pkt.get(), [&] { onProgress(std::clamp(video.OutputTime() / total, 0.0, 1.0)); });
+      readSegment(false, absStart, absEnd);
+      if (!video.Off()) video.RenderReversed(in, fileStart, pkt.get(), [&] { onProgress(std::clamp(video.OutputTime() / total, 0.0, 1.0)); });
     } else if (!s.gap) {
-      readSegment(true);
+      readSegment(true, absStart, absEnd);
     }
     video.End();
     for (auto& lane : audio)
@@ -1298,6 +1525,16 @@ EditResult RenderPass(const std::string& inPath, const std::wstring& outFile, co
     drainMix();
     outStart += outLength;
     outSamples = samplesEnd;
+    overlap.reset();
+    if (whole.under <= 0) continue;
+    // what lies under the next segment: its sound at once, its pictures one by one as they are needed
+    const double from = fileStart + tail.start, to = fileStart + tail.end;
+    for (auto& lane : audio)
+      if (lane) lane->Begin(tail, from, whole.under, std::llround(whole.under * kRate), true);
+    if (!tail.freeze) readSegment(false, from, to);
+    for (auto& lane : audio)
+      if (lane) lane->End();
+    if (!video.Off()) overlap = std::make_unique<Overlap>(s.source == 0 ? inPath : plan.sources[static_cast<size_t>(s.source) - 1], plan, sources, tail, outStart, whole.under, video.At());
   }
   video.Flush();
   drainMix();
@@ -1333,16 +1570,14 @@ void RenderStill(const std::string& inPath, const std::wstring& outFile, const E
     throw std::runtime_error(Tr("Ungültiger Bildausschnitt."));
   const EditSpec plan = MakePlan(spec);
 
-  FormatPtr in = OpenInput(inPath);
-  const int videoIndex = av_find_best_stream(in.get(), AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-  if (videoIndex < 0) throw std::runtime_error(Tr("Die Datei enthält keinen Videostream."));
-  VideoLane video(in.get(), in->streams[videoIndex], plan, VideoLane::Use::Still);
+  const std::vector<Source> sources = OpenSources(inPath, spec);
+  VideoLane video(sources, plan, VideoLane::Use::Still);
 
   // Which segment is at this spot of the finished clip?
   const EditSegment* seg = &plan.segments.back();
   double at = 0, u = TimeMap(*seg).OutputLength();
   for (const EditSegment& s : plan.segments) {
-    const double length = TimeMap(s).OutputLength();
+    const double length = TimeMap(s).OutputLength() - s.under;
     if (sequenceSec < at + length) {
       seg = &s;
       u = std::max(0.0, sequenceSec - at);
@@ -1350,21 +1585,24 @@ void RenderStill(const std::string& inPath, const std::wstring& outFile, const E
     }
     at += length;
   }
-  const double fileStart = StartOf(in.get());
+  const auto load = [&](const EditSegment& s, double offset) {
+    const Source& source = sources[static_cast<size_t>(s.source)];
+    const double length = s.end - s.start;
+    video.LoadStill(source.file.get(), source.start, source.start + s.start + std::clamp(s.freeze ? 0 : s.reverse ? length - offset : offset, 0.0, length));
+  };
+  const auto startOf = [&](const EditSegment& s) { return sources[static_cast<size_t>(s.source)].start + s.start; };
   const TimeMap map(*seg);
   u = std::min(u, std::max(0.0, map.OutputLength() - 0.001));
   if (seg != &plan.segments.front() && seg->ghost > 0 && u < seg->ghost) {  // in a transition: first the last picture of the segment before
     const EditSegment& prev = *(seg - 1);
-    const double length = TimeMap(prev).OutputLength();
-    video.Begin(prev, fileStart + prev.start, 0, length);
-    video.LoadStill(in.get(), fileStart, fileStart + (prev.reverse || prev.freeze ? prev.start : std::max(prev.start, prev.end - 0.05)));
-    video.StillFrame(std::max(0.0, length - 0.02), -1);
+    const TimeMap before(prev);
+    const double length = before.OutputLength(), then = prev.under > 0 ? length - prev.under + u : length - 0.02;  // overlapping: it goes on
+    video.Begin(prev, startOf(prev), 0, length);
+    load(prev, prev.under > 0 ? before.ToSource(then) : before.length - 0.05);
+    video.StillFrame(std::max(0.0, then), -1);
   }
-  video.Begin(*seg, fileStart + seg->start, 0, map.OutputLength());
-  if (!seg->gap) {
-    const double offset = seg->freeze ? 0 : map.ToSource(u);
-    video.LoadStill(in.get(), fileStart, fileStart + seg->start + std::clamp(seg->reverse ? map.length - offset : offset, 0.0, map.length));
-  }
+  video.Begin(*seg, startOf(*seg), 0, map.OutputLength());
+  if (!seg->gap) load(*seg, map.ToSource(u));
   const AvFramePtr frame = video.StillFrame(u, sequenceSec);
   WriteBmp(*frame, outFile, maxWidth);
 }
