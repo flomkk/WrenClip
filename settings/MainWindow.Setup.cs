@@ -36,24 +36,14 @@ public partial class MainWindow : ISetupHost
         DebugLog.Write("ACTION", test ? "Setup opened as a test, nothing is saved" : again ? "Setup opened from the settings" : "First start: setup opened");
         _setupTest = test;
         var capture = test ? new JsonObject() : (JsonObject)_cfg.Section("capture").DeepClone();
+        ShowView(false);  // the setup lies over the gallery, like the settings
         _setupOpen = true;
         SearchBox.Clear();
-        foreach (var view in new UIElement[] { GalleryRoot, SettingsRoot, UploadsView, ScreenshotsView }) view.Visibility = Visibility.Collapsed;
-        ShowSetupFrame(true);
+        StopPreview();
         Setup.Visibility = Visibility.Visible;
         Setup.Open(this, !again, capture, test ? null : CollectFromUi().Section("audio")["sources"] as JsonArray, test ? 120 : _replaySeconds, HkSave.Value.Length == 0 && test ? "Ctrl+Alt+F10" : HkSave.Value);
         if (_devices != null) Setup.SetDevices(_devices);
-        Motion.Enter(Setup, 0, 240);
-    }
-
-    /// <summary>During the setup the title bar only has the name and the window buttons.</summary>
-    private void ShowSetupFrame(bool on)
-    {
-        var rest = on ? Visibility.Collapsed : Visibility.Visible;
-        foreach (var part in new UIElement[] { StatusPill, RecordTools }) part.Visibility = rest;
-        Wordmark.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        ShowSideBar();
-        LayoutHeader();
+        Motion.Enter(Setup, 0, 160);
     }
 
     // ------------------------------------------------------------------ choice
@@ -165,7 +155,6 @@ public partial class MainWindow : ISetupHost
         _setupTest = false;
         Setup.Close();
         Setup.Visibility = Visibility.Collapsed;
-        ShowSetupFrame(false);
         WatchFolder(EffectiveOutputFolder());
     }
 

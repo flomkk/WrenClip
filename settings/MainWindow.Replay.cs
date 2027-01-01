@@ -46,14 +46,16 @@ public partial class MainWindow
     internal static string SpanText(int seconds) =>
         seconds < 60 ? L.F("{0} Sekunden", seconds) : seconds == 60 ? L.T("1 Minute") : L.F("{0} Minuten", Minutes(seconds));
 
+    /// <summary>"Ctrl+Alt+F10 saves the last 10 minutes".</summary>
+    internal static string SaveSentence(string key, int seconds) => key.Length == 0 ? L.T("Noch kein Kürzel zum Speichern belegt")
+        : seconds == 60 ? L.F("{0} speichert die letzte Minute", HotkeyBox.Display(key)) : L.F("{0} speichert die letzten {1}", HotkeyBox.Display(key), SpanText(seconds));
+
     /// <summary>Sentence and time marks above the bar.</summary>
     private void UpdateReplayStage()
     {
         if (ReplaySentence == null || HkSave == null) return;
         int s = _replaySeconds;
-        string key = HotkeyBox.Display(HkSave.Value);
-        ReplaySentence.Text = HkSave.Value.Length == 0 ? L.T("Noch kein Kürzel zum Speichern belegt")
-            : s == 60 ? L.F("{0} speichert die letzte Minute", key) : L.F("{0} speichert die letzten {1}", key, SpanText(s));
+        ReplaySentence.Text = SaveSentence(HkSave.Value, s);
 
         if (ReplayTicks.Children.Count == 0)
             for (int i = 0; i < 6; i++)

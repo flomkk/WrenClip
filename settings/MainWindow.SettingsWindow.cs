@@ -116,6 +116,7 @@ public partial class MainWindow
         height /= scale;
         SettingsBox.Width = Math.Min(SettingsWidth, width - 48);
         SettingsBox.Height = Math.Round(Math.Min(Math.Min(SettingsTallest, height * 0.8675), height - 106));  // the buttons of the title bar stay free
+        Setup.Fit(SettingsBox.Width, SettingsBox.Height, SettingsBox.LayoutTransform);
     }
 
     /// <summary>The save bar in the window ends this far above the edge of the main window.</summary>

@@ -54,7 +54,7 @@ public partial class SetupView : UserControl
     private static readonly int[] LengthChoices = [30, 120, 300, 600, 1200];
 
     private readonly DispatcherTimer _tick = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
-    private readonly Waveform _pc = new(140), _mic = new(140);
+    private readonly Waveform _pc = new(190), _mic = new(190);
     private readonly List<ScreenPart> _screens = [];
     private readonly List<WindowPart> _windows = [];
     private readonly HashSet<UIElement> _shown = [];
@@ -75,20 +75,23 @@ public partial class SetupView : UserControl
         MicWave.Wave = _mic;
         _tick.Tick += (_, _) => Tick();
         KeyBox.Rejected += (_, message) => ShowKeyError(message);
+        KeyBox.LostKeyboardFocus += (_, _) => { if (KeyBox.Value.Length == 0) ShowKey(_key); };  // emptied: the old keys stay
         KeyBox.TextChanged += (_, _) =>
         {
             if (_filling || KeyBox.Value.Length == 0 || KeyBox.Value == _key) return;
             TakeKey(KeyBox.Value);
         };
-        KeyBox.LostKeyboardFocus += (_, _) => CloseKeyBox();
-        foreach (string name in new[] { L.T("Aufnahme"), L.T("Ton"), "Clip" })
+        foreach (var (name, icon) in new[] { (L.T("Aufnahme"), "IconRecording"), (L.T("Ton"), "IconAudio"), ("Clip", "IconReplay") })
         {
-            int step = Progress.Children.Count;
-            var ticks = new TickScale { Pitch = 9, Height = 22, Margin = new Thickness(0, 0, 0, 6) };
-            var button = new Button { Style = (Style)Resources["Quiet"], FontSize = 14, HorizontalContentAlignment = HorizontalAlignment.Left, Content = new StackPanel { Children = { ticks, new TextBlock { Text = name } } } };
+            int step = Steps.Children.Count;
+            var check = new TextBlock { Text = "\uE73E", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden };
+            check.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
+            check.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            DockPanel.SetDock(check, Dock.Right);
+            var button = new RadioButton { Style = (Style)Resources["Step"], Tag = FindResource(icon), Content = new DockPanel { Children = { check, new TextBlock { Text = name } } } };
             AutomationProperties.SetName(button, name);
             button.Click += (_, _) => { if (step < _step) Go(step); };
-            Progress.Children.Add(button);
+            Steps.Children.Add(button);
         }
         foreach (int value in LengthChoices)
         {
@@ -167,21 +170,22 @@ public partial class SetupView : UserControl
         _noise = new NoiseFloor();
         ShowKey(key);
         ShowKeyError(null);
-        CloseKeyBox();
         _shown.Clear();
-        foreach (FrameworkElement part in new FrameworkElement[] { WindowScroll, GameView, WindowView, PcLane, MicLane, Buffer }) Hide(part);
+        foreach (FrameworkElement part in new FrameworkElement[] { WindowScroll, GameView }) Hide(part);
         BuildScreens(all);
         Go(0, animate: false);
         _tick.Start();
         Dispatcher.BeginInvoke(() => (PickGame.IsChecked == true ? PickGame : PickApp.IsChecked == true ? PickApp : PickScreen).Focus(), DispatcherPriority.Input);
     }
 
+    /// <summary>Same size and scale as the settings.</summary>
+    internal void Fit(double width, double height, Transform scale) => (Box.Width, Box.Height, Box.LayoutTransform) = (width, height, scale);
+
     internal void Close()
     {
         _tick.Stop();
         _meters?.Dispose();
         _meters = null;
-        WindowLive.Source = IntPtr.Zero;
         foreach (var w in _windows) w.Live.Source = IntPtr.Zero;
         _windows.Clear();
         Windows.Children.Clear();
@@ -220,7 +224,7 @@ public partial class SetupView : UserControl
         Fill(MicBox, "inputs", _micId);
         _filling = before;
         _hasMic = list?["inputs"] is not JsonArray { Count: 0 };
-        MicHint.Text = _hasMic ? L.T("Deine Stimme") : L.T("Kein Mikrofon gefunden");
+        MicRow.Hint = _hasMic ? L.T("Deine Stimme") : L.T("Kein Mikrofon gefunden");
         MicOn.IsEnabled = _hasMic;
         if (!_hasMic) MicOn.IsChecked = false;
         ShowSound();
@@ -256,21 +260,22 @@ public partial class SetupView : UserControl
     {
         _step = step;
         DebugLog.Write("VIEW", $"Setup, step {step + 1}");
-        StackPanel[] texts = [Say0, Say1, Say2];
+        FrameworkElement[] texts = [Say0, Say1, Say2];
         for (int i = 0; i < 3; i++) texts[i].Visibility = i == step ? Visibility.Visible : Visibility.Collapsed;
-        if (animate) Motion.Enter(texts[step], 0, 260);
+        if (animate) Motion.Enter(texts[step], 8, 200);
         for (int i = 0; i < 3; i++)
         {
-            var button = (Button)Progress.Children[i];
-            ((TickScale)((StackPanel)button.Content).Children[0]).Filled = i <= step ? 12 : 0;
-            button.SetResourceReference(ForegroundProperty, i == step ? "TextBrush" : "MutedBrush");
+            var button = (RadioButton)Steps.Children[i];
+            button.IsChecked = i == step;
+            ((DockPanel)button.Content).Children[0].Visibility = i < step ? Visibility.Visible : Visibility.Hidden;
+            button.Opacity = i > step ? 0.55 : 1;
+            button.Cursor = i < step ? Cursors.Hand : Cursors.Arrow;
             button.IsHitTestVisible = button.Focusable = i < step;
         }
         Back.Visibility = step > 0 ? Visibility.Visible : Visibility.Collapsed;
         Skip.Visibility = step < 2 || !_first ? Visibility.Visible : Visibility.Collapsed;
         Skip.Content = _first ? L.T("Überspringen") : L.T("Schließen");
         Next.Content = step < 2 ? L.T("Weiter") : L.T("Fertig");
-        CloseKeyBox();
 
         if (step > 0 && _meters == null) _meters = new AudioMeters();
         if (step == 0)
@@ -300,39 +305,45 @@ public partial class SetupView : UserControl
 
     // ------------------------------------------------------------------ stage
 
-    /// <summary>Everything to its place for the current step. The chosen picture glides, the others fade.</summary>
+    /// <summary>What belongs to the chosen source fades in on the stage, the rest fades out.</summary>
     private void Arrange(bool animate)
     {
         bool game = PickGame.IsChecked == true, app = PickApp.IsChecked == true;
         Why.Text = game ? L.F("WrenClip kennt {0} Spiele. Läuft keins davon, nimmt es nichts auf. Fehlt deins, nimm Bildschirm oder Programm.", _host?.GameCount ?? 0)
-            : app ? L.T("Klick rechts auf das Programm. Fehlt es, öffne es kurz, dann taucht es hier auf.") : L.T("Klick rechts auf den Bildschirm, auf dem du spielst.");
-        Rect box = _step == 2 ? new Rect(72, 28, 630, 354) : new Rect(52, 28, 670, 377);
-        Screen? shown = game || app ? null : _screen;
+            : app ? L.T("Klick unten auf das Programm. Fehlt es, öffne es kurz, dann taucht es hier auf.") : L.T("Klick unten auf den Bildschirm, auf dem du spielst.");
+        PlaceStage();
+        foreach (var part in _screens) Show(part.Button, !game && !app, animate);
+        Show(GameView, game, animate);
+        Show(WindowScroll, app, animate);
+        NoWindows.Visibility = app && _windows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RunScreens();
+    }
+
+    private void OnStageSize(object sender, SizeChangedEventArgs e)
+    {
+        PlaceStage();
+        RunScreens();
+    }
+
+    /// <summary>The screens as they stand on the desk, and the picture of the game.</summary>
+    private void PlaceStage()
+    {
+        if (Stage.ActualWidth < 60 || Stage.ActualHeight < 60) return;
+        var room = new Rect(18, 18, Stage.ActualWidth - 36, Stage.ActualHeight - 36);
+        Put(GameView, Fit(16, 9, room));
+        if (_screens.Count == 0) return;
+        var area = Rect.Empty;
+        foreach (var part in _screens) area.Union(Of(part.Screen));
+        Rect all = Fit(area.Width, area.Height, room);
+        double k = all.Width / area.Width;
+        const double gap = 12;
         foreach (var part in _screens)
         {
-            bool mine = ReferenceEquals(part.Screen, shown);
-            bool visible = _step == 0 ? !game && !app : mine;
-            Put(part.Button, _step == 0 || !mine ? part.Home : Fit(part.Screen.Bounds.Width, part.Screen.Bounds.Height, box), animate && _shown.Contains(part.Button));
-            part.Button.Tag = _step == 0 ? null : "plain";
-            part.Button.IsHitTestVisible = part.Button.Focusable = _step == 0;
-            Show(part.Button, visible, animate);
+            Rect b = Of(part.Screen);
+            part.Home = new Rect(all.X + (b.X - area.X) * k + gap / 2, all.Y + (b.Y - area.Y) * k + gap / 2, Math.Max(40, b.Width * k - gap), Math.Max(40, b.Height * k - gap));
+            Put(part.Button, part.Home);
         }
-        Put(GameView, _step == 0 ? new Rect(52, 95, 670, 377) : box, animate && _shown.Contains(GameView));
-        Show(GameView, game, animate);
-        Show(WindowScroll, app && _step == 0, animate);
-        NoWindows.Visibility = app && _step == 0 && _windows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Put(WindowView, box, animate && _shown.Contains(WindowView));
-        Show(WindowView, app && _step > 0, animate);
-
-        bool glide = animate && _shown.Contains(PcLane);
-        Put(PcLane, _step == 2 ? new Rect(72, 396, 630, 42) : new Rect(52, 421, 670, 56), glide);
-        Put(MicLane, _step == 2 ? new Rect(72, 444, 630, 42) : new Rect(52, 485, 670, 56), glide);
-        Show(PcLane, _step > 0, animate);
-        Show(MicLane, _step > 0, animate);
-        Put(Buffer, new Rect(72, 502, 630, 44), false);
-        Show(Buffer, _step == 2, animate);
-        ShowWindow();
-        RunScreens();
+        static Rect Of(Screen s) => new(s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height);
     }
 
     private static Rect Fit(double width, double height, Rect box)
@@ -341,18 +352,11 @@ public partial class SetupView : UserControl
         return new Rect(box.X + (box.Width - width * k) / 2, box.Y + (box.Height - height * k) / 2, width * k, height * k);
     }
 
-    private static void Put(FrameworkElement part, Rect to, bool glide)
+    private static void Put(FrameworkElement part, Rect to)
     {
-        foreach (var (property, value) in new[] { (Canvas.LeftProperty, to.X), (Canvas.TopProperty, to.Y), (WidthProperty, to.Width), (HeightProperty, to.Height) })
-        {
-            if (glide && Motion.Enabled && !double.IsNaN((double)part.GetValue(property)))
-            {
-                part.BeginAnimation(property, new DoubleAnimation(value, TimeSpan.FromMilliseconds(550)) { EasingFunction = Motion.OutStrong });
-                continue;
-            }
-            part.BeginAnimation(property, null);
-            part.SetValue(property, value);
-        }
+        Canvas.SetLeft(part, to.X);
+        Canvas.SetTop(part, to.Y);
+        (part.Width, part.Height) = (to.Width, to.Height);
     }
 
     private void Hide(FrameworkElement part)
@@ -388,22 +392,14 @@ public partial class SetupView : UserControl
     private void BuildScreens(List<Screen> all)
     {
         DropScreens();
-        if (all.Count == 0) return;
-        var area = Rect.Empty;
-        foreach (var s in all) area.Union(new Rect(s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height));
-        Rect room = Fit(area.Width, area.Height, new Rect(28, 28, 718, 512));
-        double k = room.Width / area.Width;
-        const double gap = 14;
         foreach (var screen in all)
         {
             var picture = new ImageBrush { Stretch = Stretch.Fill };
-            var b = screen.Bounds;
-            var home = new Rect(room.X + (b.X - area.X) * k + gap / 2, room.Y + (b.Y - area.Y) * k + gap / 2, Math.Max(40, b.Width * k - gap), Math.Max(40, b.Height * k - gap));
             string name = L.F("Bildschirm {0}", _screens.Count + 1);
             var button = new RadioButton { Style = (Style)Resources["StageTile"], GroupName = "setupScreen", Background = picture, Content = (_screens.Count + 1).ToString(), IsChecked = ReferenceEquals(screen, _screen), Opacity = 0, Visibility = Visibility.Collapsed };
             AutomationProperties.SetName(button, name);
             button.Checked += (_, _) => _screen = screen;
-            _screens.Add(new ScreenPart { Screen = screen, Button = button, Picture = picture, Home = home });
+            _screens.Add(new ScreenPart { Screen = screen, Button = button, Picture = picture });
             Stage.Children.Insert(0, button);
         }
     }
@@ -423,12 +419,12 @@ public partial class SetupView : UserControl
     private void RunScreens()
     {
         bool awake = _window is { IsActive: true } && _window.WindowState != WindowState.Minimized;
-        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX * Math.Max(0.5, ActualWidth / 1260);
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX * Box.LayoutTransform.Value.M11;
         foreach (var part in _screens)
         {
-            bool on = _shown.Contains(part.Button);
-            Rect size = _step == 0 ? part.Home : new Rect(0, 0, 630, 354);
-            int width = (int)(size.Width * scale), height = (int)(size.Height * scale);
+            bool on = _step == 0 && _shown.Contains(part.Button);
+            int width = (int)(part.Home.Width * scale), height = (int)(part.Home.Height * scale);
+            if (width < 1 || height < 1) continue;
             if (part.Live == null)
             {
                 if (!on) continue;
@@ -441,8 +437,6 @@ public partial class SetupView : UserControl
     }
 
     // ------------------------------------------------------------------ programs
-
-    private WindowEntry? Chosen() => _exe.Length == 0 ? null : OpenWindows.Match(_windows.Select(w => w.Entry), _exe, "");
 
     /// <summary>One tile per program, in the order in which they were first seen: nothing jumps while the user aims.</summary>
     private void RefreshWindows()
@@ -480,6 +474,7 @@ public partial class SetupView : UserControl
     private void AddWindow(WindowEntry entry)
     {
         var title = new TextBlock { FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         title.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(WindowEntry.Title)));
         Image Icon(double size)
         {
@@ -503,15 +498,6 @@ public partial class SetupView : UserControl
         _windows.Add(new WindowPart { Entry = entry, Button = button, Live = live });
         Windows.Children.Add(button);
         OpenWindows.LoadIcon(entry);
-    }
-
-    /// <summary>The chosen program, large.</summary>
-    private void ShowWindow()
-    {
-        var entry = _shown.Contains(WindowView) ? Chosen() ?? _absent : null;
-        WindowLive.Source = entry == null || entry.Handle == IntPtr.Zero || OpenWindows.IsMinimized(entry.Handle) ? IntPtr.Zero : entry.Handle;
-        WindowIcon.Source = entry?.Icon;
-        WindowName.Text = entry?.Title ?? "";
     }
 
     // ------------------------------------------------------------------ sound
@@ -566,59 +552,39 @@ public partial class SetupView : UserControl
         _filling = true;
         KeyBox.Value = key;
         _filling = false;
+        ShowKeyError(null);
         CapRow.Children.Clear();
         foreach (string part in key.Split('+', StringSplitOptions.RemoveEmptyEntries))
         {
-            var text = new TextBlock { Text = HotkeyBox.Display(part), FontSize = 21, FontWeight = FontWeights.SemiBold };
-            text.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
+            var text = new TextBlock { Text = HotkeyBox.Display(part), FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var face = new Border { CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 0, 7), Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = text, Margin = new Thickness(8, 0, 8, 0) } };
-            face.SetResourceReference(Border.BackgroundProperty, "SurfaceRaisedBrush");
-            var foot = new Border { CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x2D)), Margin = new Thickness(0, 7, 0, 0) };
-            CapRow.Children.Add(new Grid { Margin = new Thickness(5, 0, 5, 0), Children = { foot, face } });
+            var cap = new Border { CornerRadius = new CornerRadius(5), MinWidth = 88, Padding = new Thickness(18, 0, 18, 0), Margin = new Thickness(4, 0, 4, 0), Child = text };
+            cap.SetResourceReference(Border.BackgroundProperty, "SurfaceRaisedBrush");
+            CapRow.Children.Add(cap);
         }
-        CapRow.Visibility = CapRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void OnOtherKeys(object sender, RoutedEventArgs e)
-    {
-        OtherKeys.Visibility = Visibility.Collapsed;
-        KeyBox.Visibility = Visibility.Visible;
-        ShowKeyError(null);
-        KeyBox.Focus();
-    }
-
-    private void CloseKeyBox()
-    {
-        KeyBox.Visibility = Visibility.Collapsed;
-        OtherKeys.Visibility = Visibility.Visible;
+        ShowLength();
     }
 
     private void TakeKey(string value)
     {
         if (_host == null) return;
         string? problem = _host.KeyProblem(value);
-        ShowKeyError(problem);
         if (problem != null)
         {
-            _filling = true;
-            KeyBox.Value = _key;
-            _filling = false;
+            ShowKey(_key);
+            ShowKeyError(problem);
             return;
         }
         ShowKey(value);
         Next.Focus();  // closes the field, and the recorder's hotkeys work again
     }
 
-    internal void ShowKeyError(string? text)
-    {
-        KeyError.Text = text ?? "";
-        KeyError.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
-    }
+    internal void ShowKeyError(string? text) => KeyRow.Error = text ?? "";
 
     private void ShowLength()
     {
-        Size.Text = _host == null ? "" : L.F("etwa {0:0.0} GB Platz", _host.Gigabytes(_seconds));
+        Sentence.Text = MainWindow.SaveSentence(_key, _seconds);
+        LengthRow.Hint = _host == null ? "" : L.F("etwa {0:0.0} GB Platz", _host.Gigabytes(_seconds));
         Far.Text = _seconds < 60 ? L.F("vor {0} s", _seconds) : L.F("vor {0} Min.", MainWindow.Minutes(_seconds));
     }
 
@@ -630,8 +596,7 @@ public partial class SetupView : UserControl
         if (PickApp.IsChecked == true)
         {
             RefreshWindows();
-            NoWindows.Visibility = _step == 0 && _windows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            ShowWindow();
+            NoWindows.Visibility = _windows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowNext();
         }
         RunScreens();

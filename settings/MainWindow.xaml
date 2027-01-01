@@ -59,7 +59,6 @@
           <local:FestiveHat/>
         </Grid>
         <!-- Only during the setup, afterwards the field with the game is here -->
-        <TextBlock x:Name="Wordmark" Text="WrenClip" FontSize="17" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
         <!-- What is running and which game: one field -->
         <Button x:Name="StatusPill" Style="{StaticResource StatusField}" Width="166" Height="44" Margin="10,0,0,0" Click="OnStatusPill" WindowChrome.IsHitTestVisibleInChrome="True"
                 AutomationProperties.Name="{Binding Text, ElementName=StatusPillText}">
@@ -2762,7 +2761,7 @@
     </Grid>
 
     <!-- First start (MainWindow.Setup.cs): lies on the empty main area instead of the gallery -->
-    <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.Row="2" Grid.ColumnSpan="2" Visibility="Collapsed"/>
+    <local:SetupView x:Name="Setup" x:FieldModifier="private" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed"/>
 
     <!-- Window buttons: above the settings and the export window, so that those do not darken them -->
     <StackPanel x:Name="CaptionButtons" Grid.ColumnSpan="2" Panel.ZIndex="800" HorizontalAlignment="Right" Visibility="{Binding Visibility, ElementName=TitleBar}" Orientation="Horizontal" VerticalAlignment="Top" Height="36">

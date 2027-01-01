@@ -39,7 +39,7 @@ public partial class MainWindow
 
     /// <summary>Full screen and the setup have the whole window for themselves.</summary>
     private void ShowSideBar() =>
-        SideBar.Visibility = _fullscreen || _shotFull || _setupOpen ? Visibility.Collapsed : Visibility.Visible;
+        SideBar.Visibility = _fullscreen || _shotFull ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>Clips and recordings: views of the same gallery.</summary>
     private void OnNavView(object sender, RoutedEventArgs e)
@@ -242,7 +242,7 @@ public partial class MainWindow
     /// <summary>In a narrow window the buffer bar goes first (its numbers are also in the menu beside the switch), then the hotkey.</summary>
     private void LayoutHeader()
     {
-        if (DialogHost == null || TitleBar.ActualWidth <= 0 || _setupOpen) return;
+        if (DialogHost == null || TitleBar.ActualWidth <= 0) return;
         double room = TitleBar.ActualWidth - SideWidth - 3 * 46 - 12;
         bool key = SaveClipKey.Text.Length > 0;
         var free = new Size(double.PositiveInfinity, double.PositiveInfinity);
