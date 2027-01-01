@@ -1,34 +1,22 @@
 {
-    "version":  "0.7.0",
+    "version":  "0.7.1",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.0/WrenClip-Update.exe",
-    "size":  67628544,
-    "sha256":  "14dd7ddf369b05d6c9aefc9b1c1c80253eb9f0b73b233309aae8984bcc9fa543",
-    "signature":  "rTcK77CGtZgstAupR3Md6oF6gmwwDzYJ74CO9bchzBEHvQdZ1KTc/mo9ZYEFO0UcvEGp9kotjliBSm8caoPtZQ==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.1/WrenClip-Update.exe",
+    "size":  67623936,
+    "sha256":  "ecc726d94bafb5b47a1aff3308952cd2bbdb54d30b7bc6244edacf066daf1076",
+    "signature":  "NeM1HQjjU9oH8ItSZh85kZWE+wukcimRzDOm2sc3vHHupaCZrabYj/wrHBMyNOi3KhjfCUL69kzlK1djxJsM0w==",
     "notes":  {
                   "de":  [
-                             "Neue Oberfläche: Galerie mit Leiste links, Player und Einstellungen öffnen sich als Fenster darüber",
-                             "Der Editor fügt mehrere Clips zu einem Video zusammen, überlappende Clips blenden ineinander",
-                             "Neu im Editor: Effekte, zehn weitere Übergänge und eine zweite Bildspur für Bilder, Videos und Formen",
-                             "Neu im Editor: Musik, Soundeffekte und gesprochene Kommentare, Musik wird auf Wunsch leiser, wenn jemand spricht",
-                             "Neu im Editor: acht Textvorlagen, weiche Keyframes, Tempokurve und Blenden durch Ziehen an den Ecken",
-                             "Overlay neu gezeichnet, braucht weniger als die Hälfte der Rechenzeit und wird bei Hitze oder hoher Last langsam rot",
-                             "Das Overlay zeigt auf Wunsch den Verlauf der letzten Minute",
-                             "Neue Meldungen am linken Bildschirmrand, der Ton kommt direkt beim Tastendruck und ist nicht mehr im Clip",
-                             "Installer und Uninstaller in neuem, klassischem Aufbau"
+                             "„Beenden“ im Tray-Menü schließt jetzt das ganze Programm, auch wenn das Fenster offen ist",
+                             "Ist ein Filter oder Menü offen, öffnet ein Klick auf das nächste es direkt, vorher waren zwei Klicks nötig",
+                             "Knöpfe in kleinen Menüs, zum Beispiel „Replay einstellen“, heben sich besser vom Hintergrund ab"
                          ],
                   "en":  [
-                             "New interface: gallery with a side bar, player and settings open as windows above it",
-                             "The editor joins several clips into one video, overlapping clips fade into each other",
-                             "New in the editor: effects, ten more transitions and a second picture track for pictures, videos and shapes",
-                             "New in the editor: music, sound effects and spoken comments, music can get quieter while someone speaks",
-                             "New in the editor: eight text templates, soft keyframes, a speed curve and fades by dragging the corners",
-                             "Redrawn overlay that needs less than half of the processor time and slowly turns red when hot or busy",
-                             "The overlay can show the history of the last minute",
-                             "New notifications at the left screen edge, the sound comes with the key press and is no longer in the clip",
-                             "Installer and uninstaller with a new, classic layout"
+                             "Exit in the tray menu now closes the whole program, even while its window is open",
+                             "While a filter or menu is open, one click opens the next one directly, before it took two clicks",
+                             "Buttons in small menus, such as \"Replay settings\", stand out better from the background"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.0",
-    "published":  "2027-01-01T15:07:36Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.1",
+    "published":  "2027-01-01T20:46:58Z"
 }
