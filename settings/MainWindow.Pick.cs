@@ -266,6 +266,6 @@ public partial class MainWindow
             lines.Children.Add(new DockPanel { Margin = new Thickness(0, 3, 0, 3), Children = { size, name, star } });
         }
         if (shown < rows.Count) lines.Children.Add(new TextBlock { Text = L.F("und {0} weitere", rows.Count - shown), Margin = new Thickness(0, 3, 0, 3), Foreground = (Brush)FindResource("MutedBrush") });
-        return new Border { Background = (Brush)FindResource("InnerBrush"), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 8, 0, 4), Child = lines };
+        return new Border { Background = (Brush)FindResource("InnerBrush"), CornerRadius = new CornerRadius(5), Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 8, 0, 4), Child = lines };
     }
 }

@@ -84,7 +84,7 @@ public static class ButtonGlyph
 /// </summary>
 public sealed class CornerMask : FrameworkElement
 {
-    private const double Radius = 14;
+    private const double Radius = 6;
 
     public CornerMask() => IsHitTestVisible = false;
 

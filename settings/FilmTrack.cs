@@ -11,7 +11,7 @@ namespace WrenClip.Settings;
 /// </summary>
 public sealed class FilmTrack : FrameworkElement
 {
-    private const double Radius = 10;
+    private const double Radius = 5;
     private static readonly Brush Empty = Frozen(0xFF, 0x29, 0x2A, 0x2F), Gap = Frozen(0xB0, 0x1C, 0x1D, 0x20);
 
     private BitmapSource? _strip;

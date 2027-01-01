@@ -93,7 +93,7 @@ add_executable(wrenclip WIN32
 )
 
 # Without this the old icon font would stay in the exe after a change
-set_source_files_properties(res/wrenclip.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/settings/WrenClipIcons.ttf;${CMAKE_CURRENT_SOURCE_DIR}/games/games.txt")
+set_source_files_properties(res/wrenclip.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/settings/WrenClipIcons.ttf;${CMAKE_CURRENT_SOURCE_DIR}/settings/Fonts/Onest-Regular.ttf;${CMAKE_CURRENT_SOURCE_DIR}/settings/Fonts/Onest-Bold.ttf;${CMAKE_CURRENT_SOURCE_DIR}/games/games.txt")
 
 # Refresh the build date on every build; the file only changes (and triggers a compile) when the day changes
 file(WRITE "${CMAKE_BINARY_DIR}/builddate.cmake" [=[

@@ -23,7 +23,7 @@
     </ContextMenu>
     <!-- Badge on a thumbnail; disappears when its text (Tag) is empty -->
     <Style x:Key="Badge" TargetType="Border">
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="8,2,8,3"/>
       <Setter Property="Background" Value="{StaticResource BadgeBrush}"/>
       <Setter Property="TextElement.FontSize" Value="13"/>
@@ -77,7 +77,7 @@
         </Grid.ColumnDefinitions>
         <!-- Countdown to the new year, only from December 27 (MainWindow.Festive.cs) -->
         <Grid x:Name="CountdownHost" IsHitTestVisible="False">
-          <Border x:Name="Countdown" Visibility="Collapsed" HorizontalAlignment="Left" Margin="8,0,0,0" Height="32" CornerRadius="8" Padding="11,0,12,0" Background="{StaticResource PanelBrush}">
+          <Border x:Name="Countdown" Visibility="Collapsed" HorizontalAlignment="Left" Margin="8,0,0,0" Height="32" CornerRadius="5" Padding="11,0,12,0" Background="{StaticResource PanelBrush}">
             <StackPanel Orientation="Horizontal">
               <Border Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
               <TextBlock x:Name="CountdownText" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
@@ -122,7 +122,7 @@
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="8" Padding="12,0" Background="{StaticResource ControlBrush}">
+                    <Border x:Name="Bd" CornerRadius="5" Padding="12,0" Background="{StaticResource ControlBrush}">
                       <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -166,7 +166,7 @@
     </Grid>
 
     <!-- Main area: lies light and rounded on the dark frame (UpdateSheet). The settings bring their own -->
-    <Border x:Name="Sheet" Grid.Row="2" Margin="10,0,10,10" CornerRadius="14" Background="{StaticResource BgBrush}">
+    <Border x:Name="Sheet" Grid.Row="2" Margin="10,0,10,10" CornerRadius="6" Background="{StaticResource BgBrush}">
       <Border.Style>
         <Style TargetType="Border">
           <Style.Triggers>
@@ -215,7 +215,7 @@
                   </Grid>
                 </Viewbox>
 
-                <Border x:Name="HeroCard" CornerRadius="12" Background="{StaticResource PanelBrush}" Cursor="Hand" PreviewMouseLeftButtonUp="OnCardClick"
+                <Border x:Name="HeroCard" CornerRadius="6" Background="{StaticResource PanelBrush}" Cursor="Hand" PreviewMouseLeftButtonUp="OnCardClick"
                         KeyDown="OnCardKeyDown" FocusVisualStyle="{x:Null}" GotKeyboardFocus="OnCardFocusChanged" LostKeyboardFocus="OnCardFocusChanged">
                   <Border.Style>
                     <Style TargetType="Border">
@@ -229,19 +229,19 @@
                     </Style>
                   </Border.Style>
                   <Grid>
-                    <Border CornerRadius="12">
+                    <Border CornerRadius="6">
                       <Border.Background>
                         <ImageBrush x:Name="HeroImage" Stretch="UniformToFill"/>
                       </Border.Background>
                     </Border>
                     <Grid x:Name="HeroContent">
                       <!-- Shadow from below: title, details and buttons must be readable on any game picture -->
-                      <Border CornerRadius="0,0,12,12" Height="200" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                      <Border CornerRadius="0,0,6,6" Height="200" VerticalAlignment="Bottom" IsHitTestVisible="False">
                         <Border.Background>
                           <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#000C0C0D" Offset="0"/>
-                            <GradientStop Color="#800C0C0D" Offset="0.45"/>
-                            <GradientStop Color="#E60C0C0D" Offset="1"/>
+                            <GradientStop Color="#000C0C0C" Offset="0"/>
+                            <GradientStop Color="#800C0C0C" Offset="0.45"/>
+                            <GradientStop Color="#E60C0C0C" Offset="1"/>
                           </LinearGradientBrush>
                         </Border.Background>
                       </Border>
@@ -269,11 +269,11 @@
                         <StackPanel VerticalAlignment="Bottom">
                           <local:TagStrip Tags="{Binding Tags}" HorizontalAlignment="Left" Margin="0,0,0,6"/>
                           <TextBlock x:Name="HeroTitle" Text="{Binding DisplayTitle}" ToolTip="{Binding DisplayTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="32" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                          <TextBlock x:Name="HeroDetails" Text="{Binding HeroText}" FontSize="15" Foreground="#E3E3E5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock x:Name="HeroDetails" Text="{Binding HeroText}" FontSize="15" Foreground="#E3E3E3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                       </DockPanel>
                     </Grid>
-                    <Border CornerRadius="12" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False">
+                    <Border CornerRadius="6" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False">
                       <Border.Style>
                         <Style TargetType="Border">
                           <Setter Property="Visibility" Value="Collapsed"/>
@@ -306,8 +306,8 @@
                     <TextBlock x:Name="HeroEmpty" Text="{local:T 'Dein neuester Clip erscheint hier.'}" Visibility="Collapsed" FontSize="15"
                                Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <!-- Fine border at rest, a strong frame in the accent color under the mouse and on keyboard focus -->
-                    <Border CornerRadius="12" BorderThickness="1" BorderBrush="#29FFFFFF" IsHitTestVisible="False"/>
-                    <Border CornerRadius="14" Margin="-2" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False">
+                    <Border CornerRadius="6" BorderThickness="1" BorderBrush="#29FFFFFF" IsHitTestVisible="False"/>
+                    <Border CornerRadius="6" Margin="-2" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False">
                       <Border.Style>
                         <Style TargetType="Border">
                           <Setter Property="Opacity" Value="0"/>
@@ -330,10 +330,10 @@
                 </Border>
 
                 <!-- Replay panel: the red bar says it is running -->
-                <Border x:Name="ReplayPanel" Grid.Column="2" CornerRadius="12" Background="{StaticResource PanelBrush}" Margin="20,0,0,0">
+                <Border x:Name="ReplayPanel" Grid.Column="2" CornerRadius="6" Background="{StaticResource PanelBrush}" Margin="20,0,0,0">
                   <Grid>
                     <DockPanel LastChildFill="False">
-                      <Border x:Name="LiveBar" DockPanel.Dock="Top" Height="46" CornerRadius="12,12,0,0" Padding="16,0,16,0" Background="{StaticResource SurfaceRaisedBrush}">
+                      <Border x:Name="LiveBar" DockPanel.Dock="Top" Height="46" CornerRadius="6,6,0,0" Padding="16,0,16,0" Background="{StaticResource SurfaceRaisedBrush}">
                         <DockPanel>
                           <CheckBox x:Name="ReplaySwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Background="White" Foreground="{StaticResource LiveBrush}"
                                     Checked="OnReplaySwitch" Unchecked="OnReplaySwitch" AutomationProperties.Name="{local:T 'Replay ein- oder ausschalten'}"/>
@@ -398,7 +398,7 @@
                       </Grid>
                     </DockPanel>
                     <!-- Recording running as well: red frame around the whole panel -->
-                    <Border x:Name="LiveFrame" CornerRadius="12" BorderThickness="3" BorderBrush="{StaticResource LiveBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                    <Border x:Name="LiveFrame" CornerRadius="6" BorderThickness="3" BorderBrush="{StaticResource LiveBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
                     <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                   </Grid>
                 </Border>
@@ -426,7 +426,7 @@
                   </Button>
                   <Popup x:Name="LayoutMenu" PlacementTarget="{Binding ElementName=LayoutButton}" local:DropDown.Place="BelowRight" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
                     <local:SoftShadow Room="True" local:Motion.PopIn="True">
-                      <Border CornerRadius="12" Padding="8" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
+                      <Border CornerRadius="6" Padding="8" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
                               TextElement.Foreground="{StaticResource TextBrush}"
                               KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
                         <StackPanel Orientation="Horizontal">
@@ -439,7 +439,7 @@
                   </Popup>
                   <Button Style="{StaticResource BtnIcon}" Foreground="{StaticResource MutedBrush}" Click="OnRefreshRecordings" ToolTip="{local:T 'Aktualisieren'}" Content="&#xE72C;"/>
                 </StackPanel>
-                <Border x:Name="KindBar" DockPanel.Dock="Left" VerticalAlignment="Top" CornerRadius="8" Background="{StaticResource PanelBrush}" Margin="0,0,14,0">
+                <Border x:Name="KindBar" DockPanel.Dock="Left" VerticalAlignment="Top" CornerRadius="5" Background="{StaticResource PanelBrush}" Margin="0,0,14,0">
                   <StackPanel Orientation="Horizontal">
                     <RadioButton x:Name="KindAll" GroupName="kind" Style="{StaticResource KindTab}" Content="{local:T 'Alle Videos'}" IsChecked="True"
                                  Checked="OnGalleryFilterChanged"/>
@@ -528,28 +528,28 @@
                              (CardCache), otherwise WPF would recompute the rounded shapes of every card for every frame while scrolling -->
                         <local:SoftShadow x:Name="Glow" Style="{StaticResource CardGlow}"/>
                         <Grid x:Name="Shell" CacheMode="{DynamicResource CardCache}" IsHitTestVisible="False">
-                          <Border Margin="-1,2,-1,-4" CornerRadius="15" Background="#1C000000"/>
-                          <Border Margin="0,1,0,-2" CornerRadius="13" Background="#30000000"/>
-                          <Border CornerRadius="12" Background="{StaticResource PanelBrush}" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
+                          <Border Margin="-1,2,-1,-4" CornerRadius="6" Background="#1C000000"/>
+                          <Border Margin="0,1,0,-2" CornerRadius="6" Background="#30000000"/>
+                          <Border CornerRadius="6" Background="{StaticResource PanelBrush}" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
                         </Grid>
-                        <Border x:Name="HoverBg" CornerRadius="12" Background="{StaticResource CardHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="HoverBg" CornerRadius="6" Background="{StaticResource CardHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
                         <!-- Selected: the same tone as over the picture (PickTint), behind the text so it stays clear -->
-                        <Border x:Name="PickFoot" CornerRadius="12" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <Border x:Name="PickFoot" CornerRadius="6" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False" Visibility="Collapsed"/>
                         <StackPanel>
                           <Grid Height="{Binding ThumbHeight, Source={x:Static local:GalleryMetrics.Instance}}">
                             <Grid x:Name="Still" CacheMode="{DynamicResource CardCache}">
-                              <Border CornerRadius="12,12,0,0" Background="#111213"/>
-                              <Border CornerRadius="12,12,0,0">
+                              <Border CornerRadius="6,6,0,0" Background="#121212"/>
+                              <Border CornerRadius="6,6,0,0">
                                 <Border.Background>
                                   <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/>
                                 </Border.Background>
                               </Border>
-                              <Border CornerRadius="12,12,0,0" BorderThickness="1,1,1,0" BorderBrush="{StaticResource CardEdgeBrush}"/>
+                              <Border CornerRadius="6,6,0,0" BorderThickness="1,1,1,0" BorderBrush="{StaticResource CardEdgeBrush}"/>
                             </Grid>
                             <!-- Running preview while the mouse is on the tile (MainWindow.Preview.cs) -->
                             <Decorator x:Name="PreviewHost"/>
                             <!-- Only recordings carry a badge on top, clips are the normal case -->
-                            <Border x:Name="PickTint" CornerRadius="12,12,0,0" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False" Visibility="Collapsed"/>
+                            <Border x:Name="PickTint" CornerRadius="6,6,0,0" Background="{DynamicResource AccentBrush}" Opacity="0.16" IsHitTestVisible="False" Visibility="Collapsed"/>
                             <Border x:Name="RecMark" Style="{StaticResource Badge}" Tag="{Binding RecordingText}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" IsHitTestVisible="False">
                               <StackPanel Orientation="Horizontal">
                                 <Ellipse Width="8" Height="8" Fill="{StaticResource RecBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -610,8 +610,8 @@
                           </Grid>
                         </StackPanel>
                         <!-- Frame in the accent color, lies around the outside of the card -->
-                        <Border x:Name="Ring" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
-                        <Border x:Name="PickRing" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <Border x:Name="Ring" Margin="-2" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="PickRing" Margin="-2" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
                         <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                       </Grid>
                     </Border>
@@ -674,8 +674,8 @@
           <!-- Floats at the bottom while clips are selected (MainWindow.Pick.cs). Position, size and look like the bar of the settings (SaveBar) -->
           <Grid Grid.ColumnSpan="2" Panel.ZIndex="6" LayoutTransform="{Binding LayoutTransform, ElementName=SettingsRoot}" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="PickBar" Height="56" Margin="22,0,22,20" Visibility="Collapsed">
-            <local:SoftShadow Elevation="Bar" CornerRadius="14"/>
-            <Border CornerRadius="14" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
+            <local:SoftShadow Elevation="Bar" CornerRadius="6"/>
+            <Border CornerRadius="6" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Abbrechen'}" Background="Transparent" BorderBrush="Transparent" Margin="0,0,6,0" Click="OnPickCancel"/>
@@ -844,7 +844,7 @@
             <Border x:Name="VideoFrame" Grid.Row="1" Grid.Column="1" Background="Black" BorderBrush="{StaticResource ControlStrokeBrush}" MouseLeftButtonUp="OnVideoClick" MouseWheel="OnVolumeWheel">
               <Border.Style>
                 <Style TargetType="Border">
-                  <Setter Property="CornerRadius" Value="12"/>
+                  <Setter Property="CornerRadius" Value="6"/>
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding Visibility, ElementName=EditTransport}" Value="Visible">
                       <Setter Property="CornerRadius" Value="0"/>
@@ -863,7 +863,7 @@
                                   RenderTransform="{Binding RenderTransform, ElementName=Player}" RenderTransformOrigin="{Binding RenderTransformOrigin, ElementName=Player}"/>
                 <Rectangle x:Name="FadeShade" Fill="Black" Opacity="0" IsHitTestVisible="False"/>
                 <local:CropBox x:Name="CropArea" IsHitTestVisible="False"/>
-                <Rectangle Fill="#D90C0C0D" IsHitTestVisible="False" Visibility="{Binding Visibility, ElementName=PlayerMessage}"/>
+                <Rectangle Fill="#D90C0C0C" IsHitTestVisible="False" Visibility="{Binding Visibility, ElementName=PlayerMessage}"/>
                 <!-- Error message; icon, button and narrow column only in the player, not in the edit view -->
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                   <StackPanel.Resources>
@@ -901,7 +901,7 @@
                 </StackPanel>
                 <!-- Only at the end of the clip: watch again. On pause the picture stays clear -->
                 <Grid x:Name="BigPlay" Visibility="Collapsed" IsHitTestVisible="False">
-                  <Rectangle Fill="#8C0C0C0D"/>
+                  <Rectangle Fill="#8C0C0C0C"/>
                   <!-- White, under the mouse in the video (one click plays it again) in accent color -->
                   <Border Width="84" Height="84" CornerRadius="42" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Border.Style>
@@ -933,7 +933,7 @@
                 </Grid>
                 <!-- Short display after a key press or click: icon, value, for volume with a bar (ShowOsd) -->
                 <Border x:Name="Osd" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="92" Height="92" Padding="18,0"
-                        CornerRadius="12" Background="#D9101012" BorderBrush="#33FFFFFF" BorderThickness="1">
+                        CornerRadius="6" Background="#D9101010" BorderBrush="#33FFFFFF" BorderThickness="1">
                   <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="OsdGlyph" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="OsdText" FontSize="14" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="White" HorizontalAlignment="Center" Margin="0,7,0,0"/>
@@ -946,39 +946,39 @@
                 <Border x:Name="FullTitle" Visibility="Collapsed" VerticalAlignment="Top" Height="130" IsHitTestVisible="False">
                   <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                      <GradientStop Color="#D90C0C0D" Offset="0"/>
-                      <GradientStop Color="#000C0C0D" Offset="1"/>
+                      <GradientStop Color="#D90C0C0C" Offset="0"/>
+                      <GradientStop Color="#000C0C0C" Offset="1"/>
                     </LinearGradientBrush>
                   </Border.Background>
                   <StackPanel Margin="36,26,36,0">
                     <TextBlock Text="{Binding Text, ElementName=NowPlayingTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Text, ElementName=NowPlayingInfo}" FontSize="14" Foreground="#E3E3E5" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding Text, ElementName=NowPlayingInfo}" FontSize="14" Foreground="#E3E3E3" Margin="0,4,0,0"/>
                   </StackPanel>
                 </Border>
                 <Border x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top"
-                        Margin="0,20,0,0" CornerRadius="12" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource CardEdgeBrush}"
+                        Margin="0,20,0,0" CornerRadius="6" Background="{StaticResource BgBrush}" BorderBrush="{StaticResource CardEdgeBrush}"
                         BorderThickness="1" IsHitTestVisible="False">
                   <!-- Small version of the recorder's notifications: box with icon, text next to it -->
                   <DockPanel>
-                    <Border x:Name="ToastField" DockPanel.Dock="Left" Width="44" MinHeight="44" CornerRadius="11,0,0,11">
+                    <Border x:Name="ToastField" DockPanel.Dock="Left" Width="44" MinHeight="44" CornerRadius="5,0,0,5">
                       <TextBlock x:Name="ToastGlyph" FontFamily="{StaticResource IconFont}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <TextBlock x:Name="ToastText" FontSize="14" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" MaxWidth="560" Margin="14,11,16,12" VerticalAlignment="Center"/>
                   </DockPanel>
                 </Border>
                 <!-- Fine light outline around the video, only in a window (UpdateVideoCorners) -->
-                <Border x:Name="VideoEdge" CornerRadius="12" BorderBrush="#24FFFFFF" BorderThickness="1" IsHitTestVisible="False"/>
+                <Border x:Name="VideoEdge" CornerRadius="6" BorderBrush="#24FFFFFF" BorderThickness="1" IsHitTestVisible="False"/>
               </Grid>
             </Border>
 
             <!-- Control panel: the filmstrip over the full width on top, the button row below. In a window without a box below the video,
                  in full screen it floats with a dark area in the picture and disappears once the mouse rests (LayoutPlayer) -->
             <Grid x:Name="PlayerBar" Grid.Row="2" Grid.Column="1" Height="116" Margin="0,12,0,0" Background="Transparent" MouseWheel="OnVolumeWheel">
-              <Border x:Name="BarSurface" CornerRadius="14" Background="#EB1C1D20" BorderBrush="{StaticResource CardEdgeBrush}" BorderThickness="1" Visibility="Collapsed"/>
+              <Border x:Name="BarSurface" CornerRadius="6" Background="#EB1D1D1D" BorderBrush="{StaticResource CardEdgeBrush}" BorderThickness="1" Visibility="Collapsed"/>
               <DockPanel x:Name="BarContent">
                 <!-- Image and time for the position under the mouse -->
                 <Canvas x:Name="SeekPreviewHost" DockPanel.Dock="Top" Height="0" Panel.ZIndex="1">
-                  <Border x:Name="SeekPreview" Visibility="Collapsed" IsHitTestVisible="False" Canvas.Bottom="10" Padding="5" CornerRadius="12"
+                  <Border x:Name="SeekPreview" Visibility="Collapsed" IsHitTestVisible="False" Canvas.Bottom="10" Padding="5" CornerRadius="6"
                           Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
                     <StackPanel>
                       <Image x:Name="SeekPreviewImage" Height="118" Stretch="Uniform"/>
@@ -1064,8 +1064,8 @@
                     <DataTemplate>
                       <DockPanel>
                         <Grid DockPanel.Dock="Left" Width="96" Height="54" Margin="0,0,10,0">
-                          <Border CornerRadius="6" Background="{StaticResource SurfaceRaisedBrush}"/>
-                          <Border CornerRadius="6" BorderBrush="#24FFFFFF" BorderThickness="1">
+                          <Border CornerRadius="5" Background="{StaticResource SurfaceRaisedBrush}"/>
+                          <Border CornerRadius="5" BorderBrush="#24FFFFFF" BorderThickness="1">
                             <Border.Background>
                               <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/>
                             </Border.Background>
@@ -1165,7 +1165,7 @@
                         <ListBox.ItemTemplate>
                           <DataTemplate>
                             <DockPanel>
-                              <Border DockPanel.Dock="Left" Width="96" Height="54" CornerRadius="6" Background="{StaticResource InnerBrush}" Margin="0,0,12,0" local:RoundClip.Radius="6">
+                              <Border DockPanel.Dock="Left" Width="96" Height="54" CornerRadius="5" Background="{StaticResource InnerBrush}" Margin="0,0,12,0" local:RoundClip.Radius="5">
                                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                               </Border>
                               <StackPanel VerticalAlignment="Center">
@@ -1457,21 +1457,21 @@
                            (CardCache), otherwise WPF would recompute the rounded shapes of every card for every frame while scrolling -->
                       <local:SoftShadow x:Name="Glow" Style="{StaticResource CardGlow}"/>
                       <Grid x:Name="Shell" CacheMode="{DynamicResource CardCache}" IsHitTestVisible="False">
-                        <Border Margin="-1,2,-1,-4" CornerRadius="15" Background="#1C000000"/>
-                        <Border Margin="0,1,0,-2" CornerRadius="13" Background="#30000000"/>
-                        <Border CornerRadius="12" Background="{StaticResource PanelBrush}" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
+                        <Border Margin="-1,2,-1,-4" CornerRadius="6" Background="#1C000000"/>
+                        <Border Margin="0,1,0,-2" CornerRadius="6" Background="#30000000"/>
+                        <Border CornerRadius="6" Background="{StaticResource PanelBrush}" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
                       </Grid>
-                      <Border x:Name="HoverBg" CornerRadius="12" Background="{StaticResource CardHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
+                      <Border x:Name="HoverBg" CornerRadius="6" Background="{StaticResource CardHoverBrush}" Opacity="0" IsHitTestVisible="False"/>
                       <StackPanel>
                         <Grid Height="{Binding ThumbHeight, Source={x:Static local:GalleryMetrics.Screenshots}}">
                           <Grid x:Name="Still" CacheMode="{DynamicResource CardCache}">
-                            <Border CornerRadius="12,12,0,0" Background="#111213"/>
-                            <Border CornerRadius="12,12,0,0">
+                            <Border CornerRadius="6,6,0,0" Background="#121212"/>
+                            <Border CornerRadius="6,6,0,0">
                               <Border.Background>
                                 <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/>
                               </Border.Background>
                             </Border>
-                            <Border CornerRadius="12,12,0,0" BorderThickness="1,1,1,0" BorderBrush="{StaticResource CardEdgeBrush}"/>
+                            <Border CornerRadius="6,6,0,0" BorderThickness="1,1,1,0" BorderBrush="{StaticResource CardEdgeBrush}"/>
                           </Grid>
                         </Grid>
                         <!-- The file name is only in the tooltip, and that only here: over the picture it would cover the preview -->
@@ -1490,7 +1490,7 @@
                         </Grid>
                       </StackPanel>
                       <!-- Frame in the accent color, lies around the outside of the card -->
-                      <Border x:Name="Ring" Margin="-2" CornerRadius="14" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
+                      <Border x:Name="Ring" Margin="-2" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Opacity="0" IsHitTestVisible="False"/>
                       <local:FestiveEdge CacheMode="{DynamicResource CardCache}"/>
                     </Grid>
                   </Border>
@@ -1556,7 +1556,7 @@
           <Grid x:Name="ShotStage" Grid.Row="1" Margin="20,0,20,12">
             <Grid.Resources>
               <Style x:Key="ShotArrow" TargetType="Button" BasedOn="{StaticResource BtnIcon}">
-                <Setter Property="Background" Value="#CC17181A"/>
+                <Setter Property="Background" Value="#CC181818"/>
                 <Setter Property="Width" Value="44"/>
                 <Setter Property="Height" Value="44"/>
                 <Setter Property="Margin" Value="12"/>
@@ -1572,8 +1572,8 @@
               <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!-- Work area behind image and arrows -->
-            <Border x:Name="ShotWork" Grid.ColumnSpan="3" CornerRadius="12" Background="{StaticResource WorkBrush}"/>
-            <local:ZoomView x:Name="ShotZoom" Grid.ColumnSpan="3" Framed="True" Inset="68,18" local:RoundClip.Radius="12" Changed="OnShotZoomChanged"/>
+            <Border x:Name="ShotWork" Grid.ColumnSpan="3" CornerRadius="6" Background="{StaticResource WorkBrush}"/>
+            <local:ZoomView x:Name="ShotZoom" Grid.ColumnSpan="3" Framed="True" Inset="68,18" local:RoundClip.Radius="6" Changed="OnShotZoomChanged"/>
             <Button x:Name="ShotPrevious" Style="{StaticResource ShotArrow}" Click="OnShotPrevious" Focusable="False" VerticalAlignment="Center" ToolTip="{local:T 'Neueres Bild (←)'}" AutomationProperties.Name="{local:T 'Neueres Bild (←)'}">
               <TextBlock Text="&#xE70D;"><TextBlock.LayoutTransform><RotateTransform Angle="90"/></TextBlock.LayoutTransform></TextBlock>
             </Button>
@@ -1581,7 +1581,7 @@
             <Button x:Name="ShotNext" Grid.Column="2" Style="{StaticResource ShotArrow}" Click="OnShotNext" Focusable="False" VerticalAlignment="Center" ToolTip="{local:T 'Älteres Bild (→)'}" AutomationProperties.Name="{local:T 'Älteres Bild (→)'}">
               <TextBlock Text="&#xE70D;"><TextBlock.LayoutTransform><RotateTransform Angle="-90"/></TextBlock.LayoutTransform></TextBlock>
             </Button>
-            <Border x:Name="ShotZoomBar" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Center" Margin="0,14,0,0" CornerRadius="12">
+            <Border x:Name="ShotZoomBar" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Center" Margin="0,14,0,0" CornerRadius="6">
             <StackPanel Orientation="Horizontal">
               <TextBlock x:Name="ShotCount" VerticalAlignment="Center" Margin="0,0,24,0" FontSize="13" Foreground="{StaticResource MutedBrush}" Typography.NumeralAlignment="Tabular"/>
               <Button x:Name="ShotZoomOut" Style="{StaticResource BtnIcon}" Content="&#xF222;" Click="OnShotZoomOut" Focusable="False" ToolTip="{local:T 'Verkleinern (Strg+Minus)'}"/>
@@ -1777,7 +1777,7 @@
                     </ListBox>
                   </Grid>
                 </DockPanel>
-                <Border Grid.Column="1" CornerRadius="5" Background="{StaticResource BgBrush}">
+                <Border Grid.Column="1" CornerRadius="4" Background="{StaticResource BgBrush}">
                   <Grid>
                     <TextBlock x:Name="PreviewText" TextAlignment="Center" TextWrapping="Wrap" FontSize="13" LineHeight="21" Foreground="{StaticResource MutedBrush}" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     <local:WindowPreview x:Name="LivePreview"/>
@@ -2223,8 +2223,8 @@
             <Border Style="{StaticResource SettingStage}" Height="320">
               <Grid>
                 <local:OverlayScene x:Name="OvScene">
-                  <!-- Segoe UI: font of the overlay in the core -->
-                  <local:OverlayPreview x:Name="OvPreview" TextElement.FontFamily="Segoe UI"/>
+                  <!-- Same font as the overlay in the core -->
+                  <local:OverlayPreview x:Name="OvPreview" TextElement.FontFamily="{StaticResource UiFont}"/>
                 </local:OverlayScene>
                 <TextBlock x:Name="OvOffText" Text="{local:T 'Overlay ist aus'}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -2755,8 +2755,8 @@
         <!-- Floats at the bottom once something is changed (MainWindow.Changes.cs). The shadow is on its own area, otherwise the text would blur -->
         <Grid Panel.ZIndex="4" Margin="256,0,32,30" VerticalAlignment="Bottom" HorizontalAlignment="Right">
           <Grid x:Name="SaveBar" Height="56" Visibility="Collapsed">
-            <local:SoftShadow Elevation="Bar" CornerRadius="14"/>
-            <Border CornerRadius="14" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
+            <local:SoftShadow Elevation="Bar" CornerRadius="6"/>
+            <Border CornerRadius="6" Background="{StaticResource FloatBrush}" BorderBrush="{StaticResource FloatStrokeBrush}" BorderThickness="1" Padding="18,0,9,0">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                   <Button Style="{StaticResource Btn}" Content="{local:T 'Abbrechen'}" Background="Transparent" BorderBrush="Transparent" Margin="0,0,6,0" Click="OnCancel"/>
@@ -2779,7 +2779,7 @@
     <!-- Short notification at the bottom center: green "saved", red with the reason (MainWindow.Changes.cs) -->
     <Grid x:Name="NoticeHost" Grid.RowSpan="3" Panel.ZIndex="900" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" MaxWidth="820" Visibility="Collapsed">
       <local:SoftShadow Elevation="Bar"/>
-      <Border x:Name="NoticeBack" CornerRadius="12" MinHeight="44" Padding="16,10,20,10">
+      <Border x:Name="NoticeBack" CornerRadius="6" MinHeight="44" Padding="16,10,20,10">
         <DockPanel>
           <TextBlock x:Name="NoticeGlyph" FontFamily="{StaticResource IconFont}" FontSize="17" VerticalAlignment="Center" Margin="0,0,11,0"/>
           <Button x:Name="NoticeClose" DockPanel.Dock="Right" Style="{StaticResource BtnIcon}" Width="28" Height="28" MinHeight="28" FontSize="11" Margin="12,0,-8,0" Background="Transparent" BorderThickness="0"

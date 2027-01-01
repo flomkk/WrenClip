@@ -98,7 +98,7 @@ public sealed class AboutButton : ToggleButton
 
         var card = new Border
         {
-            Width = 430, Padding = new Thickness(8, 16, 8, 6), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
+            Width = 430, Padding = new Thickness(8, 16, 8, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1),
             Background = Brush("MenuBrush"), BorderBrush = Brush("MenuStrokeBrush"), Child = list,
         };
         TextElementDefaults(card);

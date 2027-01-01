@@ -119,7 +119,7 @@ internal static class AppDialog
         var icon = new BannerTile { Glyph = glyph, GlyphSize = 22, Width = 24, Height = 24, IsDanger = danger, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var field = new Border
         {
-            Width = 48, Height = 48, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20, 20, 0, 0), CornerRadius = new CornerRadius(8),
+            Width = 48, Height = 48, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20, 20, 0, 0), CornerRadius = new CornerRadius(5),
             Background = Res<Brush>(danger ? "DangerFieldBrush" : "ControlBrush"), Child = icon,
         };
         content.Margin = new Thickness(16, 20, 20, 20);
@@ -241,7 +241,7 @@ internal static class AppDialog
             Background = Res<Brush>("PanelBrush"),
             BorderBrush = Res<Brush>("MenuStrokeBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(6),
             Child = WithField(root, glyph, red),
         }, Elevation.Dialog, room: false);
         var card = new Border
@@ -438,7 +438,7 @@ internal sealed class ProgressLayer : IDisposable
             Background = Res("PanelBrush"),
             BorderBrush = Res("MenuStrokeBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(6),
             Child = AppDialog.WithField(content, "\uE896", danger: false),
         };
         _scrim = new Grid { Background = Res("ScrimBrush") };

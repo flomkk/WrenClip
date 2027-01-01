@@ -106,7 +106,7 @@ internal sealed class ClipPreview : Grid
         _slider = new Reveal { Child = _volume, IsOpen = false, FromLeft = true };
         _sound = new Border
         {
-            CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8),  // level with the time display on the right (Marks)
+            CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8),  // level with the time display on the right (Marks)
             Background = new SolidColorBrush(Color.FromArgb(0xE6, 12, 12, 13)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x2E, 255, 255, 255)), BorderThickness = new Thickness(1),
             Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { _mute, _slider } },
         };
@@ -115,7 +115,7 @@ internal sealed class ClipPreview : Grid
         _sound.PreviewMouseLeftButtonDown += (_, _) => BarPressed?.Invoke();
 
         var accent = (Brush)Application.Current.FindResource("AccentBrush");
-        _rail = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromRgb(0x6A, 0x6C, 0x75)), VerticalAlignment = VerticalAlignment.Center };
+        _rail = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromRgb(0x6C, 0x6C, 0x6C)), VerticalAlignment = VerticalAlignment.Center };
         _fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = accent, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
         _knob = new Ellipse
         {
@@ -148,7 +148,7 @@ internal sealed class ClipPreview : Grid
         ShowSound();
 
         // Rounded at the top like the card, straight at the bottom
-        SizeChanged += (_, e) => Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height + 12), 12, 12);
+        SizeChanged += (_, e) => Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height + 6), 6, 6);
         _timer.Tick += (_, _) => Tick();
         _video.Source = new Uri(path);
         _video.Play();

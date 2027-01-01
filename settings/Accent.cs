@@ -16,7 +16,7 @@ public sealed class Accent : INotifyPropertyChanged
 
     public static Accent Instance { get; } = new();
 
-    private static readonly Color Ground = Color.FromRgb(0x1C, 0x1D, 0x20);
+    private static readonly Color Ground = Color.FromRgb(0x16, 0x16, 0x16);
 
     private Accent() { }
 

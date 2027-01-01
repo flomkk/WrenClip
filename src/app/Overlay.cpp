@@ -24,6 +24,7 @@ using std::min;
 #include "app/Hotkeys.h"
 #include "app/Temperatures.h"
 #include "app/Theme.h"
+#include "app/UiFont.h"
 #include "capture/CaptureTarget.h"
 #include "util/Lang.h"
 #include "util/Log.h"
@@ -298,7 +299,7 @@ class GlyphFont {
  public:
   GlyphFont(float size, int weight, bool subpixel) : dc_(CreateCompatibleDC(nullptr)) {
     font_ = CreateFontW(-static_cast<int>(std::lround(size)), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS, subpixel ? CLEARTYPE_QUALITY : ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+                        CLIP_DEFAULT_PRECIS, subpixel ? CLEARTYPE_QUALITY : ANTIALIASED_QUALITY, DEFAULT_PITCH, UiFontName());
     oldFont_ = SelectObject(dc_, font_);
     TEXTMETRICW metric{};
     GetTextMetricsW(dc_, &metric);

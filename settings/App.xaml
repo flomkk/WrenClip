@@ -9,47 +9,47 @@
     <!-- Motion (see Motion.cs): shared, softly easing-out curves; durations come from Motion.Fast/Normal/Slow -->
     <CubicEase x:Key="MotionOut" EasingMode="EaseOut"/>
     <QuinticEase x:Key="MotionOutStrong" EasingMode="EaseOut"/>
-    <!-- ============ Design system "Clear in Frame" ============
+    <!-- ============ Design system ============
          Neutral gray surfaces without gradients, exactly one accent color (Accent.cs, chosen by the user) and red only for "running" and danger.
-         Three radii: 14 for the main surface, 12 for cards, 8 for controls. Accent only for: selected, switched on, primary button, border under the mouse. -->
-    <SolidColorBrush x:Key="BgBrush" Color="#1C1D20"/>
+         Three radii: 6 for surfaces and cards, 5 for controls, 4 for small parts. Accent only for: selected, switched on, primary button, border under the mouse. -->
+    <SolidColorBrush x:Key="BgBrush" Color="#161616"/>
     <!-- Layers from bottom to top: frame (Frame) < surface (Bg) < card (Panel) < control (Control) < floating (Menu, Head) -->
-    <SolidColorBrush x:Key="FrameBrush" Color="#0B0C0D"/>
-    <SolidColorBrush x:Key="FrameSelectedBrush" Color="#25262A"/>
-    <SolidColorBrush x:Key="FrameHoverBrush" Color="#17181A"/>
-    <SolidColorBrush x:Key="FrameFieldBrush" Color="#1C1D20"/>
+    <SolidColorBrush x:Key="FrameBrush" Color="#0B0B0B"/>
+    <SolidColorBrush x:Key="FrameSelectedBrush" Color="#242424"/>
+    <SolidColorBrush x:Key="FrameHoverBrush" Color="#1A1A1A"/>
+    <SolidColorBrush x:Key="FrameFieldBrush" Color="#222222"/>
     <!-- Header that content is currently scrolling under -->
-    <SolidColorBrush x:Key="HeadBrush" Color="#303238"/>
+    <SolidColorBrush x:Key="HeadBrush" Color="#1E1E1E"/>
     <!-- Save bar: floats above the page -->
-    <SolidColorBrush x:Key="FloatBrush" Color="#3A3C43"/>
-    <SolidColorBrush x:Key="FloatStrokeBrush" Color="#565861"/>
+    <SolidColorBrush x:Key="FloatBrush" Color="#333333"/>
+    <SolidColorBrush x:Key="FloatStrokeBrush" Color="#4A4A4A"/>
     <!-- Input fields and selection bars are inset, hence darker than the card -->
-    <SolidColorBrush x:Key="InputBrush" Color="#131417"/>
-    <SolidColorBrush x:Key="InputStrokeBrush" Color="#44464E"/>
+    <SolidColorBrush x:Key="InputBrush" Color="#101010"/>
+    <SolidColorBrush x:Key="InputStrokeBrush" Color="#353535"/>
     <!-- Areas of the editor view, they sit directly on the frame -->
-    <SolidColorBrush x:Key="EdPanelBrush" Color="#222327"/>
+    <SolidColorBrush x:Key="EdPanelBrush" Color="#1A1A1A"/>
     <!-- Work area behind images: lighter than everything else so that dark images stand out too -->
-    <SolidColorBrush x:Key="WorkBrush" Color="#404248"/>
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#292A2F"/>
-    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#43454D"/>
-    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#484A52"/>
-    <SolidColorBrush x:Key="StrokeBrush" Color="#383A40"/>
-    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#5A5C65"/>
-    <SolidColorBrush x:Key="ControlBrush" Color="#383A41"/>
-    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#3E4048"/>
-    <SolidColorBrush x:Key="InnerBrush" Color="#131417"/>
-    <SolidColorBrush x:Key="PanelBrush" Color="#292A2F"/>
-    <SolidColorBrush x:Key="CardEdgeBrush" Color="#14FFFFFF"/>
-    <SolidColorBrush x:Key="CardHoverBrush" Color="#33353B"/>
+    <SolidColorBrush x:Key="WorkBrush" Color="#3A3A3A"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#212121"/>
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#363636"/>
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="#3A3A3A"/>
+    <SolidColorBrush x:Key="StrokeBrush" Color="#2A2A2A"/>
+    <SolidColorBrush x:Key="StrokeStrongBrush" Color="#4A4A4A"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#2A2A2A"/>
+    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#2E2E2E"/>
+    <SolidColorBrush x:Key="InnerBrush" Color="#111111"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#212121"/>
+    <SolidColorBrush x:Key="CardEdgeBrush" Color="#0AFFFFFF"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#2C2C2C"/>
     <!-- Menus, drop-down lists, tooltips: one step lighter than cards, shadow: SoftShadow -->
-    <SolidColorBrush x:Key="MenuBrush" Color="#34363C"/>
-    <SolidColorBrush x:Key="MenuStrokeBrush" Color="#53555D"/>
-    <SolidColorBrush x:Key="MenuHoverBrush" Color="#484A52"/>
-    <SolidColorBrush x:Key="BadgeBrush" Color="#D1101012"/>
-    <SolidColorBrush x:Key="ScrimBrush" Color="#D0101012"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#F4F4F5"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="#B4B5BB"/>
-    <SolidColorBrush x:Key="OnAccentBrush" Color="#17120A"/>
+    <SolidColorBrush x:Key="MenuBrush" Color="#262626"/>
+    <SolidColorBrush x:Key="MenuStrokeBrush" Color="#3A3A3A"/>
+    <SolidColorBrush x:Key="MenuHoverBrush" Color="#363636"/>
+    <SolidColorBrush x:Key="BadgeBrush" Color="#C7000000"/>
+    <SolidColorBrush x:Key="ScrimBrush" Color="#D0000000"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#F2F2F2"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#A3A3A3"/>
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#191200"/>
     <!-- Accent: initial values. Accent.Set() replaces these brushes with new ones, so always use them with DynamicResource, never with StaticResource -->
     <SolidColorBrush x:Key="AccentBrush" Color="#FCAF17"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#FDBD41"/>
@@ -60,7 +60,7 @@
     <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FCAF17"/>
     <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FDBD41"/>
     <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#DE9A14"/>
-    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#17120A"/>
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#191200"/>
     <!-- Red: LiveBrush = replay/recording is running (always the same, independent of the accent), Danger = deleting and errors -->
     <SolidColorBrush x:Key="LiveBrush" Color="#D92D35"/>
     <SolidColorBrush x:Key="LiveHoverBrush" Color="#E84149"/>
@@ -80,9 +80,9 @@
     <SolidColorBrush x:Key="DangerFieldBrush" Color="#452326"/>
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#26E5484D"/>
 
-    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="UiFont">./Fonts/#Onest, Segoe UI Variable Text, Segoe UI</FontFamily>
     <!-- Large headings and numbers -->
-    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">./Fonts/#Onest, Segoe UI Variable Display, Segoe UI</FontFamily>
     <!-- Only for log lines; times and numbers use the normal font with Typography.NumeralAlignment="Tabular" -->
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
     <!-- Own filled icons (WrenClipIcons.ttf, source: tools/icons); what is missing there, e.g. the window buttons, comes from Windows -->
@@ -103,15 +103,15 @@
     <Geometry x:Key="IconGeneral">F1 M3.4,6 H11.2 A1.4,1.4 0 0 1 12.6,7.4 V7.6 A1.4,1.4 0 0 1 11.2,9 H3.4 A1.4,1.4 0 0 1 2,7.6 V7.4 A1.4,1.4 0 0 1 3.4,6 Z M19.8,6 H20.6 A1.4,1.4 0 0 1 22,7.4 V7.6 A1.4,1.4 0 0 1 20.6,9 H19.8 A1.4,1.4 0 0 1 18.4,7.6 V7.4 A1.4,1.4 0 0 1 19.8,6 Z M11.3,7.5 A4.2,4.2 0 1 1 19.7,7.5 A4.2,4.2 0 1 1 11.3,7.5 Z M13.9,7.5 A1.6,1.6 0 1 0 17.1,7.5 A1.6,1.6 0 1 0 13.9,7.5 Z M3.4,15 H4.2 A1.4,1.4 0 0 1 5.6,16.4 V16.6 A1.4,1.4 0 0 1 4.2,18 H3.4 A1.4,1.4 0 0 1 2,16.6 V16.4 A1.4,1.4 0 0 1 3.4,15 Z M12.8,15 H20.6 A1.4,1.4 0 0 1 22,16.4 V16.6 A1.4,1.4 0 0 1 20.6,18 H12.8 A1.4,1.4 0 0 1 11.4,16.6 V16.4 A1.4,1.4 0 0 1 12.8,15 Z M4.3,16.5 A4.2,4.2 0 1 1 12.7,16.5 A4.2,4.2 0 1 1 4.3,16.5 Z M6.9,16.5 A1.6,1.6 0 1 0 10.1,16.5 A1.6,1.6 0 1 0 6.9,16.5 Z</Geometry>
 
     <!-- Match the Fluent theme's corner radii (input fields, lists) to the design system -->
-    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">5</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">6</CornerRadius>
 
     <!-- Ring around the chosen field (text field, open drop-down list, hotkey). Lies above the field with its own thickness, so the
          text stays where it is; the thin line of the field goes away meanwhile, otherwise the corners look frayed -->
     <Style x:Key="FieldRing" TargetType="Border">
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
       <Setter Property="BorderThickness" Value="2"/>
-      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="IsHitTestVisible" Value="False"/>
       <Setter Property="SnapsToDevicePixels" Value="True"/>
       <Setter Property="Visibility" Value="Collapsed"/>
@@ -122,7 +122,7 @@
       <Setter Property="Control.Template">
         <Setter.Value>
           <ControlTemplate>
-            <local:FocusFrame Margin="-3" CornerRadius="10" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
+            <local:FocusFrame Margin="-3" CornerRadius="5" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -132,7 +132,7 @@
       <Setter Property="Control.Template">
         <Setter.Value>
           <ControlTemplate>
-            <local:FocusFrame Margin="-2,7" CornerRadius="10" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
+            <local:FocusFrame Margin="-2,7" CornerRadius="5" BorderBrush="{StaticResource TextBrush}" BorderThickness="2" SnapsToDevicePixels="True"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -175,14 +175,14 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     SnapsToDevicePixels="True">
               <Grid>
                 <!-- Hover and press as an overlay: fades in softly instead of switching the color hard -->
-                <Border x:Name="Hover" Margin="-1" CornerRadius="8" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
+                <Border x:Name="Hover" Margin="-1" CornerRadius="5" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
                         Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource SurfaceRaisedBrush}"/>
-                <Border x:Name="Press" Margin="-1" CornerRadius="8" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
+                <Border x:Name="Press" Margin="-1" CornerRadius="5" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
                         Background="{StaticResource StrokeStrongBrush}" BorderBrush="{StaticResource StrokeStrongBrush}"/>
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
@@ -218,11 +218,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     SnapsToDevicePixels="True">
               <Grid>
-                <Border x:Name="Hover" CornerRadius="8" Opacity="0" IsHitTestVisible="False" Background="{DynamicResource AccentHoverBrush}"/>
+                <Border x:Name="Hover" CornerRadius="5" Opacity="0" IsHitTestVisible="False" Background="{DynamicResource AccentHoverBrush}"/>
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
               </Grid>
@@ -254,11 +254,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     SnapsToDevicePixels="True">
               <Grid>
-                <Border x:Name="Hover" CornerRadius="8" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerBrush}"/>
+                <Border x:Name="Hover" CornerRadius="5" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerBrush}"/>
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
               </Grid>
@@ -292,11 +292,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     SnapsToDevicePixels="True">
               <Grid>
-                <Border x:Name="Hover" CornerRadius="8" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerHoverBrush}"/>
+                <Border x:Name="Hover" CornerRadius="5" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerHoverBrush}"/>
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
               </Grid>
@@ -333,13 +333,13 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                     SnapsToDevicePixels="True">
               <Grid>
-                <Border x:Name="Hover" Margin="-1" CornerRadius="8" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
+                <Border x:Name="Hover" Margin="-1" CornerRadius="5" Opacity="0" IsHitTestVisible="False" BorderThickness="1"
                         Background="{StaticResource DangerSoftBrush}" BorderBrush="{StaticResource DangerBrush}"/>
-                <Border x:Name="Press" CornerRadius="8" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerSoftBrush}"/>
+                <Border x:Name="Press" CornerRadius="5" Opacity="0" IsHitTestVisible="False" Background="{StaticResource DangerSoftBrush}"/>
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
               </Grid>
@@ -367,7 +367,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -402,7 +402,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
                     SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
@@ -423,7 +423,7 @@
 
     <!-- Segmented selection (All / Clips / Recordings): sits in a SegBox frame -->
     <Style x:Key="SegBox" TargetType="Border">
-      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="3"/>
       <Setter Property="Background" Value="{StaticResource InputBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource InputBrush}"/>
@@ -441,9 +441,9 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Padding="13,6" Background="Transparent"/>
+              <Border x:Name="Bd" CornerRadius="5" Padding="13,6" Background="Transparent"/>
               <!-- Selection surface: separate element, glides to the new option on change (Motion.WireSegments) -->
-              <Border x:Name="Sel" CornerRadius="6" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+              <Border x:Name="Sel" CornerRadius="5" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="13,6"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -462,7 +462,7 @@
     </Style>
     <!-- Editor view: compact selection bar, tool buttons and switches -->
     <Style x:Key="EdSegBox" TargetType="Border">
-      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="2"/>
       <Setter Property="Height" Value="34"/>
       <Setter Property="Background" Value="{StaticResource InputBrush}"/>
@@ -478,7 +478,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="7" Padding="2,0" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="2,0" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -527,7 +527,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Padding="13,0" Background="{StaticResource ControlBrush}"
+            <Border x:Name="Bd" CornerRadius="5" Padding="13,0" Background="{StaticResource ControlBrush}"
                     BorderBrush="{StaticResource ControlBrush}" BorderThickness="2">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,1,8,0" Visibility="Collapsed"/>
@@ -564,7 +564,7 @@
 
     <!-- Editor view laid out like Premiere Pro: panels, tabs, icon buttons, tools, grab edges -->
     <Style x:Key="EdPanel" TargetType="Border">
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Background" Value="{StaticResource EdPanelBrush}"/>
     </Style>
     <Style x:Key="EdTab" TargetType="RadioButton">
@@ -605,7 +605,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -629,7 +629,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -662,7 +662,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -689,7 +689,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -778,17 +778,17 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border CornerRadius="5" Background="{StaticResource BgBrush}"/>
+              <Border CornerRadius="4" Background="{StaticResource BgBrush}"/>
               <!-- Clipped: while the preview is paused the picture is blurred, that would glow beyond the edge -->
-              <Border local:RoundClip.Radius="5">
-                <Border x:Name="Picture" CornerRadius="5" Background="{TemplateBinding Background}"/>
+              <Border local:RoundClip.Radius="4">
+                <Border x:Name="Picture" CornerRadius="4" Background="{TemplateBinding Background}"/>
               </Border>
               <!-- Dims the still image while the preview is paused; below the frame, so the selection stays bright -->
-              <Border x:Name="Veil" CornerRadius="5" Background="{StaticResource FrameBrush}" Opacity="0"/>
-              <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource MenuStrokeBrush}"/>
+              <Border x:Name="Veil" CornerRadius="4" Background="{StaticResource FrameBrush}" Opacity="0"/>
+              <Border x:Name="Frame" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource MenuStrokeBrush}"/>
               <!-- Viewbox: on very small tiles the number shrinks along instead of being cut off -->
               <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6">
-                <Border x:Name="Badge" MinWidth="24" Height="24" CornerRadius="5" Background="{StaticResource SurfaceRaisedBrush}">
+                <Border x:Name="Badge" MinWidth="24" Height="24" CornerRadius="4" Background="{StaticResource SurfaceRaisedBrush}">
                   <TextBlock x:Name="Number" Text="{TemplateBinding Content}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
               </Viewbox>
@@ -817,7 +817,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Bd" Height="34" CornerRadius="5" Padding="10,0" Margin="0,0,14,0" Background="Transparent">
+            <Border x:Name="Bd" Height="34" CornerRadius="4" Padding="10,0" Margin="0,0,14,0" Background="Transparent">
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -841,7 +841,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Bd" CornerRadius="8" Padding="7" Margin="0,0,16,6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+            <Border x:Name="Bd" CornerRadius="5" Padding="7" Margin="0,0,16,6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -873,7 +873,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="#B80C0C0D" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <Border x:Name="Bd" CornerRadius="5" Background="#B80C0C0C" BorderBrush="#33FFFFFF" BorderThickness="1">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -901,7 +901,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="8" Padding="12,12,12,9" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="12,12,12,9" Background="Transparent">
               <StackPanel>
                 <local:LayoutSketch Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Height="68" Brush="{TemplateBinding Foreground}"/>
                 <ContentPresenter HorizontalAlignment="Center" Margin="0,9,0,0"/>
@@ -929,7 +929,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{TemplateBinding Foreground}"
                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
@@ -972,7 +972,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border CornerRadius="8" Background="#E60C0C0D" BorderBrush="#2EFFFFFF" BorderThickness="1">
+            <Border CornerRadius="5" Background="#E60C0C0C" BorderBrush="#2EFFFFFF" BorderThickness="1">
               <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{TemplateBinding Foreground}"
                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
@@ -1003,13 +1003,13 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid Background="Transparent">
-              <Border x:Name="Dot" Width="28" Height="28" CornerRadius="14" Background="#B8101012" BorderBrush="White" BorderThickness="2">
+              <Border x:Name="Dot" Width="28" Height="28" CornerRadius="6" Background="#B8101010" BorderBrush="White" BorderThickness="2">
                 <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Dot" Property="Background" Value="#F0101012"/>
+                <Setter TargetName="Dot" Property="Background" Value="#F0101010"/>
               </Trigger>
               <DataTrigger Binding="{Binding IsPicked}" Value="True">
                 <Setter TargetName="Dot" Property="Background" Value="{DynamicResource AccentBrush}"/>
@@ -1031,7 +1031,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <TextBlock Text="&#xE10C;" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                          Foreground="{TemplateBinding Foreground}"/>
             </Border>
@@ -1049,7 +1049,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="#B80C0C0D" BorderBrush="#33FFFFFF" BorderThickness="1">
+            <Border x:Name="Bd" CornerRadius="5" Background="#B80C0C0C" BorderBrush="#33FFFFFF" BorderThickness="1">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1083,7 +1083,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+              <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                       SnapsToDevicePixels="True">
                 <!-- WPF passes Padding to the ContentHost itself, an additional Margin would double it -->
@@ -1143,7 +1143,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <StackPanel Orientation="Horizontal" Background="Transparent">
-              <Border x:Name="Box" Width="20" Height="20" CornerRadius="8" BorderThickness="1"
+              <Border x:Name="Box" Width="20" Height="20" CornerRadius="5" BorderThickness="1"
                       BorderBrush="{StaticResource StrokeStrongBrush}" Background="{StaticResource SurfaceBrush}"
                       VerticalAlignment="Center">
                 <Path x:Name="Mark" Data="M5,10.5 L8.5,14 L15,6.5" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="2"
@@ -1276,7 +1276,7 @@
                   <Thumb x:Name="Grip" Width="14" Height="14" Cursor="Hand">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Border CornerRadius="7" Background="White"/>
+                        <Border CornerRadius="5" Background="White"/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -1306,7 +1306,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1363,7 +1363,7 @@
                   <RepeatButton Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="Slider.IncreaseLarge">
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
-                        <Border CornerRadius="0,10,10,0" Margin="-7,0,0,0" Background="#A80D0E0F"/>
+                        <Border CornerRadius="0,5,5,0" Margin="-7,0,0,0" Background="#A80E0E0E"/>
                       </ControlTemplate>
                     </RepeatButton.Template>
                   </RepeatButton>
@@ -1389,7 +1389,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Padding="16,0" Background="{DynamicResource AccentBrush}">
+            <Border x:Name="Bd" CornerRadius="5" Padding="16,0" Background="{DynamicResource AccentBrush}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1411,7 +1411,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Padding="7,0" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="7,0" Background="Transparent">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="0,1,5,0"/>
                 <TextBlock Text="{local:T 'Tag##Knopf'}" FontSize="12" FontWeight="SemiBold"/>
@@ -1440,7 +1440,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Bd" CornerRadius="10" Padding="6" Margin="0,0,8,4" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="6" Margin="0,0,8,4" Background="Transparent">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1503,7 +1503,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1531,7 +1531,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ContextMenu">
             <local:SoftShadow Room="True" local:Motion.PopIn="True">
-              <Border CornerRadius="12" Padding="6" Background="{StaticResource MenuBrush}"
+              <Border CornerRadius="6" Padding="6" Background="{StaticResource MenuBrush}"
                       BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
                 <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
               </Border>
@@ -1547,7 +1547,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
-            <Border x:Name="Bd" CornerRadius="8" MinHeight="34" MinWidth="230" Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" MinHeight="34" MinWidth="230" Background="Transparent" SnapsToDevicePixels="True">
               <Grid>
                 <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left"
                         Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
@@ -1578,7 +1578,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
-            <Border x:Name="Bd" CornerRadius="8" MinHeight="34" MinWidth="230" Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" MinHeight="34" MinWidth="230" Background="Transparent" SnapsToDevicePixels="True">
               <Grid>
                 <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2" HorizontalAlignment="Left"
                         Background="{StaticResource DangerBrush}" Visibility="Collapsed"/>
@@ -1608,7 +1608,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Separator">
-            <Border Height="1" Margin="8,6" Background="#44454B"/>
+            <Border Height="1" Margin="8,6" Background="#454545"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -1632,7 +1632,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Thumb">
             <Border Background="Transparent">
-              <Border x:Name="Bd" CornerRadius="3" Margin="3" Background="#8A8C95" Opacity="0.55"/>
+              <Border x:Name="Bd" CornerRadius="3" Margin="3" Background="#8C8C8C" Opacity="0.55"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -1640,7 +1640,7 @@
               </Trigger>
               <Trigger Property="IsDragging" Value="True">
                 <Setter TargetName="Bd" Property="Opacity" Value="1"/>
-                <Setter TargetName="Bd" Property="Background" Value="#B4B5BB"/>
+                <Setter TargetName="Bd" Property="Background" Value="#B5B5B5"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1722,8 +1722,8 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
-            <local:SoftShadow Elevation="Tip" CornerRadius="8" Room="True">
-              <Border CornerRadius="8" Padding="11,7" MaxWidth="380" Background="{StaticResource MenuBrush}"
+            <local:SoftShadow Elevation="Tip" CornerRadius="5" Room="True">
+              <Border CornerRadius="5" Padding="11,7" MaxWidth="380" Background="{StaticResource MenuBrush}"
                       BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
                 <ContentPresenter>
                   <ContentPresenter.Resources>
@@ -1752,9 +1752,9 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid Background="Transparent">
-              <Border x:Name="Hov" Height="36" Margin="1,0" CornerRadius="8" Background="Transparent"/>
+              <Border x:Name="Hov" Height="36" Margin="1,0" CornerRadius="5" Background="Transparent"/>
               <!-- Selection; "Bar" glides on change (Motion.Glide) -->
-              <Border x:Name="Bar" Height="36" Margin="1,0" CornerRadius="8" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
+              <Border x:Name="Bar" Height="36" Margin="1,0" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
               <ContentPresenter Margin="14,0" VerticalAlignment="Center"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -1783,7 +1783,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid Background="Transparent" Height="36">
-              <Border x:Name="Sel" CornerRadius="8" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+              <Border x:Name="Sel" CornerRadius="5" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="13,0">
                 <ContentPresenter/>
                 <TextBlock x:Name="Number" Text="{TemplateBinding Tag}" FontSize="13" FontWeight="Normal" Opacity="0.75" Typography.NumeralAlignment="Tabular" Margin="7,1,0,0"/>
@@ -1839,7 +1839,7 @@
       <!-- Icon button: screen readers read out the tooltip -->
       <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}, TargetNullValue=''}"/>
       <Setter Property="Width" Value="46"/>
-      <Setter Property="Foreground" Value="#B4B5BB"/>
+      <Setter Property="Foreground" Value="#B5B5B5"/>
       <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
       <Setter Property="FontSize" Value="10"/>
       <Setter Property="IsTabStop" Value="False"/>
@@ -1864,7 +1864,7 @@
 
     <!-- Card and hotkey chip -->
     <Style x:Key="Card" TargetType="Border">
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
       <Setter Property="Padding" Value="18"/>
     </Style>
@@ -1898,7 +1898,7 @@
       <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource CardEdgeBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="local:RoundClip.Radius" Value="12"/>
       <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
@@ -1906,7 +1906,7 @@
     <!-- Short note on top of the paused screen preview -->
     <Style x:Key="PauseNote" TargetType="Border">
       <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="16,11,20,11"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
@@ -1915,7 +1915,7 @@
     </Style>
     <Style x:Key="SettingStage" TargetType="Border">
       <Setter Property="Background" Value="{StaticResource InnerBrush}"/>
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="local:RoundClip.Radius" Value="12"/>
     </Style>
     <!-- Footer as the last element of a card: buttons on the left, short summary on the right -->
@@ -1954,7 +1954,7 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="KeyChip" TargetType="Border">
-      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="8,3"/>
       <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}"/>
@@ -2038,8 +2038,8 @@
                 <Setter TargetName="LaneHost" Property="Visibility" Value="Collapsed"/>
               </Trigger>
               <Trigger Property="IsOff" Value="True">
-                <Setter TargetName="GlyphText" Property="Foreground" Value="#6D6E75"/>
-                <Setter TargetName="IconPath" Property="Fill" Value="#6D6E75"/>
+                <Setter TargetName="GlyphText" Property="Foreground" Value="#6E6E6E"/>
+                <Setter TargetName="IconPath" Property="Fill" Value="#6E6E6E"/>
               </Trigger>
               <!-- Sub-row: the line only starts at the text -->
               <Trigger Property="IsSub" Value="True">
@@ -2066,8 +2066,8 @@
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Main" Property="Opacity" Value="0.5"/>
-                <Setter TargetName="GlyphText" Property="Foreground" Value="#6D6E75"/>
-                <Setter TargetName="IconPath" Property="Fill" Value="#6D6E75"/>
+                <Setter TargetName="GlyphText" Property="Foreground" Value="#6E6E6E"/>
+                <Setter TargetName="IconPath" Property="Fill" Value="#6E6E6E"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2147,7 +2147,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+              <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                       BorderThickness="1" SnapsToDevicePixels="True">
                 <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="0,0,12,0"
                            HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
@@ -2205,7 +2205,7 @@
               <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="Below"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                 <local:SoftShadow Room="True" local:Motion.PopIn="True">
-                  <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5"
+                  <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5"
                           Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
                     <ScrollViewer>
                       <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
@@ -2238,7 +2238,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ComboBoxItem">
-            <Border x:Name="Bd" CornerRadius="8" Padding="10,7" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="10,7" Background="Transparent">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
@@ -2268,7 +2268,7 @@
                             IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource ControlBrush}"/>
+                    <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource ControlBrush}"/>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True">
                         <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
@@ -2285,7 +2285,7 @@
               <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="AboveCenter"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                 <local:SoftShadow Room="True" local:Motion.PopIn="True">
-                  <Border MinWidth="84" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="12" Padding="5"
+                  <Border MinWidth="84" MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="6" Padding="5"
                           Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1">
                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
                   </Border>
@@ -2306,7 +2306,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="PasswordBox">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource InputBrush}"
+              <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource InputBrush}"
                       BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1">
                 <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center" Focusable="False"/>
               </Border>
@@ -2334,7 +2334,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="local:AboutButton">
-            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="13,0,14,0">
+            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" Padding="13,0,14,0">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Grid Width="16" Height="16" Margin="0,0,8,0">
                   <Ellipse Fill="{TemplateBinding Foreground}"/>
@@ -2365,7 +2365,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" Padding="10,0">
+            <Border x:Name="Bd" CornerRadius="4" Background="Transparent" Padding="10,0">
               <ContentPresenter VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -2389,7 +2389,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Padding="11,0,12,0" Background="{StaticResource UpdateSoftBrush}">
+            <Border x:Name="Bd" CornerRadius="5" Padding="11,0,12,0" Background="{StaticResource UpdateSoftBrush}">
               <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="Icon" Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource UpdateBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <ContentPresenter VerticalAlignment="Center"/>
@@ -2421,9 +2421,9 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Padding="7,0,8,0" Background="{StaticResource UpdateSoftBrush}">
+            <Border x:Name="Bd" CornerRadius="5" Padding="7,0,8,0" Background="{StaticResource UpdateSoftBrush}">
               <DockPanel>
-                <Border x:Name="Tile" Width="30" Height="30" CornerRadius="7" Background="{StaticResource UpdateBrush}" VerticalAlignment="Center">
+                <Border x:Name="Tile" Width="30" Height="30" CornerRadius="5" Background="{StaticResource UpdateBrush}" VerticalAlignment="Center">
                   <TextBlock x:Name="Icon" Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="16" FontWeight="Normal" Foreground="{StaticResource OnAccentBrush}"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
@@ -2465,7 +2465,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bg" CornerRadius="8" Padding="12,8" Background="Transparent">
+            <Border x:Name="Bg" CornerRadius="5" Padding="12,8" Background="Transparent">
               <DockPanel>
                 <Viewbox Width="20" Height="20" Margin="0,0,13,0" VerticalAlignment="Center">
                   <Canvas Width="24" Height="24">
@@ -2516,7 +2516,7 @@
                               KeyboardNavigation.DirectionalNavigation="Cycle"/>
                 </ScrollViewer>
               </DockPanel>
-              <Border Grid.Column="1" Margin="0,0,10,10" CornerRadius="14" Background="{StaticResource BgBrush}"/>
+              <Border Grid.Column="1" Margin="0,0,10,10" CornerRadius="6" Background="{StaticResource BgBrush}"/>
               <Grid Grid.Column="1" Margin="0,0,10,10">
                 <!-- The page starts below the small header (PageHead.Small), the tall one extends beyond it at rest. The bar is always
                      there but only shows when needed: that way every page is in the same place -->
@@ -2548,9 +2548,9 @@
                 <ControlTemplate TargetType="TabItem">
                   <!-- The finger belongs to the tab itself: on the TabItem it would also apply to everything on its page -->
                   <Grid x:Name="Tab" Margin="0,0,0,2" Cursor="Hand">
-                    <Border x:Name="Bg" CornerRadius="8" Background="Transparent"/>
+                    <Border x:Name="Bg" CornerRadius="5" Background="Transparent"/>
                     <!-- Selection; "Bar" glides on page change (Motion.Glide) -->
-                    <Border x:Name="Bar" CornerRadius="8" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
+                    <Border x:Name="Bar" CornerRadius="5" Background="{StaticResource FrameSelectedBrush}" Visibility="Collapsed"/>
                     <Border x:Name="Front" Padding="12,8" Background="Transparent">
                       <DockPanel>
                         <!-- Dot: there is something new on this page -->
@@ -2617,7 +2617,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="local:HotkeyBox">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Padding="5,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+              <Border x:Name="Bd" CornerRadius="5" Padding="5,0" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
                 <StackPanel x:Name="Caps" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
               </Border>
               <Border x:Name="Ring" Style="{StaticResource FieldRing}"/>

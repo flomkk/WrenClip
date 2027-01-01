@@ -5,21 +5,21 @@
 
 namespace wrenclip {
 
-// Font of the window (settings/App.xaml: UiFont, DisplayFont) for notifications and tray menu. It does not exist on
-// Windows 10, GDI would then pick any.
-inline const wchar_t* UiFontName(bool display = false) {
-  static const bool variable = [] {
-    const HDC dc = CreateCompatibleDC(nullptr);
-    LOGFONTW want{};
-    want.lfCharSet = DEFAULT_CHARSET;
-    wcscpy_s(want.lfFaceName, L"Segoe UI Variable Text");
-    bool found = false;
-    EnumFontFamiliesExW(dc, &want, [](const LOGFONTW*, const TEXTMETRICW*, DWORD, LPARAM out) { *reinterpret_cast<bool*>(out) = true; return 0; },
-                        reinterpret_cast<LPARAM>(&found), 0);
-    DeleteDC(dc);
-    return found;
+// Font of the window (settings/App.xaml: UiFont) for overlay, notifications and tray menu. Onest comes with the program
+// (res/wrenclip.rc) and is only registered for this process; if that fails, the font of Windows steps in.
+inline const wchar_t* UiFontName() {
+  static const bool own = [] {
+    bool all = true;
+    for (const wchar_t* name : {L"WRENCLIP_FONT", L"WRENCLIP_FONT_BOLD"}) {
+      HRSRC info = FindResourceW(nullptr, name, MAKEINTRESOURCEW(10));  // 10 = RT_RCDATA
+      HGLOBAL handle = info ? LoadResource(nullptr, info) : nullptr;
+      void* data = handle ? LockResource(handle) : nullptr;
+      DWORD count = 0;
+      all = data && AddFontMemResourceEx(data, SizeofResource(nullptr, info), nullptr, &count) && count > 0 && all;
+    }
+    return all;
   }();
-  return !variable ? L"Segoe UI" : display ? L"Segoe UI Variable Display" : L"Segoe UI Variable Text";
+  return own ? L"Onest" : L"Segoe UI";
 }
 
 } // namespace wrenclip

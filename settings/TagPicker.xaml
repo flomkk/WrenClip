@@ -11,7 +11,7 @@
   <!-- Calm card: heading, search and list below -->
   <local:SoftShadow Room="True">
   <Grid Width="328">
-    <Border CornerRadius="12" Background="{StaticResource MenuBrush}">
+    <Border CornerRadius="6" Background="{StaticResource MenuBrush}">
       <StackPanel>
         <Border BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="0,0,0,1" Padding="16,10">
           <StackPanel>
@@ -79,7 +79,7 @@
         </StackPanel>
       </StackPanel>
     </Border>
-    <Border CornerRadius="12" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" IsHitTestVisible="False"/>
+    <Border CornerRadius="6" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" IsHitTestVisible="False"/>
   </Grid>
   </local:SoftShadow>
 </UserControl>

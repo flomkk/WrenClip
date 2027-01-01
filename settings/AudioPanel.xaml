@@ -16,7 +16,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -260,7 +260,7 @@
       <Popup x:Name="AddPopup" PlacementTarget="{Binding ElementName=AddButton}" local:DropDown.Place="Below" StaysOpen="False" AllowsTransparency="True"
              PopupAnimation="Fade" Closed="OnAddClosed">
         <local:SoftShadow Room="True">
-          <Border x:Name="AddBox" Width="640" Padding="12" CornerRadius="12" Background="{StaticResource MenuBrush}"
+          <Border x:Name="AddBox" Width="640" Padding="12" CornerRadius="6" Background="{StaticResource MenuBrush}"
                   BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1"
                   KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained" PreviewKeyDown="OnAddKey"
                   TextElement.Foreground="{StaticResource TextBrush}">

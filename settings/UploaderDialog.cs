@@ -233,7 +233,7 @@ internal sealed class UploaderDialog
         var card = new Border
         {
             Width = 640, MaxHeight = 760,
-            Background = Res<Brush>("PanelBrush"), BorderBrush = Res<Brush>("MenuStrokeBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            Background = Res<Brush>("PanelBrush"), BorderBrush = Res<Brush>("MenuStrokeBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6),
             Child = layout,
         };
         var scrim = new Grid { Background = Res<Brush>("ScrimBrush") };

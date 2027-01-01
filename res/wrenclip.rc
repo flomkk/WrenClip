@@ -9,6 +9,8 @@
 
 // Own icon font for banners and tray menu (src/app/IconFont.*), the same file as in the UI
 WRENCLIP_ICONS RCDATA "../settings/WrenClipIcons.ttf"
+WRENCLIP_FONT RCDATA "../settings/Fonts/Onest-Regular.ttf"
+WRENCLIP_FONT_BOLD RCDATA "../settings/Fonts/Onest-Bold.ttf"
 
 // Own game list (src/app/Games.*)
 WRENCLIP_GAMES RCDATA "../games/games.txt"

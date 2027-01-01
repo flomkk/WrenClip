@@ -404,8 +404,8 @@ internal sealed class ShotOverlay : Window
         private const int Count = 15;       // image pixels per side, odd: one lies exactly in the middle
         private const double Cell = 10;     // size of one image pixel in the magnifier
         private const double Side = Count * Cell, Label = 46;
-        private static readonly Brush Panel = Frozen(Color.FromRgb(0x29, 0x2A, 0x2F)), Text = Frozen(Color.FromRgb(0xF4, 0xF4, 0xF5)), Muted = Frozen(Color.FromRgb(0xB4, 0xB5, 0xBB));
-        private static readonly Pen Edge = Frozen(new Pen(Frozen(Color.FromRgb(0x53, 0x55, 0x5D)), 1)), Dark = Frozen(new Pen(Frozen(Color.FromArgb(0xB0, 0, 0, 0)), 3));
+        private static readonly Brush Panel = Frozen(Color.FromRgb(0x2A, 0x2A, 0x2A)), Text = Frozen(Color.FromRgb(0xF4, 0xF4, 0xF4)), Muted = Frozen(Color.FromRgb(0xB5, 0xB5, 0xB5));
+        private static readonly Pen Edge = Frozen(new Pen(Frozen(Color.FromRgb(0x55, 0x55, 0x55)), 1)), Dark = Frozen(new Pen(Frozen(Color.FromArgb(0xB0, 0, 0, 0)), 3));
 
         private readonly ShotRequest _request;
         private readonly TranslateTransform _move = new();
@@ -471,13 +471,13 @@ internal sealed class ShotOverlay : Window
         protected override void OnRender(DrawingContext dc)
         {
             dc.PushTransform(new ScaleTransform(Zoom, Zoom));
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, Side, Side + Label), 12, 12));
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, Side, Side + Label), 6, 6));
             dc.DrawRectangle(Panel, null, new Rect(0, 0, Side, Side + Label));
             dc.DrawImage(_zoomed, new Rect(0, 0, Side, Side));
             var center = new Rect(Count / 2 * Cell, Count / 2 * Cell, Cell, Cell);
             dc.DrawRectangle(null, Dark, center);
             dc.DrawRectangle(null, new Pen(new SolidColorBrush(Accent.Instance.Base), 1), center);
-            dc.DrawRoundedRectangle(null, Edge, new Rect(0.5, 0.5, Side - 1, Side + Label - 1), 12, 12);
+            dc.DrawRoundedRectangle(null, Edge, new Rect(0.5, 0.5, Side - 1, Side + Label - 1), 6, 6);
             Write(dc, _note.Length > 0 ? _note : $"{_area.Width:0} × {_area.Height:0}", 6, Text, true);
             Write(dc, $"{_at.X + _request.Bounds.X:0}, {_at.Y + _request.Bounds.Y:0}   {HexAt(_at)}", 24, Muted, false);
             dc.Pop();

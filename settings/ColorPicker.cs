@@ -16,7 +16,7 @@ public sealed class ColorPicker : Border
     private readonly Border _spot = new() { Width = 14, Height = 14, CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(2), BorderBrush = Brushes.White, IsHitTestVisible = false };
     private readonly Border _mark = new() { Width = 6, Height = 20, CornerRadius = new CornerRadius(3), Background = Brushes.White, IsHitTestVisible = false };
     private readonly TextBox _hex = new() { Width = 110, MaxLength = 7 };
-    private readonly Border _sample = new() { Width = 34, Height = 34, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 10, 0) };
+    private readonly Border _sample = new() { Width = 34, Height = 34, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 10, 0) };
     private readonly SolidColorBrush _hue = new();
     private double _h, _s = 1, _v = 1;
     private bool _typing;
@@ -36,7 +36,7 @@ public sealed class ColorPicker : Border
         SetResourceReference(BackgroundProperty, "MenuBrush");
         SetResourceReference(BorderBrushProperty, "MenuStrokeBrush");
         BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(12);
+        CornerRadius = new CornerRadius(6);
         Padding = new Thickness(14);
 
         _field.Background = _hue;

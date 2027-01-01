@@ -250,7 +250,7 @@ public partial class MainWindow
             head.Children.Add(title);
             var card = new Border
             {
-                Padding = new Thickness(12, 8, 12, selected ? 4 : 8), Margin = new Thickness(0, 0, 0, 10), CornerRadius = new CornerRadius(8), Cursor = selected ? Cursors.Arrow : Cursors.Hand,
+                Padding = new Thickness(12, 8, 12, selected ? 4 : 8), Margin = new Thickness(0, 0, 0, 10), CornerRadius = new CornerRadius(5), Cursor = selected ? Cursors.Arrow : Cursors.Hand,
                 Background = (Brush)FindResource("InnerBrush"), BorderThickness = new Thickness(1),
             };
             card.SetResourceReference(Border.BorderBrushProperty, selected ? "AccentBorderBrush" : "ControlStrokeBrush");

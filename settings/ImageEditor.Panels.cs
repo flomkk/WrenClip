@@ -258,7 +258,7 @@ internal partial class ImageEditorWindow
                 box.SetResourceReference(Border.BorderBrushProperty, color == chosen ? "AccentBrush" : "StrokeStrongBrush");
             }
         }
-        foreach (string hex in new[] { "#000000", "#FFFFFF", "#55565C", "#E5484D", "#FFD60A", "#46C45A", "#3B9EFF" })
+        foreach (string hex in new[] { "#000000", "#FFFFFF", "#565656", "#E5484D", "#FFD60A", "#46C45A", "#3B9EFF" })
         {
             var color = (Color)ColorConverter.ConvertFromString(hex);
             var swatch = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(color) };

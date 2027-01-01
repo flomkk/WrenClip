@@ -35,7 +35,7 @@ public sealed class SoftShadow : Decorator
     public static readonly DependencyProperty ElevationProperty = DependencyProperty.Register(nameof(Elevation), typeof(Elevation), typeof(SoftShadow),
         new FrameworkPropertyMetadata(Elevation.Menu, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsArrange));
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(nameof(CornerRadius), typeof(double), typeof(SoftShadow),
-        new FrameworkPropertyMetadata(12.0, FrameworkPropertyMetadataOptions.AffectsArrange));
+        new FrameworkPropertyMetadata(6.0, FrameworkPropertyMetadataOptions.AffectsArrange));
     public static readonly DependencyProperty RoomProperty = DependencyProperty.Register(nameof(Room), typeof(bool), typeof(SoftShadow),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
 

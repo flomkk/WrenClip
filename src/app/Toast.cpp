@@ -143,7 +143,7 @@ class CrispText {
 public:
   CrispText(float size, int weight, bool display = false) : dc_(CreateCompatibleDC(nullptr)) {
     font_ = CreateFontW(-static_cast<int>(std::lround(size)), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                        CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, UiFontName(display));
+                        CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, UiFontName());
     oldFont_ = SelectObject(dc_, font_);
     TEXTMETRICW metric{};
     GetTextMetricsW(dc_, &metric);

@@ -490,7 +490,7 @@ public partial class SetupView : UserControl
         var live = new WindowPreview();
         var name = new DockPanel { Height = 24, Margin = new Thickness(4, 6, 4, 0), Children = { Icon(18), title } };
         DockPanel.SetDock(name, Dock.Bottom);
-        var picture = new Border { CornerRadius = new CornerRadius(5), Child = new Grid { Children = { Icon(40), live } } };
+        var picture = new Border { CornerRadius = new CornerRadius(4), Child = new Grid { Children = { Icon(40), live } } };
         picture.SetResourceReference(Border.BackgroundProperty, "InnerBrush");
         var button = new RadioButton { Style = (Style)Resources["WindowTile"], DataContext = entry, Content = new DockPanel { Children = { name, picture } } };
         AutomationProperties.SetName(button, entry.Title);
@@ -572,9 +572,9 @@ public partial class SetupView : UserControl
             var text = new TextBlock { Text = HotkeyBox.Display(part), FontSize = 21, FontWeight = FontWeights.SemiBold };
             text.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var face = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 0, 7), Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = text, Margin = new Thickness(8, 0, 8, 0) } };
+            var face = new Border { CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 0, 7), Child = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = text, Margin = new Thickness(8, 0, 8, 0) } };
             face.SetResourceReference(Border.BackgroundProperty, "SurfaceRaisedBrush");
-            var foot = new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromRgb(0x2C, 0x2D, 0x32)), Margin = new Thickness(0, 7, 0, 0) };
+            var foot = new Border { CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x2D)), Margin = new Thickness(0, 7, 0, 0) };
             CapRow.Children.Add(new Grid { Margin = new Thickness(5, 0, 5, 0), Children = { foot, face } });
         }
         CapRow.Visibility = CapRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

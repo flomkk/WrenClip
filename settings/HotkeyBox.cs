@@ -80,8 +80,8 @@ public sealed class HotkeyBox : TextBox
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             var cap = new Border
             {
-                Height = 30, MinWidth = 34, Padding = new Thickness(11, 0, 11, 0), CornerRadius = new CornerRadius(7), Child = text,
-                BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = new SolidColorBrush(Color.FromRgb(0x20, 0x21, 0x25)),
+                Height = 30, MinWidth = 34, Padding = new Thickness(11, 0, 11, 0), CornerRadius = new CornerRadius(5), Child = text,
+                BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = new SolidColorBrush(Color.FromRgb(0x21, 0x21, 0x21)),
                 Margin = new Thickness(panel.Children.Count > 0 ? 6 : 0, 0, 0, 0),
             };
             cap.SetResourceReference(Border.BackgroundProperty, "SurfaceRaisedBrush");

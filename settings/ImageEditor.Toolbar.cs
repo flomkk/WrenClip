@@ -119,7 +119,7 @@ internal sealed class AnnotationToolbar : ContentControl
         }
         rows.Children.Add(_toolRow);
         rows.Children.Add(_optionRow);
-        var panel = new Border { Child = rows, Padding = new Thickness(5), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
+        var panel = new Border { Child = rows, Padding = new Thickness(5), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
         panel.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
         panel.SetResourceReference(Border.BorderBrushProperty, "MenuStrokeBrush");
         if (overlay)
@@ -351,7 +351,7 @@ internal sealed class AnnotationToolbar : ContentControl
     }
 
     private static readonly string[] Presets =
-        ["#E5484D", "#FF8B3E", "#FFD60A", "#FFEB3B", "#46C45A", "#2EC4B6", "#3B9EFF", "#7C5CFF", "#E152C4", "#FFFFFF", "#ADAEB3", "#55565C", "#222226", "#000000"];
+        ["#E5484D", "#FF8B3E", "#FFD60A", "#FFEB3B", "#46C45A", "#2EC4B6", "#3B9EFF", "#7C5CFF", "#E152C4", "#FFFFFF", "#AEAEAE", "#565656", "#222222", "#000000"];
 
     private void ColorChoice(string label, Color value, bool allowNone, Action<Color> set)
     {
@@ -401,7 +401,7 @@ internal sealed class AnnotationToolbar : ContentControl
     private void Open(UIElement target, UIElement content)
     {
         ClosePopup();
-        var card = new Border { Child = content, Padding = new Thickness(8), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1) };
+        var card = new Border { Child = content, Padding = new Thickness(8), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
         card.SetResourceReference(Border.BackgroundProperty, "MenuBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "MenuStrokeBrush");
         System.Windows.Documents.TextElement.SetFontFamily(card, (FontFamily)Application.Current.FindResource("UiFont"));

@@ -62,10 +62,10 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="11" Background="{StaticResource PanelBrush}"/>
-              <Border x:Name="Frame" CornerRadius="11" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
+              <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource PanelBrush}"/>
+              <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
               <DockPanel Margin="14">
-                <Border x:Name="Sign" Width="38" Height="38" CornerRadius="8" Background="{StaticResource SurfaceRaisedBrush}">
+                <Border x:Name="Sign" Width="38" Height="38" CornerRadius="5" Background="{StaticResource SurfaceRaisedBrush}">
                   <Path x:Name="Picture" Data="{TemplateBinding Tag}" Width="21" Height="21" Stretch="Uniform" Fill="{StaticResource TextBrush}"/>
                 </Border>
                 <TextBlock x:Name="Check" DockPanel.Dock="Right" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Visibility="Hidden"/>
@@ -96,11 +96,11 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border CornerRadius="8" Background="{StaticResource BgBrush}"/>
-              <Border CornerRadius="8" Background="{TemplateBinding Background}"/>
-              <Border x:Name="Veil" CornerRadius="8" Background="{StaticResource FrameBrush}" Opacity="0.4"/>
-              <Border x:Name="Frame" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource InputStrokeBrush}"/>
-              <Border x:Name="Badge" MinWidth="30" Height="30" CornerRadius="7" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{StaticResource SurfaceRaisedBrush}">
+              <Border CornerRadius="5" Background="{StaticResource BgBrush}"/>
+              <Border CornerRadius="5" Background="{TemplateBinding Background}"/>
+              <Border x:Name="Veil" CornerRadius="5" Background="{StaticResource FrameBrush}" Opacity="0.4"/>
+              <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource InputStrokeBrush}"/>
+              <Border x:Name="Badge" MinWidth="30" Height="30" CornerRadius="5" Margin="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{StaticResource SurfaceRaisedBrush}">
                 <TextBlock x:Name="Number" Text="{TemplateBinding Content}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
             </Grid>
@@ -138,8 +138,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource PanelBrush}"/>
-              <Border x:Name="Frame" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource InputStrokeBrush}"/>
+              <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource PanelBrush}"/>
+              <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource InputStrokeBrush}"/>
               <ContentPresenter Margin="8"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -156,7 +156,7 @@
       </Setter>
     </Style>
     <Style x:Key="SoundCard" TargetType="Border">
-      <Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="18"/>
       <Setter Property="Margin" Value="0,0,0,10"/>
       <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
@@ -169,7 +169,7 @@
   </UserControl.Resources>
 
   <!-- Drawn at the standard window size; a larger or smaller window scales everything evenly -->
-  <Border CornerRadius="14" Background="{StaticResource BgBrush}">
+  <Border CornerRadius="6" Background="{StaticResource BgBrush}">
     <Viewbox Stretch="Uniform" MaxWidth="1764" MaxHeight="1028">
       <Grid x:Name="Board" Width="1260" Height="734" TextElement.FontSize="15">
         <Grid HorizontalAlignment="Left" VerticalAlignment="Top" Margin="44,40,0,0" Width="364" Height="580">
@@ -248,7 +248,7 @@
         </Grid>
 
         <!-- The clip taking shape: picture, tracks, buffer -->
-        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="450,36,0,0" Width="774" Height="568" CornerRadius="12" Background="{StaticResource InnerBrush}">
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="450,36,0,0" Width="774" Height="568" CornerRadius="6" Background="{StaticResource InnerBrush}">
           <Canvas x:Name="Stage" ClipToBounds="True">
             <ScrollViewer x:Name="WindowScroll" Width="774" Height="568" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
               <WrapPanel x:Name="Windows" Margin="24,20,10,20"/>
@@ -256,16 +256,16 @@
             <TextBlock x:Name="NoWindows" Style="{StaticResource Small}" FontSize="15" Width="774" TextAlignment="Center" Canvas.Top="270" Text="{local:T 'Gerade ist kein anderes Programm offen.'}" Visibility="Collapsed"/>
 
             <!-- Source "game": a sketched desktop, only the game is lit -->
-            <Border x:Name="GameView" CornerRadius="8" Background="#1D2328" BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
+            <Border x:Name="GameView" CornerRadius="5" Background="#232323" BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
               <Viewbox Stretch="Fill">
                 <Canvas Width="670" Height="377" ClipToBounds="True">
                   <Path Opacity="0.4" Fill="#2A3A43" Data="M0,0 H163 V377 H0 Z"/>
                   <Path Opacity="0.4" Fill="#50656F" Data="M29,42 H134 V54 H29 Z M29,75 H113 V87 H29 Z M29,109 H125 V121 H29 Z M201,50 H452 V64 H201 Z M201,84 H578 V98 H201 Z M201,138 H515 V152 H201 Z M201,314 H632 V340 H201 Z"/>
-                  <Border Canvas.Left="94" Canvas.Top="34" Width="482" Height="287" CornerRadius="6" BorderThickness="3" BorderBrush="{DynamicResource AccentBrush}">
+                  <Border Canvas.Left="94" Canvas.Top="34" Width="482" Height="287" CornerRadius="5" BorderThickness="3" BorderBrush="{DynamicResource AccentBrush}">
                     <Border.Background>
                       <ImageBrush x:Name="GamePicture" Stretch="UniformToFill"/>
                     </Border.Background>
-                    <Border CornerRadius="7" Background="{StaticResource BadgeBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,6,12,7">
+                    <Border CornerRadius="5" Background="{StaticResource BadgeBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="10,6,12,7">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
                         <TextBlock Text="{local:T 'Call of Duty erkannt'}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -276,7 +276,7 @@
               </Viewbox>
             </Border>
 
-            <Border x:Name="WindowView" CornerRadius="8" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
+            <Border x:Name="WindowView" CornerRadius="5" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource InputStrokeBrush}" BorderThickness="1" Visibility="Collapsed">
               <Grid>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                   <Image x:Name="WindowIcon" Width="48" Height="48" Margin="0,0,0,12"/>
@@ -286,13 +286,13 @@
               </Grid>
             </Border>
 
-            <Border x:Name="PcLane" CornerRadius="7" Background="{StaticResource PanelBrush}" Visibility="Collapsed">
+            <Border x:Name="PcLane" CornerRadius="5" Background="{StaticResource PanelBrush}" Visibility="Collapsed">
               <DockPanel>
                 <TextBlock Width="112" Padding="14,0,0,0" Text="PC" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
                 <local:AudioLane x:Name="PcWave" Plain="True" Margin="0,3,8,3"/>
               </DockPanel>
             </Border>
-            <Border x:Name="MicLane" CornerRadius="7" Background="{StaticResource PanelBrush}" Visibility="Collapsed">
+            <Border x:Name="MicLane" CornerRadius="5" Background="{StaticResource PanelBrush}" Visibility="Collapsed">
               <DockPanel>
                 <TextBlock Width="112" Padding="14,0,0,0" Text="{local:T 'Mikrofon'}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"/>
                 <Grid>
