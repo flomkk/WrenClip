@@ -96,7 +96,7 @@ middle, the settings of whatever you selected are on the right. The original alw
 2. Start it and click through the four steps. No administrator rights are needed.
 3. That's it, WrenClip opens by itself.
 
-<p><img src="docs/images/installer.png" alt="The installer asks for the folder and for Start menu, desktop icon and start with Windows" width="100%"></p>
+<p><img src="docs/images/installer.png" alt="The installer: folder, Start menu, desktop icon and start with Windows on one page, then the progress" width="100%"></p>
 
 > [!NOTE]
 > The program is not signed. If Windows shows a blue SmartScreen window, choose **More info → Run anyway**. Virus scanners

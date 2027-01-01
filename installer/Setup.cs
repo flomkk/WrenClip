@@ -76,55 +76,29 @@ namespace WrenClip.Setup
             Window.Loaded += (s, e) => { if (_update) Install(); };
             // After a failed update the previous version goes on working
             Window.Closing += (s, e) => { if (!Busy && _launchPrevious) { _launchPrevious = false; Launch(); } };
-            Show(_update ? 2 : 0);
+            if (_update) ProgressPage();
+            else StartPage();
         }
 
         private static bool IsWrenClip(string folder) => File.Exists(Path.Combine(folder, "wrenclip.exe")) && Directory.Exists(Path.Combine(folder, "settings"));
 
         // ---------- Pages ----------
 
-        private void Show(int step)
+        /// <summary>Everything there is to choose, on one page.</summary>
+        private void StartPage()
         {
-            // There is nothing to choose during an update
-            if (_update) DrawSteps(step - 2, "Update", T("Fertig", "Done"));
-            else DrawSteps(step, T("Ordner", "Folder"), T("Optionen", "Options"), "Installation", T("Fertig", "Done"));
-            switch (step)
-            {
-                case 0: FolderPage(); break;
-                case 1: OptionsPage(); break;
-                case 2: ProgressPage(); break;
-                default: DonePage(); break;
-            }
-        }
-
-        private void FolderPage()
-        {
-            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            string shown = _folder.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase) ? "%LocalAppData%" + _folder.Substring(local.Length) : _folder;
-            var path = new TextBlock { Text = shown, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = _folder, FontSize = 13 };
-            var field = new Border
-            {
-                Background = (Brush)Window.FindResource("Control"), BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x3C, 0x42)), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6), Padding = new Thickness(11, 0, 11, 0), Height = 38, Child = path,
-            };
-            var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            Button change = Action(T("Ändern", "Change"), ChooseFolder);
-            DockPanel.SetDock(change, Dock.Right);
-            row.Children.Add(change);
-            row.Children.Add(field);
             string problem = Problem(_folder, out string space);
-            var page = new StackPanel();
-            page.Children.Add(new TextBlock { Text = T("Ordner", "Folder") });
-            page.Children.Add(row);
-            TextBlock note = Muted(problem ?? space, 10);
-            if (problem != null) note.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7B, 0x72));
-            page.Children.Add(note);
-            Button next = Action(T("Weiter", "Next"), () => Show(1), true);
-            next.IsEnabled = problem == null;
-            Fill(_existing ? T("WrenClip aktualisieren", "Update WrenClip") : T("Wohin soll WrenClip?", "Where should WrenClip go?"),
+            Button install = Action(_existing ? T("Aktualisieren", "Update") : T("Installieren", "Install"), () => { ProgressPage(); Install(); }, true);
+            install.IsEnabled = problem == null;
+            Fill(_existing ? T("WrenClip aktualisieren", "Update WrenClip") : T("WrenClip installieren", "Install WrenClip"),
                  _existing ? T("Deine Clips und Einstellungen bleiben erhalten.", "Your clips and settings are kept.")
                            : T("Nur für dein Benutzerkonto, ohne Adminrechte.", "Only for your user account, no administrator rights."),
-                 page, Action(T("Abbrechen", "Cancel"), Window.Close), next);
+                 Card(Row(T("Ordner", "Folder"), Short(_folder), InRow(T("Ändern", "Change"), ChooseFolder)),
+                      Switch(T("Eintrag im Startmenü", "Start menu entry"), null, "Start menu", _startMenu, v => _startMenu = v),
+                      Switch(T("Symbol auf dem Desktop", "Desktop icon"), null, "Desktop icon", _desktop, v => _desktop = v),
+                      Switch(T("Mit Windows starten", "Start with Windows"), T("Kannst du später in WrenClip ändern", "You can change this later in WrenClip"), "Autostart", _autostart, v => _autostart = v)),
+                 Action(T("Abbrechen", "Cancel"), Window.Close), install);
+            Note(problem ?? space, problem != null);
         }
 
         /// <summary>Why the folder won't do, otherwise null. space = space figure.</summary>
@@ -163,25 +137,7 @@ namespace WrenClip.Setup
                 chosen = Path.Combine(chosen, "WrenClip");
             Log.Write("FOLDER", "Chosen: " + chosen);
             _folder = chosen;
-            FolderPage();
-        }
-
-        private void OptionsPage()
-        {
-            var page = new StackPanel();
-            CheckBox Box(string text, string log, bool on, Action<bool> set)
-            {
-                var box = new CheckBox { Content = text, IsChecked = on };
-                box.Checked += (s, e) => { set(true); Log.Write("OPTION", log + " on"); };
-                box.Unchecked += (s, e) => { set(false); Log.Write("OPTION", log + " off"); };
-                page.Children.Add(box);
-                return box;
-            }
-            Box(T("Eintrag im Startmenü", "Start menu entry"), "Start menu", _startMenu, v => _startMenu = v);
-            Box(T("Symbol auf dem Desktop", "Desktop icon"), "Desktop icon", _desktop, v => _desktop = v);
-            Box(T("Mit Windows starten", "Start with Windows"), "Autostart", _autostart, v => _autostart = v);
-            Fill(T("Optionen", "Options"), T("Autostart kannst du später in WrenClip ändern.", "You can change the startup setting later in WrenClip."), page,
-                 Action(T("Zurück", "Back"), () => Show(0)), Action(T("Installieren", "Install"), () => { Show(2); Install(); }, true));
+            StartPage();
         }
 
         private void ProgressPage()
@@ -192,11 +148,14 @@ namespace WrenClip.Setup
 
         private void DonePage()
         {
-            var launch = new CheckBox { Content = T("WrenClip jetzt starten", "Start WrenClip now"), IsChecked = _launch };
-            launch.Checked += (s, e) => { _launch = true; Log.Write("OPTION", "Start WrenClip on"); };
-            launch.Unchecked += (s, e) => { _launch = false; Log.Write("OPTION", "Start WrenClip off"); };
             Fill(_existing ? T("WrenClip ist aktuell", "WrenClip is up to date") : T("WrenClip ist installiert", "WrenClip is installed"),
-                 "Version " + Build.Version, launch, Action(T("Fertig", "Finish"), () => { if (_launch) Launch(); Window.Close(); }, true));
+                 _existing ? T("Deine Clips und Einstellungen sind unverändert.", "Your clips and settings are unchanged.")
+                           : T("Clips speicherst du im Spiel per Tastenkürzel, WrenClip zeigt es dir beim Start.", "You save clips in the game with a hotkey, WrenClip shows it when it starts."),
+                 Card(Row("Version", null, Build.Version),
+                      Row(T("Ordner", "Folder"), null, Short(_folder)),
+                      Row(T("Mit Windows starten", "Start with Windows"), null, _autostart ? T("An", "On") : T("Aus", "Off")),
+                      Switch(T("WrenClip jetzt starten", "Start WrenClip now"), null, "Start WrenClip", _launch, v => _launch = v)),
+                 Action(T("Fertig", "Finish"), () => { if (_launch) Launch(); Window.Close(); }, true));
         }
 
         private void FailPage(string reason)
@@ -204,8 +163,8 @@ namespace WrenClip.Setup
             Busy = false;
             Log.Fail("SETUP", "Installation failed");
             _launchPrevious = _update && IsWrenClip(_folder);
-            Fill(T("Nicht installiert", "Not installed"), reason, ShowLog(),
-                 Action(T("Schließen", "Close"), Window.Close), Action(T("Erneut versuchen", "Try again"), () => { Show(2); Install(); }, true));
+            Fail(T("Nicht installiert", "Not installed"), reason,
+                 Action(T("Schließen", "Close"), Window.Close), Action(T("Erneut versuchen", "Try again"), () => { ProgressPage(); Install(); }, true));
         }
 
         private void Launch()
@@ -290,7 +249,7 @@ namespace WrenClip.Setup
                 Busy = false;
                 Log.Write("SETUP", "Installation finished after " + clock.ElapsedMilliseconds + " ms");
                 if (_update) { Launch(); Window.Close(); }
-                else Show(3);
+                else DonePage();
             }
             catch (Exception e)
             {

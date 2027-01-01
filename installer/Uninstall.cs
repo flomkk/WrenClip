@@ -81,9 +81,6 @@ namespace WrenClip.Setup
         private string Sensor => Path.Combine(_folder, "sensor", "wrenclip-sensor.exe");
         private string Inno => Path.Combine(_folder, "unins000.exe");
 
-        private void Steps(int current) =>
-            DrawSteps(current, T("Auswahl", "Choose"), T("Bestätigen", "Confirm"), T("Deinstallation", "Uninstall"), T("Fertig", "Done"));
-
         private Button Danger(string text, Action click)
         {
             Button b = Action(text, click);
@@ -93,43 +90,21 @@ namespace WrenClip.Setup
 
         private void ChoicePage()
         {
-            Steps(0);
-            var page = new StackPanel();
-            if (_hasSensor)
-            {
-                var box = new CheckBox { Content = T("Auch die CPU-Temperatur entfernen", "Also remove the CPU temperature"), IsChecked = _removeSensor };
-                box.Checked += (s, e) => { _removeSensor = true; Log.Write("OPTION", "Remove CPU temperature on"); };
-                box.Unchecked += (s, e) => { _removeSensor = false; Log.Write("OPTION", "Remove CPU temperature off"); };
-                page.Children.Add(box);
-                TextBlock note = Muted(T("Entfernt den Dienst „WrenClip Sensor“. Windows fragt dafür nach Adminrechten.",
-                                         "Removes the “WrenClip Sensor” service. Windows will ask for administrator rights."));
-                note.Margin = new Thickness(28, -8, 0, 0);
-                page.Children.Add(note);
-            }
-            else page.Children.Add(Muted(_folder));
-            Fill(T("WrenClip deinstallieren", "Uninstall WrenClip"), T("Deine Clips und Einstellungen bleiben erhalten.", "Your clips and settings are kept."), page,
-                 Action(T("Abbrechen", "Cancel"), Window.Close), Action(T("Weiter", "Next"), ConfirmPage, true));
-        }
-
-        private void ConfirmPage()
-        {
-            Steps(1);
-            var page = new StackPanel();
-            page.Children.Add(new TextBlock { Text = T("Entfernt wird", "Removed"), FontWeight = FontWeights.SemiBold });
-            page.Children.Add(Muted(T("Das Programm, seine Verknüpfungen und der Autostart", "The program, its shortcuts and the startup entry") +
-                                    (_removeSensor ? T(", dazu der Dienst für die CPU-Temperatur", ", plus the CPU temperature service") : ""), 2));
-            page.Children.Add(new TextBlock { Text = T("Bleibt erhalten", "Kept"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 0) });
-            page.Children.Add(Muted(T("Alle Clips und deine Einstellungen", "All clips and your settings"), 2));
             Fill(T("WrenClip wirklich entfernen?", "Really remove WrenClip?"), T("WrenClip wird dafür beendet. Der Replay-Puffer geht dabei verloren.",
-                 "WrenClip will be closed. The replay buffer is lost."), page,
-                 Action(T("Zurück", "Back"), ChoicePage), Danger(T("Deinstallieren", "Uninstall"), Remove));
+                 "WrenClip will be closed. The replay buffer is lost."),
+                 Card(Row(T("Programm", "Program"), T("Mit Verknüpfungen und Autostart", "With shortcuts and the startup entry"), T("Wird entfernt", "Will be removed"), "Red"),
+                      _hasSensor ? Switch(T("Auch die CPU-Temperatur entfernen", "Also remove the CPU temperature"), T("Dienst „WrenClip Sensor“, Windows fragt nach Adminrechten", "Service “WrenClip Sensor”, Windows asks for administrator rights"),
+                                          "Remove CPU temperature", _removeSensor, v => _removeSensor = v)
+                                 : Row(T("Ordner", "Folder"), null, Short(_folder)),
+                      Row(T("Clips und Screenshots", "Clips and screenshots"), null, T("Bleiben erhalten", "Will be kept")),
+                      Row(T("Einstellungen", "Settings"), null, T("Bleiben erhalten", "Will be kept"))),
+                 Action(T("Abbrechen", "Cancel"), Window.Close), Danger(T("Deinstallieren", "Uninstall"), Remove));
             // The Enter key must not remove anything here
             Window.Dispatcher.BeginInvoke(new Action(() => Get<StackPanel>("Footer").Children[0].Focus()), System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
 
         private async void Remove()
         {
-            Steps(2);
             Busy = true;
             Cancelled = false;
             Fill(T("WrenClip wird entfernt", "Removing WrenClip"), T("Wird vorbereitet", "Preparing"), ProgressView());
@@ -246,9 +221,9 @@ namespace WrenClip.Setup
         {
             Busy = false;
             Log.Fail("REMOVE", "CPU temperature service not removed, WrenClip is unchanged");
-            Fill(T("CPU-Temperatur nicht entfernt", "CPU temperature not removed"),
+            Fail(T("CPU-Temperatur nicht entfernt", "CPU temperature not removed"),
                  T("Ohne Adminrechte bleibt der Dienst „WrenClip Sensor“ auf diesem PC. WrenClip selbst ist noch vollständig da.",
-                   "Without administrator rights the “WrenClip Sensor” service stays on this PC. WrenClip itself is still complete."), ShowLog(),
+                   "Without administrator rights the “WrenClip Sensor” service stays on this PC. WrenClip itself is still complete."),
                  Action(T("Dienst behalten", "Keep service"), () => { _removeSensor = false; Remove(); }), Action(T("Erneut versuchen", "Try again"), Remove, true));
         }
 
@@ -256,17 +231,20 @@ namespace WrenClip.Setup
         {
             Busy = false;
             Log.Fail("REMOVE", "WrenClip not fully removed");
-            Fill(T("Nicht vollständig entfernt", "Not fully removed"), reason, ShowLog(),
+            Fail(T("Nicht vollständig entfernt", "Not fully removed"), reason,
                  Action(T("Schließen", "Close"), Window.Close), Action(T("Erneut versuchen", "Try again"), Remove, true));
         }
 
         private void DonePage()
         {
-            Steps(3);
             string clips = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "WrenClip");
-            Button finish = Action(T("Fertig", "Finish"), Window.Close, true);
-            Fill(T("WrenClip ist entfernt", "WrenClip is removed"), T("Deine Clips und Einstellungen sind noch da.", "Your clips and settings are still here."), null,
-                 Directory.Exists(clips) ? new[] { Action(T("Clips öffnen", "Open clips"), () => Process.Start("explorer.exe", "\"" + clips + "\"")), finish } : new[] { finish });
+            string kept = T("Noch da", "Still here");
+            Fill(T("WrenClip ist entfernt", "WrenClip is removed"), T("Deine Clips und Einstellungen sind noch da.", "Your clips and settings are still here."),
+                 Card(Row(T("Programm", "Program"), null, T("Entfernt", "Removed")),
+                      Row(T("Einstellungen", "Settings"), null, kept),
+                      Directory.Exists(clips) ? Row("Clips", null, InRow(T("Ordner öffnen", "Open folder"), () => Process.Start("explorer.exe", "\"" + clips + "\""))) : Row("Clips", null, kept),
+                      Row(T("Protokoll", "Log"), null, InRow(T("Zeigen", "Show"), Log.Show))),
+                 Action(T("Fertig", "Finish"), Window.Close, true));
         }
     }
 }

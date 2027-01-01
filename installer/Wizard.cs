@@ -1,5 +1,5 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
-// Shared window of installer (Setup.cs) and uninstaller (Uninstall.cs): step bar, pages, replay scale as progress
+// Shared window of installer (Setup.cs) and uninstaller (Uninstall.cs): pages with one card in the look of the program, replay scale as progress
 // and closing WrenClip cleanly.
 using System;
 using System.Collections.Generic;
@@ -68,7 +68,9 @@ namespace WrenClip.Setup
             Log.Write("WINDOW", "Language " + (German ? "German" : "English"));
             using (Stream xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("Setup.xaml"))
                 Window = (Window)XamlReader.Load(xaml);
-            Get<TextBlock>("VersionText").Text = "Version " + Build.Version;
+            // WrenClip's own font, embedded by Build-Installer.ps1
+            Window.FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./fonts/#Onest, Segoe UI Variable Text, Segoe UI");
+            Get<TextBlock>("VersionText").Text = Build.Version;
             var close = Get<Button>("CloseButton");
             AutomationProperties.SetName(close, T("Schließen", "Close"));
             close.Click += (s, e) => Window.Close();
@@ -118,6 +120,7 @@ namespace WrenClip.Setup
             Get<TextBlock>("Heading").Text = heading;
             Get<TextBlock>("Sub").Text = sub;
             Get<ContentControl>("Page").Content = page;
+            Note("");
             var footer = Get<StackPanel>("Footer");
             footer.Children.Clear();
             foreach (Button b in buttons) footer.Children.Add(b);
@@ -136,49 +139,85 @@ namespace WrenClip.Setup
             return b;
         }
 
-        protected TextBlock Muted(string text, double top = 0) =>
-            new TextBlock { Text = text, Foreground = (Brush)Window.FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0), FontSize = 13 };
-
-        protected void DrawSteps(int current, params string[] names)
+        /// <summary>Small text at the bottom left, next to the buttons.</summary>
+        protected void Note(string text, bool problem = false)
         {
-            var steps = Get<StackPanel>("Steps");
-            steps.Children.Clear();
-            for (int i = 0; i < names.Length; i++)
+            var note = Get<TextBlock>("Note");
+            note.Text = text;
+            note.Foreground = (Brush)Window.FindResource(problem ? "Red" : "Muted");
+        }
+
+        // ---------- Rows of the card, as in WrenClip's settings ----------
+
+        protected const double RowHeight = 54;  // four of them fill the card
+
+        protected static UIElement Card(params UIElement[] rows)
+        {
+            var card = new StackPanel();
+            for (int i = 0; i < rows.Length; i++)
+                card.Children.Add(new Border
+                {
+                    Height = RowHeight, Child = rows[i], BorderThickness = new Thickness(0, i == 0 ? 0 : 1, 0, 0),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x2E)),
+                });
+            return card;
+        }
+
+        private UIElement Texts(string title, string hint)
+        {
+            var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+            texts.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (!string.IsNullOrEmpty(hint))
+                texts.Children.Add(new TextBlock { Text = hint, ToolTip = hint, FontSize = 12.5, Foreground = (Brush)Window.FindResource("Muted"), TextTrimming = TextTrimming.CharacterEllipsis });
+            return texts;
+        }
+
+        protected UIElement Row(string title, string hint, UIElement right)
+        {
+            var row = new DockPanel();
+            if (right != null)
             {
-                bool done = i < current, now = i == current;
-                var circle = new Grid { Width = 18, Height = 18, Margin = new Thickness(0, 0, 12, 0) };
-                circle.Children.Add(new Ellipse
-                {
-                    Fill = done ? (Brush)Window.FindResource("Ink") : Brushes.Transparent, StrokeThickness = 2,
-                    Stroke = done || now ? (Brush)Window.FindResource("Ink") : new SolidColorBrush(Color.FromRgb(0x8A, 0x63, 0x14)),
-                });
-                if (done) circle.Children.Add(new System.Windows.Shapes.Path
-                {
-                    Data = Geometry.Parse("M5,9.3 L7.8,12 L13,6.4"), Stroke = (Brush)Window.FindResource("Accent"), StrokeThickness = 1.8,
-                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
-                });
-                var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                row.Children.Add(circle);
-                row.Children.Add(new TextBlock
-                {
-                    Text = names[i], FontWeight = now ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = now ? (Brush)Window.FindResource("Ink") : new SolidColorBrush(Color.FromRgb(0x4D, 0x3A, 0x10)),
-                });
-                steps.Children.Add(new Border
-                {
-                    Height = 40, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(6), Child = row,
-                    Background = now ? new SolidColorBrush(Color.FromArgb(0x24, 0x17, 0x12, 0x0A)) : Brushes.Transparent,
-                });
+                DockPanel.SetDock(right, Dock.Right);
+                row.Children.Add(right);
             }
+            row.Children.Add(Texts(title, hint));
+            return row;
+        }
+
+        protected UIElement Row(string title, string hint, string value, string brush = "Muted") =>
+            Row(title, hint, new TextBlock { Text = value, Foreground = (Brush)Window.FindResource(brush), VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380, ToolTip = value, TextTrimming = TextTrimming.CharacterEllipsis });
+
+        protected UIElement Switch(string title, string hint, string log, bool on, Action<bool> set)
+        {
+            var box = new CheckBox { Content = Texts(title, hint), IsChecked = on };
+            AutomationProperties.SetName(box, title);
+            box.Checked += (s, e) => { set(true); Log.Write("OPTION", log + " on"); };
+            box.Unchecked += (s, e) => { set(false); Log.Write("OPTION", log + " off"); };
+            return box;
+        }
+
+        protected Button InRow(string text, Action click)
+        {
+            Button b = Action(text, click);
+            b.Style = (Style)Window.FindResource("InRow");
+            b.VerticalAlignment = VerticalAlignment.Center;
+            return b;
+        }
+
+        /// <summary>A path as the user knows it, without the name of the account.</summary>
+        protected static string Short(string folder)
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return folder.StartsWith(local + "\\", StringComparison.OrdinalIgnoreCase) ? "%LocalAppData%" + folder.Substring(local.Length) : folder;
         }
 
         /// <summary>Page with a large percentage and scale.</summary>
         protected UIElement ProgressView()
         {
-            _percent = new TextBlock { FontSize = 40, FontWeight = FontWeights.Bold, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), Margin = new Thickness(0, -6, 0, 14) };
+            _percent = new TextBlock { FontSize = 44, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 18) };
             System.Windows.Documents.Typography.SetNumeralAlignment(_percent, FontNumeralAlignment.Tabular);
             _scale = new Scale { Height = 54 };
-            var page = new StackPanel();
+            var page = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             page.Children.Add(_percent);
             page.Children.Add(_scale);
             _progress = _shown = 0;
@@ -211,13 +250,30 @@ namespace WrenClip.Setup
             await Task.Delay(350);
         }
 
-        /// <summary>Content of the pages that report an error.</summary>
-        protected UIElement ShowLog()
+        /// <summary>Page that reports an error: the reason in the card, below it the log.</summary>
+        protected void Fail(string heading, string reason, params Button[] buttons)
+        {
+            Fill(heading, null, null, buttons);
+            Log.Write("PAGE", "Reason: " + English(reason));
+            var sign = new Canvas { Width = 24, Height = 24 };
+            sign.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M12,4 L21,19.5 H3 Z"), Fill = (Brush)Window.FindResource("Red"), Stroke = (Brush)Window.FindResource("Red"), StrokeThickness = 2.4, StrokeLineJoin = PenLineJoin.Round });
+            sign.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse("M12,9.4 V13.6 M12,16.9 V17"), Stroke = (Brush)Window.FindResource("RedField"), StrokeThickness = 2.2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            var field = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(5), Background = (Brush)Window.FindResource("RedField"), Child = new Viewbox { Width = 24, Height = 24, Child = sign }, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 16, 0) };
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = reason, TextWrapping = TextWrapping.Wrap, LineHeight = 21 });
+            if (ShowLog() is UIElement log) text.Children.Add(log);
+            var page = new DockPanel { Margin = new Thickness(0, 18, 0, 18) };
+            page.Children.Add(field);
+            page.Children.Add(text);
+            Get<ContentControl>("Page").Content = page;
+        }
+
+        private UIElement ShowLog()
         {
             if (Log.File == null) return null;
-            Button show = Action(T("Protokoll zeigen", "Show log"), Log.Show);
+            Button show = InRow(T("Protokoll zeigen", "Show log"), Log.Show);
             show.HorizontalAlignment = HorizontalAlignment.Left;
-            show.Margin = new Thickness(0);
+            show.Margin = new Thickness(0, 14, 0, 0);
             return show;
         }
 
@@ -319,10 +375,10 @@ namespace WrenClip.Setup
         }
     }
 
-    /// <summary>Progress as the scale of the replay buffer: filled ticks and a red pointer.</summary>
+    /// <summary>Progress as the scale of the replay buffer: filled ticks and the playhead of the editor.</summary>
     internal sealed class Scale : FrameworkElement
     {
-        private static readonly Brush On = Frozen(0xFC, 0xAF, 0x17), Off = Frozen(0x45, 0x46, 0x4C), Needle = Frozen(0xFF, 0x5F, 0x54);
+        private static readonly Brush On = Frozen(0xFC, 0xAF, 0x17), Off = Frozen(0x42, 0x42, 0x42), Needle = Frozen(0xF2, 0xF2, 0xF2);
         private double _value;
 
         private static Brush Frozen(byte r, byte g, byte b)

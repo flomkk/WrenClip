@@ -44,11 +44,24 @@ $sdk = (& dotnet --list-sdks | Select-Object -Last 1) -replace '^(\S+) \[(.+)\]$
 $fx = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
 $refs = 'mscorlib', 'System', 'System.Core', 'System.Xaml', 'System.Xml', 'WPF\WindowsBase', 'WPF\PresentationCore', 'WPF\PresentationFramework', 'WPF\UIAutomationTypes', 'WPF\UIAutomationProvider', 'System.Management' |
     ForEach-Object { '/r:' + (Join-Path $fx "$_.dll") }
+# WrenClip's font as WPF resources: WPF looks for them under <assembly name>.g.resources
+function Write-Fonts([string]$Assembly) {
+    $file = Join-Path $OutDir "$Assembly.g.resources"
+    $writer = New-Object Resources.ResourceWriter $file
+    foreach ($weight in 'Regular', 'Medium', 'SemiBold', 'Bold') {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $here "..\settings\Fonts\Onest-$weight.ttf"))
+        $writer.AddResource("fonts/onest-$($weight.ToLowerInvariant()).ttf", [IO.Stream](New-Object IO.MemoryStream (, $bytes)))
+    }
+    $writer.Close()
+    return $file
+}
 function Build-Window([string]$Source, [string]$Out, [string[]]$More) {
+    $fonts = Write-Fonts ([IO.Path]::GetFileNameWithoutExtension($Out))
     & dotnet (Join-Path $sdk 'Roslyn\bincore\csc.dll') /noconfig /nostdlib+ /nologo /target:winexe /platform:x64 /optimize+ /langversion:latest /warnaserror+ /nowarn:CS8019 /deterministic+ `
         "/pathmap:$here=installer" "/out:$Out" "/win32manifest:$(Join-Path $here 'setup.manifest')" "/win32icon:$(Join-Path $here 'setup.ico')" `
-        "/resource:$(Join-Path $here 'Setup.xaml'),Setup.xaml" $More $refs (Join-Path $here 'Wizard.cs') (Join-Path $here 'Log.cs') (Join-Path $here 'Backup.cs') (Join-Path $here $Source) $info
+        "/resource:$(Join-Path $here 'Setup.xaml'),Setup.xaml" "/resource:$fonts,$([IO.Path]::GetFileName($fonts))" $More $refs (Join-Path $here 'Wizard.cs') (Join-Path $here 'Log.cs') (Join-Path $here 'Backup.cs') (Join-Path $here $Source) $info
     if ($LASTEXITCODE -ne 0) { throw "$Source could not be built." }
+    Remove-Item $fonts
 }
 
 # 1) Uninstaller, installed along with WrenClip
