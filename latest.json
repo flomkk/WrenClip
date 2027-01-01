@@ -1,22 +1,20 @@
 {
-    "version":  "0.7.4",
+    "version":  "0.7.5",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.4/WrenClip-Update.exe",
-    "size":  67631616,
-    "sha256":  "0dff492f198658ec5918180eaa88fc4eed5efe35a7c2ef1c996cd2a455818921",
-    "signature":  "qUW8eVzknU2tVrRC8uLLUVDkzHE1xzMZiEmOA/Mu0vWwhryB9+p9hEfXjM63fMgvmoH0UXP3Qn+bhXJzRnoJDA==",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.5/WrenClip-Update.exe",
+    "size":  67620864,
+    "sha256":  "fc83dcd757a16541495b70201ee42428857747daaab3aa4018e7fee94c356306",
+    "signature":  "4FRxey0sJ4+Dm4LInXpf4hdUsvX4bz5LSCj4H0iucEzeHMW6Sr8xJ8GOuLDMPw04Zyo4CtnrO8k2mRlg64E/1A==",
     "notes":  {
                   "de":  [
-                             "Die Einrichtung beim ersten Start ist neu: im aktuellen Design, eine Frage pro Seite, mit großen Karten zum Anklicken",
-                             "Beim Aussuchen siehst du deine Bildschirme und offenen Programme live, und die Programmnamen sind gut lesbar",
-                             "Anleitung und README sind auf dem neuesten Stand"
+                             "Listen, Menüs und Tooltips öffnen sich nie mehr über das Fenster hinaus: Bei wenig Platz klappen sie zur anderen Seite auf oder lassen sich scrollen",
+                             "Ein schneller zweiter Rechtsklick öffnet das Menü immer direkt am Mauszeiger"
                          ],
                   "en":  [
-                             "The setup of the first start is new: in the current design, one question per page, with large cards to click",
-                             "While choosing you see your screens and open programs live, and the program names are easy to read",
-                             "Guide and README are up to date"
+                             "Lists, menus and tooltips never open beyond the window anymore: with little room they open to the other side or can be scrolled",
+                             "A quick second right-click always opens the menu right at the pointer"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.4",
-    "published":  "2027-01-01T22:09:52Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.5",
+    "published":  "2027-01-01T22:51:23Z"
 }
