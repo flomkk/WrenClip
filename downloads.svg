@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="111" height="24" viewBox="0 0 111 24" role="img" aria-label="Downloads: 57">
+<title>Downloads: 57</title>
+<clipPath id="r"><rect width="111" height="24" rx="6"/></clipPath>
+<g clip-path="url(#r)"><rect width="80" height="24" fill="#292A2F"/><rect x="80" width="31" height="24" fill="#4A4D56"/></g>
+<g font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="600">
+<text x="9" y="16.2" fill="#F4F4F5" textLength="62">Downloads</text>
+<text x="89" y="16.2" fill="#F4F4F5" textLength="13">57</text>
+</g>
+</svg>
