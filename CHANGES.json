@@ -1,8 +1,10 @@
 {
   "de": [
+    "„Beenden“ im Tray-Menü schließt jetzt das ganze Programm, auch wenn das Fenster offen ist",
     "Ist ein Filter oder Menü offen, öffnet ein Klick auf das nächste es direkt, vorher waren zwei Klicks nötig"
   ],
   "en": [
+    "Exit in the tray menu now closes the whole program, even while its window is open",
     "While a filter or menu is open, one click opens the next one directly, before it took two clicks"
   ]
 }

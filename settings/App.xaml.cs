@@ -82,11 +82,22 @@ public partial class App : Application
 
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         var updatesEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName + ".Updates");  // second start with --page updates
+        var exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName + ".Exit");  // "Exit" in the tray menu
         var listener = new Thread(() =>
         {
             while (true)
             {
-                bool updates = WaitHandle.WaitAny([_showEvent, updatesEvent]) == 1;
+                int which = WaitHandle.WaitAny([_showEvent, updatesEvent, exitEvent]);
+                if (which == 2)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (MainWindow is MainWindow main) _ = main.ExitAsync();
+                        else Shutdown();
+                    });
+                    continue;
+                }
+                bool updates = which == 1;
                 Dispatcher.BeginInvoke(() =>
                 {
                     ShowMainWindow();

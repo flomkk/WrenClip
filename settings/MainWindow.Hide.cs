@@ -9,7 +9,8 @@ using System.Windows.Threading;
 namespace WrenClip.Settings;
 
 // Closing only hides the window, so a click on the tray icon shows it at once instead of building it again. Hidden, nothing runs:
-// no timer, no preview, no reading of folders. The process ends together with WrenClip itself (Exit, update, uninstall).
+// no timer, no preview, no reading of folders. The process ends together with WrenClip itself (update, uninstall); Exit in the tray
+// menu also closes a visible window.
 public partial class MainWindow
 {
     private bool _asleep;
@@ -120,9 +121,42 @@ public partial class MainWindow
             }
             if (_watchedProcess == id) _watchedProcess = 0;
         }
-        if (!_asleep) return;  // visible: the user closes it
+        if (!_asleep) return;  // visible: after a crash or an update the user closes it, Exit arrives as ExitAsync
         AllowClose();
         Close();
+    }
+
+    private bool _exiting;
+
+    /// <summary>"Exit" in the tray menu: closes this window too. It only stays if something is unsaved and the user wants to keep it.</summary>
+    internal async Task ExitAsync()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        try
+        {
+            DebugLog.Write("WINDOW", "Exit from the tray menu");
+            for (int i = 0; i < 100 && _saving; i++) await Task.Delay(100);
+            foreach (var editor in Application.Current.Windows.OfType<ImageEditorWindow>().ToList())
+            {
+                editor.Activate();
+                editor.Close();  // asks by itself if something was drawn, and only after this call
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+                if (editor.IsVisible) return;
+            }
+            bool settings = _uiState.Count > 0 && IsDirty;
+            if (!_asleep && (settings || Editing && EditDirty))
+            {
+                if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+                Activate();
+                if (!LeaveEditor() || settings && !await ResolveChangesAsync()) return;
+            }
+            UpdateInstaller.Quit();
+        }
+        finally
+        {
+            _exiting = false;
+        }
     }
 
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();

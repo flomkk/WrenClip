@@ -796,6 +796,12 @@ void App::RunTrayCommand(UINT cmd) {
     case ID_SETTINGS: OpenSettings(); break;
     case ID_AUTOSTART: ToggleAutostart(); break;
     case ID_EXIT:
+      // Exit means everything: an open window closes too. After an installer's WM_CLOSE or a crash it stays
+      if (const HANDLE leave = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\WrenClip.Settings.Show.Exit")) {
+        AllowSetForegroundWindow(ASFW_ANY);  // it may have to ask about unsaved changes
+        SetEvent(leave);
+        CloseHandle(leave);
+      }
       Quit();
       break;
     default: break;
