@@ -84,10 +84,11 @@ public partial class MainWindow
     private ScaleTransform? _liveScale;
     private RotateTransform? _liveTurn;
 
-    /// <summary>Color as a pixel shader, motion as a transform on the video. Both are an approximation (sharpening, transitions, reverse are missing).</summary>
+    /// <summary>Color as a pixel shader, motion as a transform on the video. Both are an approximation (sharpening and reverse are missing); effects and transitions: MainWindow.LiveFx.cs.</summary>
     private void ApplyLiveFx()
     {
         ApplyLiveFxCore();
+        ApplyLivePicture();
         if (_buf != null)  // the second player (seamless boundary) shows the same color and motion
         {
             _buf.Effect = Player.Effect;
@@ -146,8 +147,8 @@ public partial class MainWindow
         }
         _liveScale!.ScaleX = _liveScale.ScaleY = Math.Max(0.01, v.Scale);
         _liveTurn!.Angle = v.Rotation;
-        _liveMove.X = v.PosX * VideoContent.ActualWidth;
-        _liveMove.Y = v.PosY * VideoContent.ActualHeight;
+        _liveMove.X = v.PosX * PictureRect().Width;
+        _liveMove.Y = v.PosY * PictureRect().Height;
         Player.Opacity = PlayerPoster.Opacity = Math.Clamp(v.Opacity, 0, 1);
     }
 
@@ -165,6 +166,7 @@ public partial class MainWindow
     {
         if (Player.Effect != null) Player.Effect = PlayerPoster.Effect = null;
         ResetLiveMotion();
+        ClearLivePicture();
     }
 
     // ------------------------------------------------------------------ reading values back, preview
@@ -174,13 +176,13 @@ public partial class MainWindow
     {
         if (!_fxBuilt || _edit == null) return;
         RefreshInspector();
-        if (!_isPlaying && _libraryPage is ("Filters" or "Transitions")) RefreshLibrary();  // the tiles show the picture at the playhead
+        if (!_isPlaying && _libraryPage is ("Filters" or "Transitions" or "Effects")) RefreshLibrary();  // the tiles show the picture at the playhead
         ApplyLiveFx();
         RequestFxPreview();
     }
 
     private bool FxVisible => _edit != null && Editing && _fxPreviewSwitch?.IsChecked == true &&
-                              (_edit.Color.Active || _edit.Titles.Count > 0 || _edit.Live.Any(s => s.HasMotion || s.HasTransition || s.Freeze));
+                              (_edit.Color.Active || _edit.Titles.Count > 0 || _edit.Effects.Count > 0 || _edit.Live.Any(s => s.HasMotion || s.HasTransition || s.Freeze));
 
     private void RequestFxPreview()
     {

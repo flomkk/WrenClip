@@ -84,18 +84,18 @@ public sealed class EditTimeline : FrameworkElement
     public IReadOnlyList<WaveTrack> Waves { get; private set; } = [];
     public EditSegment? Selected { get; private set; }
 
-    // --- Agent 2: text row with the time ranges of the titles (only if there are titles)
+    // --- rows with the time ranges of texts and effects (only if there are any)
     private const double TitleLane = 27, MaxTitleLanes = 3;
-    private Dictionary<EditTitle, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
+    private Dictionary<EditBar, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
     private int _laneCount, _laneScroll;
-    private double TitleHeight => _project is { Titles.Count: > 0 } ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
+    private double TitleHeight => _project?.Bars.Any() == true ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
 
     /// <summary>Distribute overlapping titles onto sub-rows: each into the first row where the previous one has already ended.</summary>
     private void ComputeLanes()
     {
         var ends = new List<double>();
         _lanes = [];
-        foreach (var t in _project?.Titles.OrderBy(t => t.Start) ?? Enumerable.Empty<EditTitle>())
+        foreach (var t in _project?.Bars.OrderBy(t => t.Start) ?? Enumerable.Empty<EditBar>())
         {
             int lane = ends.FindIndex(end => end <= t.Start + 1e-6);
             if (lane < 0) { ends.Add(t.End); lane = ends.Count - 1; }
@@ -106,33 +106,32 @@ public sealed class EditTimeline : FrameworkElement
         _laneScroll = Math.Clamp(_laneScroll, 0, Math.Max(0, _laneCount - (int)MaxTitleLanes));
     }
 
-    private double LaneTop(EditTitle t) => RulerHeight + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
+    private double LaneTop(EditBar t) => RulerHeight + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
     private double VideoTop => RulerHeight + TitleHeight;
     private double _titleMeasured = -1;
-    private EditTitle? _dragTitle;
+    private EditBar? _dragTitle;
     private int _titleMode;                       // 0 move, 1 start, 2 end
     private double _titleStart0, _titleEnd0;
-    /// <summary>The selected text. As long as there is one, Del and the settings apply to it, not to the selected segment.</summary>
-    public EditTitle? SelectedTitle { get; private set; }
+    /// <summary>The selected text or effect. As long as there is one, Del and the settings apply to it, not to the selected segment.</summary>
+    public EditBar? SelectedBar { get; private set; }
 
-    public void SelectTitle(EditTitle? title)
+    public void SelectBar(EditBar? title)
     {
-        SelectedTitle = title;
+        SelectedBar = title;
         SelectedMark = null;
         Redraw();
         SelectionChanged?.Invoke();
     }
     /// <summary>Bar clicked.</summary>
-    public event Action<EditTitle>? TitleClicked;
+    public event Action<EditBar>? BarClicked;
     /// <summary>While dragging a bar: update preview and card.</summary>
-    public event Action? TitlesChanging;
+    public event Action? BarsChanging;
 
-    private (EditTitle? Title, int Mode) TitleHitAt(Point p)
+    private (EditBar? Title, int Mode) TitleHitAt(Point p)
     {
         if (_project == null || p.X < LabelWidth || p.Y < RulerHeight || p.Y >= VideoTop) return (null, 0);
-        for (int i = _project.Titles.Count - 1; i >= 0; i--)
+        foreach (var t in _project.Bars.Reverse())
         {
-            var t = _project.Titles[i];
             double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End)), grip = Math.Min(EdgeGrip, (x1 - x0) / 3), top = LaneTop(t);
             if (p.X < x0 - 2 || p.X > x1 + 2 || p.Y < top || p.Y >= top + TitleLane) continue;
             return (t, p.X <= x0 + grip ? 1 : p.X >= x1 - grip ? 2 : 0);
@@ -143,13 +142,19 @@ public sealed class EditTimeline : FrameworkElement
     private void DrawTitleBars(DrawingContext dc)
     {
         if (TitleHeight <= 0) return;
-        foreach (var t in _project!.Titles)
+        foreach (var t in _project!.Bars)
         {
             double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End));
             if (x1 < LabelWidth - 10 || x0 > ActualWidth) continue;
             double top = LaneTop(t);
             if (top < RulerHeight || top + TitleLane > VideoTop) continue;  // sub-row is scrolled out of view
-            DrawBar(dc, new Rect(x0, top + 1.5, x1 - x0, TitleLane - 3), TextBarBrush, TextSign, string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text.Replace('\n', ' '), t == SelectedTitle);
+            var (brush, sign, name) = t switch
+            {
+                EditEffect e => (EffectBarBrush, EffectSign, EditEffect.NameOf(e.Kind)),
+                EditTitle { Text: var text } => (TextBarBrush, TextSign, string.IsNullOrWhiteSpace(text) ? "…" : text.Replace('\n', ' ')),
+                _ => (TextBarBrush, TextSign, ""),
+            };
+            DrawBar(dc, new Rect(x0, top + 1.5, x1 - x0, TitleLane - 3), brush, sign, name, t == SelectedBar);
         }
     }
 
@@ -178,8 +183,9 @@ public sealed class EditTimeline : FrameworkElement
     }
 
     private static readonly Geometry TextSign = Freeze(Geometry.Parse("M2,3.2 V1.5 H10 V3.2 M6,1.5 V10.5 M4.4,10.5 H7.6").CloneCurrentValue());
+    private static readonly Geometry EffectSign = Freeze(Geometry.Parse("M6,1 C6.4,4 7.8,5.5 11,6 C7.8,6.5 6.4,8 6,11 C5.6,8 4.2,6.5 1,6 C4.2,5.5 5.6,4 6,1 Z").CloneCurrentValue());
     private static readonly Geometry CutSign = Freeze(Geometry.Parse("M2,2.5 L6,6 L2,9.5 Z M10,2.5 L6,6 L10,9.5 Z").CloneCurrentValue());
-    private static readonly Brush TextBarBrush = Solid(255, 0x4D, 0x3A, 0x63), BarTextBrush = Solid(235, 255, 255, 255), ClipBrush = Solid(255, 0x2C, 0x43, 0x56), LaneBrush = Solid(255, 0x1E, 0x1E, 0x1E),
+    private static readonly Brush TextBarBrush = Solid(255, 0x4D, 0x3A, 0x63), EffectBarBrush = Solid(255, 0x6B, 0x4A, 0x2C), BarTextBrush = Solid(235, 255, 255, 255), ClipBrush = Solid(255, 0x2C, 0x43, 0x56), LaneBrush = Solid(255, 0x1E, 0x1E, 0x1E),
         ToneBrush = Solid(255, 0x1E, 0x3B, 0x33), ToneWave = Solid(255, 0x4F, 0x9E, 0x86);
     private static readonly Pen BarPen = Freeze(new Pen(Solid(235, 255, 255, 255), 1.3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
     private List<EditSegment> _multi = [];  // multi-selection (then also contains Selected); empty = only Selected
@@ -187,14 +193,14 @@ public sealed class EditTimeline : FrameworkElement
     /// <summary>All selected segments in sequence order.</summary>
     public IReadOnlyList<EditSegment> SelectedAll => _multi.Count > 0 ? _multi : Selected is { } one ? [one] : [];
     private bool IsSelected(EditSegment s) => s == Selected || _multi.Contains(s);
-    private bool IsFramed(EditSegment s) => SelectedTitle == null && IsSelected(s);
+    private bool IsFramed(EditSegment s) => SelectedBar == null && IsSelected(s);
 
     private void SetMulti(IEnumerable<EditSegment> set)
     {
         var list = _project == null ? [] : _project.Sequence.Where(s => set.Contains(s)).ToList();
         _multi = list.Count > 1 ? list : [];
         Selected = list.Count > 0 ? list[^1] : null;
-        SelectedTitle = null;
+        SelectedBar = null;
         SelectedMark = null;
         Redraw();
         SelectionChanged?.Invoke();
@@ -218,9 +224,9 @@ public sealed class EditTimeline : FrameworkElement
         {
             // after "Undo" it is a new object: restore the selection at the same position
             int at = Selected is { } s && _project != null ? _project.Segments.IndexOf(s) : -1;
-            int text = SelectedTitle is { } t && _project != null ? _project.Titles.IndexOf(t) : -1;
+            var (kind, bar) = SelectedBar is { } t && _project != null ? (t.GetType(), _project.Bars.Where(b => b.GetType() == t.GetType()).ToList().IndexOf(t)) : (null, -1);
             _project = value;
-            SelectedTitle = value != null && text >= 0 && text < value.Titles.Count ? value.Titles[text] : null;
+            SelectedBar = bar < 0 ? null : value?.Bars.Where(b => b.GetType() == kind).ElementAtOrDefault(bar);
             SelectedMark = null;
             _multi = [];
             Selected = value == null ? null : at >= 0 && at < value.Segments.Count && value.Segments[at] is { InSequence: true } same ? same : value.Live.FirstOrDefault();
@@ -315,7 +321,7 @@ public sealed class EditTimeline : FrameworkElement
     public void Select(EditSegment? segment)
     {
         Selected = segment is { InSequence: true } ? segment : null;
-        SelectedTitle = null;
+        SelectedBar = null;
         _multi = [];
         SelectedMark = null;
         Redraw();
@@ -445,7 +451,7 @@ public sealed class EditTimeline : FrameworkElement
         if (TitleHeight > 0)
         {
             for (int i = 0; i < Math.Clamp(_laneCount, 1, MaxTitleLanes); i++) Lane(RulerHeight + i * TitleLane + 1.5, TitleLane - 3);
-            Name(L.T("Text"), RulerHeight, TitleLane, 100);
+            Name(_project!.Effects.Count == 0 ? L.T("Text") : _project.Titles.Count == 0 ? L.T("Effekte") : L.T("Text, Effekte"), RulerHeight, TitleLane, 100);
             if (_laneCount > MaxTitleLanes)
             {
                 var more = Text(L.F("{0} Zeilen", _laneCount), 12, Res("MutedBrush"));
@@ -790,7 +796,7 @@ public sealed class EditTimeline : FrameworkElement
         {
             var mark = _project.Marks.LastOrDefault(m => Math.Abs(X(m.Time) - p.X) <= 6 && p.Y >= 12);
             SelectedMark = mark;
-            if (mark != null) SelectedTitle = null;
+            if (mark != null) SelectedBar = null;
             Redraw();
             SelectionChanged?.Invoke();
             CollectSnapPoints(withHead: false);
@@ -803,20 +809,20 @@ public sealed class EditTimeline : FrameworkElement
             var (title, mode) = TitleHitAt(p);
             if (title == null)
             {
-                if (SelectedTitle != null) SelectTitle(null);
+                if (SelectedBar != null) SelectBar(null);
                 return;
             }
-            SelectedTitle = title;
+            SelectedBar = title;
             SelectedMark = null;
             Redraw();
-            TitleClicked?.Invoke(title);
+            BarClicked?.Invoke(title);
             if (AnyLocked)
             {
                 Notice?.Invoke(L.T("Die Spur ist gesperrt."));
                 return;
             }
             CollectSnapPoints(withHead: true);
-            _snapPoints = _snapPoints.Concat(_project.Titles.Where(t => t != title).SelectMany(t => new[] { t.Start, t.End })).ToArray();
+            _snapPoints = _snapPoints.Concat(_project.Bars.Where(t => t != title).SelectMany(t => new[] { t.Start, t.End })).ToArray();
             (_dragTitle, _titleMode, _titleStart0, _titleEnd0) = (title, mode, title.Start, title.End);
             _grabbedSequence = SequenceAt(p.X);
             Begin(Drag.Title);
@@ -1114,7 +1120,7 @@ public sealed class EditTimeline : FrameworkElement
             else if (_titleMode == 1) title.Start = Math.Clamp(Snapped(_titleStart0 + moved), 0, Math.Max(0, _titleEnd0 - 0.1));
             else title.End = Math.Clamp(Snapped(_titleEnd0 + moved), _titleStart0 + 0.1, Math.Max(total, _titleStart0 + 0.1));
             Redraw();
-            TitlesChanging?.Invoke();
+            BarsChanging?.Invoke();
             return;
         }
         if (_dragSegment is not { } s) return;

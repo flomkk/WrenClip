@@ -90,8 +90,8 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 ## Editor
 
 In the player, `E` (or “Edit” in the gallery context menu) opens the editor, `Esc` closes it. On the left is the
-library with everything that can be added (Clips, Text, Filters, Transitions), in the middle the picture, on the right the settings of whatever is selected (Picture, Motion, Speed, Audio, Color; for a text only Text), at the bottom the toolbar,
-timeline and level meter. The side panels can be made wider or narrower at their inner edge. A right-click on a filter or transition makes it a favorite. Editing only ever happens on a draft. If you leave the editor without exporting, you are
+library with everything that can be added (Clips, Text, Effects, Filters, Transitions), in the middle the picture, on the right the settings of whatever is selected (Picture, Motion, Speed, Audio, Color; for a text or an effect only its own page), at the bottom the toolbar,
+timeline and level meter. The side panels can be made wider or narrower at their inner edge. A right-click on an effect, filter or transition makes it a favorite. Editing only ever happens on a draft. If you leave the editor without exporting, you are
 asked and thereby discard it; it is only saved so that nothing is lost after a crash. While the editor loads, a loading screen blocks the window and shows the
 current step; `Esc` cancels. Exporting always creates a new file; the original is kept as long as
 “Keep original” is on.
@@ -175,9 +175,13 @@ no libavfilter, so WrenClip computes the effects on the pictures and audio itsel
 - **“Color” tab:** exposure, contrast, highlights, shadows, white, black, temperature, tint, saturation, vibrance,
   fade, sharpen, vignette; the 16 filters in the library set these sliders. Applies to the whole sequence. When the player is paused, `wrenclip.exe --edit-still`
   lays a still with all effects (color, motion, transition, titles) over the monitor; “Effect preview” turns it off.
-- **“Picture”, “Motion” and “Speed” tabs, per segment:** transition at the start (dissolve, through black, through white; 0.5/1/2 s, audio with constant power),
+- **“Picture”, “Motion” and “Speed” tabs, per segment:** transition at the start (dissolve, through black, through white, push, wipe, zoom, spin, whip pan, glitch, circle, flash, blur, stripes; 0.5/1/2 s, audio with constant power),
   fades in and out of any length, motion (position, scale, rotation, opacity, level) with linear keyframes at the playhead, reverse, freeze frame.
-  Dissolve holds the last frame of the previous segment and fades it out, because there is no extra material (no handles).
+  A transition holds the last frame of the previous segment, because there is no extra material (no handles). It is also shown while playing.
+- **“Effects” in the library:** a click puts an effect at the playhead. It is a bar above the video like a text: move it, drag its ends, Del removes it, several may overlap.
+  Motion: zoom in, pan, shake, pulse, flash. Hide: pixelate, blur, depth, spotlight. Style: glitch, color shift, VHS, film grain, mirror, vignette, cinema bars.
+  The settings have the strength and the time; where an effect has a place, drag its frame in the picture. Pixelate and blur hide at full strength from the first
+  to the last frame. While playing, the graphics card shows up to three effects at once (needs pixel shader 3.0); the still on pause and the export always have all of them.
 - **“Audio” tab:** volume of the segment and of each track, normalize to peak level, noise reduction (spectral subtraction), compressor, limiter,
   channel choice per track (left/right/mono to both sides). Takes effect only in the export, not in the preview.
 - **Export (core):** frame rate, fixed video bitrate or target size (Discord ≤ 25/10 MB), audio only as M4A; presets in the export window.

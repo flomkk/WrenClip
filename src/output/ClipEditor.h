@@ -18,7 +18,7 @@ struct EditSegment {
   bool gap = false;        // gap: black picture and silence instead of the original
 
   // --- effects per segment (Agent 3): motion, transition at the start, reverse, freeze frame
-  std::string transition;  // "" | "dissolve" | "dipBlack" | "dipWhite": transition from the previous segment to this one
+  std::string transition;  // "" | "dissolve" | "dipBlack" | "dipWhite" | see PictureFx.cpp: transition from the previous segment to this one
   double transitionLen = 0;  // seconds in the finished clip
   bool reverse = false;    // play in reverse (audio too)
   bool freeze = false;     // freeze frame: the first picture of the segment stays the whole time, audio is silent
@@ -64,6 +64,15 @@ struct EditTitle {
   double fadeIn = 0, fadeOut = 0;
 };
 
+// An effect on the finished picture, below the texts (kinds: PictureFx.cpp). Times in seconds of the finished clip,
+// x, y = center and w, h = size of the area it applies to, as fractions of the whole picture.
+struct EditEffect {
+  std::string kind;
+  double start = 0, end = 0;
+  double strength = 0.5;   // 0 … 1
+  double x = 0.5, y = 0.5, w = 1, h = 1;
+};
+
 // audio: levels and effect on the whole clip
 struct EditAudio {
   bool normalize = false;  // raise or lower the peak level of each track to normalizeDb
@@ -99,6 +108,7 @@ struct EditSpec {
   int quality = 1;                     // 0 = high, 1 = medium, 2 = small
   EditColor color;
   std::vector<EditTitle> titles;
+  std::vector<EditEffect> effects;
   EditAudio audio;
   EditOutput output;
 };

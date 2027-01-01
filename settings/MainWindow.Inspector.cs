@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace WrenClip.Settings;
 
 // Right side of the edit view: what is selected and how it is set. Picture, motion, speed, sound and color belong to the segment or the
-// whole video; if a text is selected, only its page is there (MainWindow.Titles.cs). Everything is built in code on first use.
+// whole video; if a text or effect is selected, only its page is there (MainWindow.Titles.cs). Everything is built in code on first use.
 public partial class MainWindow
 {
     private List<Action> _fxRefresh = [];                                              // the page being built
@@ -437,10 +437,11 @@ public partial class MainWindow
         RefreshInspector();
     }
 
-    /// <summary>A selected text shows only its own page, otherwise the pages of the clip are there.</summary>
+    /// <summary>A selected text or effect shows only its own page, otherwise the pages of the clip are there.</summary>
     private void ShowInspectorTabs()
     {
-        bool title = Timeline.SelectedTitle != null;
+        bool title = Timeline.SelectedBar != null;
+        if (title) TabTitle.Content = Timeline.SelectedBar is EditEffect ? L.T("Effekt") : L.T("Text");
         if (title == (TabTitle.Visibility == Visibility.Visible)) return;
         foreach (var tab in InspectorTabs) tab.Visibility = title == (tab == TabTitle) ? Visibility.Visible : Visibility.Collapsed;
         (title ? TabTitle : _clipTab ?? TabPicture).IsChecked = true;

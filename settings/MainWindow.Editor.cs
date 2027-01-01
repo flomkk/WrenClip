@@ -694,7 +694,7 @@ public partial class MainWindow
 
     private void AfterChange()
     {
-        if (_edit != null && _titleRowShown != _edit.Titles.Count > 0)  // the "Graphics" row appears or disappears: the audio tracks should stay visible
+        if (_edit != null && _titleRowShown != _edit.Bars.Any())  // the row of texts and effects appears or disappears: the audio tracks should stay visible
         {
             _titleRowShown = !_titleRowShown;
             FitTimelineHeight();
@@ -874,9 +874,9 @@ public partial class MainWindow
 
     private void DeleteSelection(bool gap)
     {
-        if (Timeline.SelectedTitle is { } title && _edit!.Titles.Contains(title))
+        if (Timeline.SelectedBar is { } bar && _edit!.Bars.Contains(bar))
         {
-            OnDeleteTitle(title);
+            DeleteBar(bar);
             Timeline.Select(Timeline.Selected);
             return;
         }

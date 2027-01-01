@@ -40,6 +40,7 @@ public partial class MainWindow
             {
                 case "Clips": BuildClipsPage(); break;
                 case "Text": BuildTextPage(); break;
+                case "Effects": BuildEffectsPage(); break;
                 case "Filters": BuildFiltersPage(); break;
                 case "Transitions": BuildTransitionsPage(); break;
             }
@@ -226,10 +227,13 @@ public partial class MainWindow
     private static EditOffer[] TransitionOffers =>
     [
         new("", L.T("Kein"), ""), new("dissolve", L.T("Überblenden"), "simple"), new("dipBlack", L.T("Schwarz"), "simple"), new("dipWhite", L.T("Weiß"), "simple"),
+        new("push", L.T("Schieben"), "motion"), new("wipe", L.T("Wischen"), "simple"), new("zoom", L.T("Zoom##Übergang"), "motion"), new("spin", L.T("Drehen"), "motion"),
+        new("whip", L.T("Reißschwenk"), "motion"), new("glitch", "Glitch", "motion"), new("circle", L.T("Kreis"), "simple"), new("flash", L.T("Blitz"), "simple"),
+        new("blur", L.T("Verwischen"), "simple"), new("stripes", L.T("Streifen"), "motion"),
     ];
 
     private void BuildTransitionsPage() =>
-        Catalogue(PageTransitions, "transition", TransitionOffers, [("simple", L.T("Einfach"))],
+        Catalogue(PageTransitions, "transition", TransitionOffers, [("simple", L.T("Einfach")), ("motion", L.T("Bewegung"))],
             o => new EditThumb { Transition = o.Id },
             o => (FxSegment?.Transition ?? "") == o.Id, _ => FxSegment != null,
             o =>

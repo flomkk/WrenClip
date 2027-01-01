@@ -12,6 +12,7 @@
 
 #include "encode/FFmpeg.h"
 #include "output/EditEffects.h"
+#include "output/PictureFx.h"
 #include "output/GifImage.h"
 #include "output/Muxer.h"
 #include "util/Lang.h"
@@ -907,14 +908,20 @@ class VideoLane {
       fade(FadeAt(*segment_, u, outLength_), false);
       if (segment_->fxInVideo && segment_->fxIn > 0) fade(std::clamp(u / segment_->fxIn, 0.0, 1.0), segment_->fxInWhite);
       if (segment_->fxOutVideo && segment_->fxOut > 0) fade(std::clamp((outLength_ - u) / segment_->fxOut, 0.0, 1.0), segment_->fxOutWhite);
-      if (ghost_ && segment_->ghost > 0 && u < segment_->ghost) {  // crossfade: the last picture of the previous segment fades out
+      if (ghost_ && segment_->ghost > 0 && u < segment_->ghost) {  // transition from the last picture of the previous segment
         AvFramePtr mixed = NewPicture();
-        BlendFrames(*ghost_, *result, *mixed, 1 - u / segment_->ghost);
+        ApplyTransition(segment_->transition, *ghost_, *result, *mixed, u / segment_->ghost);
         result = std::move(mixed);
       }
     }
     lastOut_ = MakeFrame();
     AvCheck(av_frame_ref(lastOut_.get(), result.get()), "Bild übernehmen");
+    for (const EditEffect& fx : spec_.effects) {
+      if (seqTime < fx.start || seqTime >= fx.end) continue;
+      AvFramePtr changed = NewPicture();
+      ApplyEffect(fx, *result, *changed, seqTime - fx.start);
+      result = std::move(changed);
+    }
     if (titles_ && titles_->Active(seqTime)) {
       result = Clone(*result);
       titles_->Draw(*result, seqTime);
@@ -1056,12 +1063,19 @@ EditSpec MakePlan(const EditSpec& spec) {
     const double half = std::min({d / 2, length / 2, TimeMap(*prev).OutputLength() / 2});
     s.fxIn = std::max(s.fxIn, half);
     prev->fxOut = std::max(prev->fxOut, half);
-    if (s.transition == "dissolve") {
+    if (IsPictureTransition(s.transition)) {
       s.ghost = d;  // video: the last picture of the previous segment fades out over the whole duration; audio: as with the fade
     } else {
       s.fxInVideo = prev->fxOutVideo = true;
       s.fxInWhite = prev->fxOutWhite = white;
     }
+  }
+  std::erase_if(plan.effects, [](const EditEffect& fx) { return !IsEffect(fx.kind) || !(fx.end > fx.start); });
+  for (EditEffect& fx : plan.effects) {  // from the whole picture to the crop
+    fx.x = (fx.x - spec.cropX) / spec.cropW;
+    fx.y = (fx.y - spec.cropY) / spec.cropH;
+    fx.w /= spec.cropW;
+    fx.h /= spec.cropH;
   }
   return plan;
 }
@@ -1269,6 +1283,13 @@ void RenderStill(const std::string& inPath, const std::wstring& outFile, const E
   const double fileStart = StartOf(in.get());
   const TimeMap map(*seg);
   u = std::min(u, std::max(0.0, map.OutputLength() - 0.001));
+  if (seg != &plan.segments.front() && seg->ghost > 0 && u < seg->ghost) {  // in a transition: first the last picture of the segment before
+    const EditSegment& prev = *(seg - 1);
+    const double length = TimeMap(prev).OutputLength();
+    video.Begin(prev, fileStart + prev.start, 0, length);
+    video.LoadStill(in.get(), fileStart, fileStart + (prev.reverse || prev.freeze ? prev.start : std::max(prev.start, prev.end - 0.05)));
+    video.StillFrame(std::max(0.0, length - 0.02), -1);
+  }
   video.Begin(*seg, fileStart + seg->start, 0, map.OutputLength());
   if (!seg->gap) {
     const double offset = seg->freeze ? 0 : map.ToSource(u);

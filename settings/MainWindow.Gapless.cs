@@ -49,7 +49,7 @@ public partial class MainWindow
             };
             _bufHost = new Grid { Opacity = 0, IsHitTestVisible = false };
             _bufHost.Children.Add(_buf);
-            VideoContent.Children.Insert(VideoContent.Children.IndexOf(Player) + 1, _bufHost);
+            PictureStack.Children.Insert(PictureStack.Children.IndexOf(Player) + 1, _bufHost);
             ApplyLiveFx();  // Color and motion apply here too
         }
         if (_bufPath != _currentPath && _currentPath != null)
@@ -212,7 +212,7 @@ public partial class MainWindow
         _bufPath = null;
         _buf.Close();
         _buf.Source = null;
-        if (_bufHost != null) VideoContent.Children.Remove(_bufHost);
+        if (_bufHost != null) PictureStack.Children.Remove(_bufHost);
         _bufHost = null;
         _buf = null;
     }

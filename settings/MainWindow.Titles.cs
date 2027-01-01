@@ -14,7 +14,7 @@ namespace WrenClip.Settings;
 // The UI only fills the model (EditProject.Titles); drawing happens in the export by the core, here only the preview.
 public partial class MainWindow
 {
-    private TitleLayer? _titleSel => Timeline.SelectedTitle;
+    private TitleLayer? _titleSel => Timeline.SelectedBar as TitleLayer;
     private TitleOverlay? _titleOverlay;
     private string _titlesJson = "";        // State of the layers at the last build of the page
     private bool _titleGrab;                // only one step for "Undo" within one input
@@ -31,41 +31,51 @@ public partial class MainWindow
         _titleOverlay = new TitleOverlay { IsHitTestVisible = false };
         int at = VideoContent.Children.IndexOf(CropArea);
         VideoContent.Children.Insert(at < 0 ? VideoContent.Children.Count : at, _titleOverlay);
-        VideoContent.SizeChanged += (_, _) => RefreshTitlePreview();
-        Timeline.TitleClicked += _ => LoadInspector();
-        Timeline.TitlesChanging += RefreshTitlePreview;
+        VideoContent.SizeChanged += (_, _) => { FitPicture(); RefreshTitlePreview(); };
+        Timeline.BarClicked += _ => LoadInspector();
+        Timeline.BarsChanging += () => { RefreshTitlePreview(); ApplyLiveFx(); };
+        InitEffects();
     }
 
-    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles);
+    private string TitlesJson() => _edit == null ? "" : JsonSerializer.Serialize(_edit.Titles) + JsonSerializer.Serialize(_edit.Effects);
 
-    private TitleLayer? _titleShown;        // the text the page was built for
+    private EditBar? _titleShown;           // the text or effect the page was built for
 
     /// <summary>Called by LoadInspector: rebuild the page if the layers were changed from outside (undo, another clip).</summary>
     private void RefreshTitles()
     {
         InitTitles();
         if (_edit == null) return;
-        if (!ReferenceEquals(_titleShown, _titleSel) || TitlesJson() != _titlesJson) BuildTitlePage();
+        if (Timeline.SelectedBar is { } gone && !_edit.Bars.Contains(gone)) Timeline.SelectBar(null);
+        if (!ReferenceEquals(_titleShown, Timeline.SelectedBar) || TitlesJson() != _titlesJson) BuildTitlePage();
         RefreshTitlePreview();
     }
 
     /// <summary>An input changes the layer directly; only the first character adds a step for "Undo".</summary>
     private void TitleEdit(Action<TitleLayer> change, bool rebuild = false)
     {
-        if (_edit == null || _titleSel is not { } layer || _edLoading) return;
+        if (_titleSel is { } layer) BarEdit(() => change(layer), rebuild);
+    }
+
+    private void BarEdit(Action change, bool rebuild = false)
+    {
+        if (_edit == null || Timeline.SelectedBar == null || _edLoading) return;
         if (!_titleGrab)
         {
             _undo.Push(_edit.ToJson());
             _redo.Clear();
             _titleGrab = true;
         }
-        change(layer);
+        change();
         _titlesJson = TitlesJson();
         UndoButton.IsEnabled = true;
         RedoButton.IsEnabled = false;
         SaveDraft();
         Timeline.Redraw();
         RefreshTitlePreview();
+        RefreshEffectArea();
+        ApplyLiveFx();
+        RequestFxPreview();
         RefreshExportState();
         if (rebuild) BuildTitlePage();
     }
@@ -74,21 +84,27 @@ public partial class MainWindow
 
     private void AddTitle(Action<TitleLayer>? look = null)
     {
-        if (_edit == null) return;
-        double length = Math.Min(3, _edit.OutputLength), at = Math.Min(Timeline.SeqPosition, _edit.OutputLength - Math.Min(length, 0.5));  // at the end: move inwards
-        length = Math.Min(length, _edit.OutputLength - at);
-        var layer = new TitleLayer { Text = L.T("Dein Text"), Start = at, End = at + length };
+        var layer = new TitleLayer { Text = L.T("Dein Text"), End = 3 };
         look?.Invoke(layer);
-        Change(p => { p.Titles.Add(layer); return true; });
-        Timeline.SelectTitle(layer);
+        AddBar(layer, p => p.Titles.Add(layer));
+    }
+
+    /// <summary>Puts something new at the playhead and selects it. Its length so far is in End.</summary>
+    private void AddBar(EditBar bar, Action<EditProject> add)
+    {
+        if (_edit == null) return;
+        double length = Math.Min(bar.End, _edit.OutputLength), at = Math.Min(Timeline.SeqPosition, _edit.OutputLength - Math.Min(length, 0.5));  // at the end: move inwards
+        (bar.Start, bar.End) = (at, Math.Min(at + length, _edit.OutputLength));
+        Change(p => { add(p); return true; });
+        Timeline.SelectBar(bar);
         FitTimelineHeight();
     }
 
-    private void OnDeleteTitle(TitleLayer layer)
+    private void DeleteBar(EditBar bar)
     {
         if (_edit == null) return;
-        Timeline.SelectTitle(null);
-        Change(p => p.Titles.Remove(layer));
+        Timeline.SelectBar(null);
+        Change(p => { p.RemoveBar(bar); return true; });
         FitTimelineHeight();
     }
 
@@ -157,14 +173,14 @@ public partial class MainWindow
             if (box.Text == shown) return;  // only clicked into: no step for "Undo", and the exact value stays
             shown = box.Text;
             string text = box.Text.Replace("s", "").Trim().Replace(',', '.');
-            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 0) { EndTitleGrab(); TitleEdit(_ => set(v)); EndTitleGrab(); }
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 0) { EndTitleGrab(); BarEdit(() => set(v)); EndTitleGrab(); }
         }
         box.LostKeyboardFocus += (_, _) => { Apply(); BuildTitlePageLater(); };
         box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Apply(); PlayerView.Focus(); } };
         return box;
     }
 
-    private void BuildTitlePageLater() => Dispatcher.BeginInvoke(new Action(() => { if (_titleSel != null && EditTitlePage.IsVisible) BuildTitlePage(); }), System.Windows.Threading.DispatcherPriority.Background);
+    private void BuildTitlePageLater() => Dispatcher.BeginInvoke(new Action(() => { if (Timeline.SelectedBar != null && EditTitlePage.IsVisible) BuildTitlePage(); }), System.Windows.Threading.DispatcherPriority.Background);
 
     private WrapPanel Swatches(Func<string> current, Action<string> set)
     {
@@ -202,7 +218,7 @@ public partial class MainWindow
         var slider = new Slider { Style = (Style)FindResource("Range"), Minimum = min, Maximum = max, Value = value, Focusable = false };
         var shown = new TextBlock { Text = text(value), Width = 52, TextAlignment = TextAlignment.Right, FontSize = 13, FontFamily = (FontFamily)FindResource("UiFont"), VerticalAlignment = VerticalAlignment.Center };
         System.Windows.Documents.Typography.SetNumeralAlignment(shown, FontNumeralAlignment.Tabular);
-        slider.ValueChanged += (_, _) => { shown.Text = text(slider.Value); if (!_edLoading) TitleEdit(_ => set(slider.Value)); };
+        slider.ValueChanged += (_, _) => { shown.Text = text(slider.Value); if (!_edLoading) BarEdit(() => set(slider.Value)); };
         slider.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => EndTitleGrab()), true);
         slider.AddHandler(Mouse.PreviewMouseUpEvent, new MouseButtonEventHandler((_, _) => EndTitleGrab()), true);
         var line = new DockPanel { Height = 32 };
@@ -221,12 +237,40 @@ public partial class MainWindow
         return button;
     }
 
+    /// <summary>When a bar begins and ends, in seconds of the finished clip.</summary>
+    private void BarTimes(StackPanel page, EditBar l)
+    {
+        Section(page, L.T("Zeit"));
+        var from = NumberBox(l.Start, v => { l.Start = Math.Min(v, Math.Max(0, _edit!.OutputLength - 0.1)); if (l.End < l.Start + 0.1) l.End = l.Start + 0.1; });
+        var to = NumberBox(l.End, v => l.End = Math.Max(Math.Min(v, _edit!.OutputLength), l.Start + 0.1));
+        to.Margin = new Thickness(6, 0, 0, 0);
+        OptionRow(page, L.T("Von / bis"), new StackPanel { Orientation = Orientation.Horizontal, Children = { from, to } }, L.T("Zeiten in Sekunden des fertigen Clips"));
+        var here = FxButton(L.T("Zur Abspielposition"), (_, _) =>
+        {
+            double at = Timeline.SeqPosition, length = l.End - l.Start;
+            EndTitleGrab();
+            BarEdit(() => { l.Start = Math.Max(0, Math.Min(at, _edit!.OutputLength - length)); l.End = Math.Min(l.Start + length, _edit.OutputLength); }, rebuild: true);
+            EndTitleGrab();
+        }, L.T("Beginn = Abspielposition, Dauer bleibt"));
+        OptionRow(page, L.T("Verschieben"), here);
+    }
+
+    private void BarRemove(StackPanel page, EditBar l, string text)
+    {
+        Line(page);
+        var remove = FxButton(text, (_, _) => DeleteBar(l), remove: true);
+        remove.Margin = new Thickness(0, 4, 0, 6);
+        page.Children.Add(remove);
+    }
+
     private void BuildTitlePage()
     {
-        _titleShown = _titleSel;
+        _titleShown = Timeline.SelectedBar;
         _titlesJson = TitlesJson();
         var page = EditTitlePage;
         page.Children.Clear();
+        RefreshEffectArea();
+        if (_edit != null && Timeline.SelectedBar is EditEffect effect) BuildEffectPage(page, effect);
         if (_edit == null || _titleSel is not { } l) return;
         bool before = _edLoading;
         _edLoading = true;
@@ -271,26 +315,11 @@ public partial class MainWindow
         page.Children.Add(Slide(L.T("Waagerecht"), 0, 100, l.X * 100, v => $"{v:0} %", v => l.X = v / 100));
         page.Children.Add(Slide(L.T("Senkrecht"), 0, 100, l.Y * 100, v => $"{v:0} %", v => l.Y = v / 100));
 
-        Section(page, L.T("Zeit"));
-        var from = NumberBox(l.Start, v => { l.Start = Math.Min(v, Math.Max(0, _edit!.OutputLength - 0.1)); if (l.End < l.Start + 0.1) l.End = l.Start + 0.1; });
-        var to = NumberBox(l.End, v => l.End = Math.Max(Math.Min(v, _edit!.OutputLength), l.Start + 0.1));
-        to.Margin = new Thickness(6, 0, 0, 0);
-        OptionRow(page, L.T("Von / bis"), new StackPanel { Orientation = Orientation.Horizontal, Children = { from, to } }, L.T("Zeiten in Sekunden des fertigen Clips"));
-        var here = FxButton(L.T("Zur Abspielposition"), (_, _) =>
-        {
-            double at = Timeline.SeqPosition;
-            EndTitleGrab();
-            TitleEdit(x => { double length = x.End - x.Start; x.Start = Math.Max(0, Math.Min(at, _edit!.OutputLength - length)); x.End = Math.Min(x.Start + length, _edit.OutputLength); }, rebuild: true);
-            EndTitleGrab();
-        }, L.T("Beginn = Abspielposition, Dauer bleibt"));
-        OptionRow(page, L.T("Verschieben"), here);
+        BarTimes(page, l);
         (string, double)[] fades = [(L.T("Aus"), 0), (L.T("0,5 s"), 0.5), ("1 s", 1)];
         OptionRow(page, L.T("Einblenden"), SegBox(fades, l.FadeIn, v => l.FadeIn = v));
         OptionRow(page, L.T("Ausblenden##Blende"), SegBox(fades, l.FadeOut, v => l.FadeOut = v));
-        Line(page);
-        var remove = FxButton(L.T("Text löschen"), (_, _) => OnDeleteTitle(l), remove: true);
-        remove.Margin = new Thickness(0, 4, 0, 6);
-        page.Children.Add(remove);
+        BarRemove(page, l, L.T("Text löschen"));
         _edLoading = before;
     }
 
@@ -306,8 +335,8 @@ public partial class MainWindow
             return;
         }
         double at = Timeline.SeqPosition;
-        double w = VideoContent.ActualWidth, h = VideoContent.ActualHeight;
-        var area = new Rect(_edit.CropX * w, _edit.CropY * h, _edit.CropW * w, _edit.CropH * h);
+        var (x, y, w, h) = (PictureRect().X, PictureRect().Y, PictureRect().Width, PictureRect().Height);
+        var area = new Rect(x + _edit.CropX * w, y + _edit.CropY * h, _edit.CropW * w, _edit.CropH * h);
         _titleOverlay.Set(_edit.Titles.Where(t => at >= t.Start && at < t.End).ToList(), at, area);
     }
 

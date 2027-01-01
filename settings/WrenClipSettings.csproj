@@ -39,6 +39,8 @@
   <ItemGroup>
     <!-- Precompiled pixel shader of the color preview (source: ColorGrade.hlsl) -->
     <Resource Include="ColorGrade.ps"/>
+    <!-- Precompiled pixel shaders of the effect preview (source: Shaders/PictureFx.hlsl, compiled by tools/shaders.mjs) -->
+    <Resource Include="Shaders/*.ps"/>
     <!-- Icon font (source: tools/icons), the core embeds the same file (res/wrenclip.rc) -->
     <Resource Include="WrenClipIcons.ttf"/>
     <!-- Font of the whole program, SIL Open Font License (Fonts/Onest-OFL.txt); made by tools/fonts/make-static.mjs -->

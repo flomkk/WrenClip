@@ -415,7 +415,7 @@ public sealed partial class EditProject
         Segments.RemoveRange(a, b - a);
         if (gap) Segments.InsertRange(a, removed.Select(AsGap));
         Normalize();
-        if (!gap && ripple) RippleDelete(from, to);  // markers, titles and In/Out after it move up
+        if (!gap && ripple) RippleDelete(from, to);  // markers, texts, effects and In/Out after it move up
         return true;
     }
 
@@ -518,9 +518,9 @@ public sealed partial class EditProject
         else if (ripple && change > 1e-9) RippleInsert(from, change);
     }
 
-    // ------------------------------------------------------------------ Take markers, titles and In/Out along on removing and inserting
+    // ------------------------------------------------------------------ Take markers, texts, effects and In/Out along on removing and inserting
 
-    /// <summary>After shortening: markers, In/Out and titles never past the end. Titles move in instead of vanishing with their text.</summary>
+    /// <summary>After shortening: markers, In/Out, texts and effects never past the end. Titles move in instead of vanishing with their text.</summary>
     public void KeepInside()
     {
         double total = OutputLength;
@@ -528,13 +528,13 @@ public sealed partial class EditProject
         if (OutPoint is { } o && o > total) OutPoint = total;
         if (InPoint is { } i && i > total - MinLength) InPoint = null;
         if (OutPoint is < MinLength || OutPoint <= InPoint) OutPoint = null;
-        foreach (var t in Titles.Where(t => t.End > total + 1e-6))
+        foreach (var t in Bars.Where(t => t.End > total + 1e-6))
         {
             double length = Math.Min(t.End - t.Start, total);
             if (t.Start >= total - 0.1) t.Start = total - length;
             t.End = total;
         }
-        foreach (var t in Titles.Where(t => t.End - t.Start < 0.1))  // slivers could no longer be grabbed
+        foreach (var t in Bars.Where(t => t.End - t.Start < 0.1))  // slivers could no longer be grabbed
         {
             t.End = Math.Min(total, t.Start + 0.1);
             t.Start = Math.Max(0, t.End - 0.1);
@@ -546,7 +546,8 @@ public sealed partial class EditProject
     {
         var segments = Segments.Select(s => (s, s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd)).ToList();
         var marks = Marks.Select(m => (m, m.Time)).ToList();
-        var titles = Titles.Select(t => (t, t.Start, t.End)).ToList();
+        var (titles, effects) = (Titles.ToList(), Effects.ToList());
+        var bars = Bars.Select(t => (t, t.Start, t.End)).ToList();
         var (from, to) = (InPoint, OutPoint);
         return () =>
         {
@@ -554,8 +555,8 @@ public sealed partial class EditProject
             foreach (var (s, start, end, speed, ramp, rampStart, rampEnd) in segments)
                 (s.Start, s.End, s.Speed, s.Ramp, s.RampStart, s.RampEnd) = (start, end, speed, ramp, rampStart, rampEnd);
             foreach (var (m, time) in marks) m.Time = time;
-            Titles = titles.Select(x => x.t).ToList();
-            foreach (var (t, start, end) in titles) (t.Start, t.End) = (start, end);
+            (Titles, Effects) = (titles.ToList(), effects.ToList());
+            foreach (var (t, start, end) in bars) (t.Start, t.End) = (start, end);
             (InPoint, OutPoint) = (from, to);
         };
     }
@@ -568,18 +569,18 @@ public sealed partial class EditProject
         foreach (var m in Marks) m.Time = Map(m.Time);
         if (InPoint is { } i) InPoint = Map(i);
         if (OutPoint is { } o) OutPoint = Map(o);
-        Titles.RemoveAll(t => t.Start >= from && t.End <= to);
-        foreach (var t in Titles) (t.Start, t.End) = (Map(t.Start), Map(t.End));
+        foreach (var t in Bars.Where(t => t.Start >= from && t.End <= to).ToList()) RemoveBar(t);
+        foreach (var t in Bars) (t.Start, t.End) = (Map(t.Start), Map(t.End));
     }
 
-    /// <summary>Material is inserted: markers, titles and In/Out from that position move later, a title spanning it gets longer.</summary>
+    /// <summary>Material is inserted: markers, texts, effects and In/Out from that position move later, a title spanning it gets longer.</summary>
     private void RippleInsert(double at, double amount)
     {
         if (amount < 1e-6) return;
         foreach (var m in Marks) if (m.Time >= at - 1e-6) m.Time += amount;
         if (InPoint is { } i && i >= at - 1e-6) InPoint = i + amount;
         if (OutPoint is { } o && o > at + 1e-6) OutPoint = o + amount;
-        foreach (var t in Titles)
+        foreach (var t in Bars)
         {
             if (t.Start >= at - 1e-6) t.Start += amount;
             if (t.End > at + 1e-6) t.End += amount;

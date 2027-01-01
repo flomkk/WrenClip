@@ -1066,16 +1066,30 @@
               </Style>
             </Border.Style>
             <Grid x:Name="VideoContent">
-              <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual"
-                            ScrubbingEnabled="True" Stretch="Uniform"
-                            MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
-              <!-- Thumbnail until the video shows the first frame -->
-              <Image x:Name="PlayerPoster" Stretch="Uniform" IsHitTestVisible="False"/>
-              <!-- While scrubbing: the frame under the mouse, with the same color and motion as the video -->
-              <local:ScrubImage x:Name="Scrub" x:FieldModifier="private" Effect="{Binding Effect, ElementName=Player}" Opacity="{Binding Opacity, ElementName=Player}"
-                                RenderTransform="{Binding RenderTransform, ElementName=Player}" RenderTransformOrigin="{Binding RenderTransformOrigin, ElementName=Player}"/>
+              <!-- Shaders of the edit view sit on these wrappers (MainWindow.LiveFx.cs): a transition inside, up to three effects around it -->
+              <Grid x:Name="PictureFx3">
+                <Grid x:Name="PictureFx2">
+                  <Grid x:Name="PictureFx1">
+                    <Grid x:Name="PictureCut">
+                      <Grid x:Name="PictureStack" Background="Black" ClipToBounds="True">
+                        <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Manual"
+                                      ScrubbingEnabled="True" Stretch="Uniform"
+                                      MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
+                        <!-- Thumbnail until the video shows the first frame -->
+                        <Image x:Name="PlayerPoster" Stretch="Uniform" IsHitTestVisible="False"/>
+                        <!-- While scrubbing: the frame under the mouse, with the same color and motion as the video -->
+                        <local:ScrubImage x:Name="Scrub" x:FieldModifier="private" Effect="{Binding Effect, ElementName=Player}" Opacity="{Binding Opacity, ElementName=Player}"
+                                          RenderTransform="{Binding RenderTransform, ElementName=Player}" RenderTransformOrigin="{Binding RenderTransformOrigin, ElementName=Player}"/>
+                      </Grid>
+                    </Grid>
+                    <Rectangle x:Name="DipShade" Fill="Black" Opacity="0" IsHitTestVisible="False"/>
+                  </Grid>
+                </Grid>
+              </Grid>
               <Rectangle x:Name="FadeShade" Fill="Black" Opacity="0" IsHitTestVisible="False"/>
               <local:CropBox x:Name="CropArea" IsHitTestVisible="False"/>
+              <!-- Place of the selected effect -->
+              <local:CropBox x:Name="EffectArea" Bare="True" IsHitTestVisible="False"/>
               <Rectangle Fill="#D90C0C0C" IsHitTestVisible="False" Visibility="{Binding Visibility, ElementName=PlayerMessage}"/>
               <!-- Error message; icon, button and narrow column only in the player, not in the edit view -->
               <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -1313,7 +1327,7 @@
                   <RadioButton x:Name="LibPictures" Visibility="Collapsed" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Bilder'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Bilder'}">
                     <Path Style="{StaticResource EdLine}" Data="M2,3 H14 V13 H2 Z M2,11 L6,7 L9,10 L11,8 L14,11"/>
                   </RadioButton>
-                  <RadioButton x:Name="LibEffects" Visibility="Collapsed" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Effekte'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Effekte'}">
+                  <RadioButton x:Name="LibEffects" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Effekte'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Effekte'}">
                     <Path Style="{StaticResource EdLine}" Data="M8,1.5 C8.6,5.6 10.4,7.4 14.5,8 C10.4,8.6 8.6,10.4 8,14.5 C7.4,10.4 5.6,8.6 1.5,8 C5.6,7.4 7.4,5.6 8,1.5 Z"/>
                   </RadioButton>
                   <RadioButton x:Name="LibFilters" GroupName="edlib" Style="{StaticResource EdLibTab}" Tag="{local:T 'Filter##Bild'}" Checked="OnLibraryTab" AutomationProperties.Name="{local:T 'Filter##Bild'}">

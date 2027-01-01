@@ -238,7 +238,19 @@ static EditSpec ReadSpec(const std::wstring& specFile, bool& copy) {
       col.vignette = c.value("vignette", 0.0);
       col.fade = c.value("fade", 0.0);
     }
-    for (const json& t : j.value("titles", json::array())) {
+    for (const json& e : j.value("effects", json::array())) {
+    EditEffect fx;
+    fx.kind = e.value("kind", "");
+    fx.start = e.value("start", 0.0);
+    fx.end = e.value("end", 0.0);
+    fx.strength = e.value("strength", 0.5);
+    fx.x = e.value("x", 0.5);
+    fx.y = e.value("y", 0.5);
+    fx.w = std::clamp(e.value("w", 1.0), 0.01, 1.0);
+    fx.h = std::clamp(e.value("h", 1.0), 0.01, 1.0);
+    spec.effects.push_back(std::move(fx));
+  }
+  for (const json& t : j.value("titles", json::array())) {
       EditTitle title;
       title.text = t.value("text", "");
       title.start = t.value("start", 0.0);

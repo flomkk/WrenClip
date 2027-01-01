@@ -1,6 +1,7 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace WrenClip.Settings;
 
@@ -71,12 +72,56 @@ public sealed class EditColor
     ];
 }
 
-/// <summary>A text layer. Times in seconds of the sequence (of the finished clip).</summary>
-public sealed class EditTitle
+/// <summary>Something that lies over the video for a while: a bar in the rows above it. Times in seconds of the sequence (of the finished clip).</summary>
+public abstract class EditBar
 {
-    public string Text { get; set; } = "";
     public double Start { get; set; }
     public double End { get; set; }
+
+    public bool At(double sequence) => sequence >= Start && sequence < End;
+}
+
+/// <summary>An effect on the picture (src/output/PictureFx.cpp). Place and size as fractions of the whole picture.</summary>
+public sealed class EditEffect : EditBar
+{
+    public string Kind { get; set; } = "";
+    public double Strength { get; set; } = 0.5;
+    public double X { get; set; } = 0.5;
+    public double Y { get; set; } = 0.5;
+    public double W { get; set; } = 0.3;
+    public double H { get; set; } = 0.3;
+
+    /// <summary>Covers a rectangle that the user places.</summary>
+    [JsonIgnore] public bool HasArea => Kind is "pixelate" or "blur";
+    /// <summary>Works around a point.</summary>
+    [JsonIgnore] public bool HasPoint => Kind is "zoomIn" or "pulse" or "depth" or "spot";
+    /// <summary>The point has a sharp or bright circle around it.</summary>
+    [JsonIgnore] public bool HasCircle => Kind is "depth" or "spot";
+    [JsonIgnore] public bool HasStrength => Kind != "mirror";
+
+    public static (string Id, string Name, string Group)[] Kinds =>
+    [
+        ("zoomIn", L.T("Heranzoomen"), "motion"), ("pan", L.T("Kamerafahrt"), "motion"), ("shake", L.T("Wackeln"), "motion"), ("pulse", L.T("Impuls"), "motion"),
+        ("flash", L.T("Blitz"), "motion"), ("glitch", "Glitch", "style"), ("shift", L.T("Farbversatz"), "style"), ("pixelate", L.T("Verpixeln"), "hide"),
+        ("blur", L.T("Unschärfe"), "hide"), ("depth", L.T("Tiefe"), "hide"), ("vhs", "VHS", "style"), ("grain", L.T("Filmkorn"), "style"),
+        ("mirror", L.T("Spiegeln"), "style"), ("vignette", L.T("Vignette"), "style"), ("spot", L.T("Spotlicht"), "hide"), ("bars", L.T("Kinobalken"), "style"),
+    ];
+
+    public static string NameOf(string kind) => Kinds.FirstOrDefault(k => k.Id == kind).Name ?? kind;
+
+    /// <summary>A new effect; one that is over in a moment is short from the start.</summary>
+    public static EditEffect New(string kind) => new() { Kind = kind, End = kind == "flash" ? 0.4 : kind is "shake" or "glitch" ? 1 : 3, W = 0.3, H = kind is "depth" or "spot" ? 0.5 : 0.3 };
+
+    public JsonObject ToSpec(double shift) => new()  // the start may be before the beginning: what depends on time goes on as it was
+    {
+        ["kind"] = Kind, ["start"] = Start - shift, ["end"] = End - shift, ["strength"] = Strength, ["x"] = X, ["y"] = Y, ["w"] = W, ["h"] = H,
+    };
+}
+
+/// <summary>A text layer.</summary>
+public sealed class EditTitle : EditBar
+{
+    public string Text { get; set; } = "";
     public string Font { get; set; } = "Segoe\u0020UI";  // \u0020: no translation text
     public double Size { get; set; } = 0.08;   // fraction of the picture height
     public string Color { get; set; } = "#FFFFFF";
@@ -166,7 +211,7 @@ public sealed class EditOutput
 
 public sealed partial class EditSegment
 {
-    public string Transition { get; set; } = "";    // "" | dissolve | dipBlack | dipWhite (transition from the previous segment to this one)
+    public string Transition { get; set; } = "";    // MainWindow.TransitionOffers: dissolve, dipBlack, push … (transition from the previous segment to this one)
     public double TransitionLen { get; set; } = 1;  // seconds
     public bool Reverse { get; set; }
     public bool Freeze { get; set; }
@@ -229,6 +274,16 @@ public sealed partial class EditProject
 {
     public EditColor Color { get; set; } = new();
     public List<EditTitle> Titles { get; set; } = [];
+    public List<EditEffect> Effects { get; set; } = [];
+    /// <summary>Everything that lies over the video as a bar.</summary>
+    [JsonIgnore] public IEnumerable<EditBar> Bars => Titles.Concat<EditBar>(Effects);
+
+    public void RemoveBar(EditBar bar)
+    {
+        if (bar is EditTitle title) Titles.Remove(title);
+        else if (bar is EditEffect effect) Effects.Remove(effect);
+    }
+
     public EditAudioFx Audio { get; set; } = new();
     public EditOutput Output { get; set; } = new();
     /// <summary>When exporting from In to Out: this many seconds of the sequence drop off the front (titles move up).</summary>
@@ -237,7 +292,7 @@ public sealed partial class EditProject
     /// <summary>File extension of the output.</summary>
     public string ExportExtension => Output.Gif ? "gif" : Output.AudioOnly ? "m4a" : Container;
 
-    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
+    public bool FxNeedsEncode => Color.Active || Titles.Count > 0 || Effects.Count > 0 || Audio.Active || Output.Fps > 0 || Output.TargetMb > 0 || Output.BitrateKbps > 0 ||
                                  Output.AudioOnly || Output.Gif || Output.MixTracks || Live.Any(s => s.HasFx) || Tracks.Any(t => t.Channels != "");
 
     /// <summary>Video bitrate (kbit/s) for a target size: one tenth reserve, the rest after subtracting the audio.</summary>
@@ -288,6 +343,7 @@ public sealed partial class EditProject
                 ["saturation"] = Color.Saturation, ["vibrance"] = Color.Vibrance, ["sharpen"] = Color.Sharpen, ["vignette"] = Color.Vignette, ["fade"] = Color.Fade,
             };
         if (Titles.Count > 0) spec["titles"] = new JsonArray(Titles.Where(t => t.Text.Length > 0).Select(t => (JsonNode)t.ToSpec(TitleShift)).ToArray());
+        if (Effects.Count > 0) spec["effects"] = new JsonArray(Effects.Select(e => (JsonNode)e.ToSpec(TitleShift)).ToArray());
         if (Audio.Active)
             spec["audio"] = new JsonObject { ["normalize"] = Audio.Normalize, ["normalizeDb"] = Audio.NormalizeDb, ["noise"] = Audio.Noise, ["compressor"] = Audio.Compressor, ["limiter"] = Audio.Limiter };
         int kbps = TargetBitrate(OutputLength);

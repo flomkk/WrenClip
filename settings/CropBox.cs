@@ -9,19 +9,23 @@ namespace WrenClip.Settings;
 public sealed class CropBox : FrameworkElement
 {
     private const double MinSize = 0.1;
+    private double Smallest => Bare ? 0.02 : MinSize;
     private static readonly Brush Shade = new SolidColorBrush(Color.FromArgb(170, 16, 16, 18));
     private Point _grabbed;
     private Rect _before;
     private int _corner = -1;  // 0 … 3 = corner, 4 = whole crop
     private bool _changed;
 
-    public event Action? EditStarting, Edited;
+    /// <summary>Moving while dragging; Edited comes once at the end.</summary>
+    public event Action? EditStarting, Editing, Edited;
 
     public CropBox() => Accent.Watch(this);
 
     /// <summary>Aspect ratio of the video (width divided by height).</summary>
     public double VideoAspect { get; set; } = 16 / 9.0;
     public bool Resizable { get; set; }
+    /// <summary>Only the frame, without darkening the rest: the place of an effect.</summary>
+    public bool Bare { get; set; }
     /// <summary>Crop as a fraction of the picture (0 … 1).</summary>
     public Rect Crop { get; private set; } = new(0, 0, 1, 1);
 
@@ -29,7 +33,7 @@ public sealed class CropBox : FrameworkElement
     {
         Crop = crop;
         Resizable = resizable;
-        IsHitTestVisible = resizable || crop.Width < 0.999 || crop.Height < 0.999;  // otherwise the click belongs to the video (play/pause)
+        IsHitTestVisible = resizable || Bare && crop.Width > 0 || !Bare && (crop.Width < 0.999 || crop.Height < 0.999);  // otherwise the click belongs to the video (play/pause)
         InvalidateVisual();
     }
 
@@ -51,7 +55,7 @@ public sealed class CropBox : FrameworkElement
     {
         if (!IsHitTestVisible || ActualWidth < 10 || ActualHeight < 10) return;
         Rect video = VideoRect(), crop = CropRect();
-        dc.DrawGeometry(Shade, null, new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(video), new RectangleGeometry(crop)));
+        if (!Bare) dc.DrawGeometry(Shade, null, new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(video), new RectangleGeometry(crop)));
         dc.DrawRectangle(Brushes.Transparent, null, crop);
         var accent = (Brush)FindResource("AccentBrush");
         dc.DrawRectangle(null, new Pen(accent, 2), crop);
@@ -67,6 +71,9 @@ public sealed class CropBox : FrameworkElement
         if (!Resizable) return;
         foreach (Point corner in Corners(crop)) dc.DrawRoundedRectangle(accent, null, new Rect(corner.X - 6, corner.Y - 6, 12, 12), 3, 3);
     }
+
+    /// <summary>A crop stays within the picture, of an effect only the center has to.</summary>
+    private double Inside(double at, double size) => Bare ? Math.Clamp(at, -size / 2, 1 - size / 2) : Math.Clamp(at, 0, 1 - size);
 
     private static Point[] Corners(Rect r) => [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft];
 
@@ -112,15 +119,16 @@ public sealed class CropBox : FrameworkElement
         Rect b = _before;
         if (_corner == 4)
         {
-            Crop = new Rect(Math.Clamp(b.X + dx, 0, 1 - b.Width), Math.Clamp(b.Y + dy, 0, 1 - b.Height), b.Width, b.Height);
+            Crop = new Rect(Inside(b.X + dx, b.Width), Inside(b.Y + dy, b.Height), b.Width, b.Height);
         }
         else
         {
             double left = b.Left, top = b.Top, right = b.Right, bottom = b.Bottom;
-            if (_corner is 0 or 3) left = Math.Clamp(left + dx, 0, right - MinSize); else right = Math.Clamp(right + dx, left + MinSize, 1);
-            if (_corner is 0 or 1) top = Math.Clamp(top + dy, 0, bottom - MinSize); else bottom = Math.Clamp(bottom + dy, top + MinSize, 1);
+            if (_corner is 0 or 3) left = Math.Clamp(left + dx, 0, right - Smallest); else right = Math.Clamp(right + dx, left + Smallest, 1);
+            if (_corner is 0 or 1) top = Math.Clamp(top + dy, 0, bottom - Smallest); else bottom = Math.Clamp(bottom + dy, top + Smallest, 1);
             Crop = new Rect(left, top, right - left, bottom - top);
         }
+        Editing?.Invoke();
         InvalidateVisual();
     }
 
