@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace WrenClip.Settings;
 
 /// <summary>
-/// What the player remembers: volume, whether the preview in the gallery is muted and whether the clip list is open.
+/// What the player remembers: volume, the sound of the preview in the gallery and the layout of the gallery.
 /// It does not remember the position, clips always start from the beginning. Stored in the database under "player".
 /// Errors while reading and writing are swallowed: the default values then apply.
 /// </summary>
@@ -12,7 +12,6 @@ internal sealed class PlayerState
 {
     public double Volume { get; set; } = 0.8;
     public bool PreviewMuted { get; set; }  // preview in the gallery without sound
-    public bool ShowList { get; set; } = true;
     public double? PreviewVolume { get; set; }  // separate volume for the preview in the gallery, null = same as in the player
     public string GalleryLayout { get; set; } = "standard";  // see MainWindow.Layout.cs
 

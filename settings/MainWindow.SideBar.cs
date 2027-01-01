@@ -37,9 +37,9 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The player, full screen and the setup have the whole window for themselves.</summary>
+    /// <summary>Full screen and the setup have the whole window for themselves.</summary>
     private void ShowSideBar() =>
-        SideBar.Visibility = _fullscreen || _shotFull || _setupOpen || PlayerView.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        SideBar.Visibility = _fullscreen || _shotFull || _setupOpen ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>Clips and recordings: views of the same gallery.</summary>
     private void OnNavView(object sender, RoutedEventArgs e)

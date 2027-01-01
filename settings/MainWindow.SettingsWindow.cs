@@ -19,6 +19,16 @@ public partial class MainWindow
     /// <summary>The gallery is open and nothing lies in front of it.</summary>
     private bool GalleryInFront => GalleryRoot.Visibility == Visibility.Visible && !SettingsOpen;
 
+    /// <summary>The gallery is on screen without the player in front of it.</summary>
+    private bool GalleryFree => LibraryView.IsVisible && PlayerView.Visibility != Visibility.Visible;
+
+    /// <summary>Reports whenever GalleryFree may have changed.</summary>
+    private void WatchGallery(Action changed)
+    {
+        LibraryView.IsVisibleChanged += (_, _) => changed();
+        PlayerView.IsVisibleChanged += (_, _) => changed();
+    }
+
     private (string Name, TabItem[] Pages)[] SettingsGroups =>
     [
         (L.T("Aufnehmen"), [RecordingTab, AudioTab, ReplayTab]),

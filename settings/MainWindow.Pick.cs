@@ -20,7 +20,7 @@ public partial class MainWindow
     /// <summary>Once, in the constructor.</summary>
     private void WirePick()
     {
-        LibraryView.IsVisibleChanged += (_, _) => { if (!LibraryView.IsVisible) ClearPicks(); };
+        WatchGallery(() => { if (!GalleryFree) ClearPicks(); });
         RecordingList.AddHandler(DayPanel.PickDayEvent, new RoutedEventHandler((_, e) => OnPickDay(((DayPanel.PickDayEventArgs)e).Items)));
     }
 
@@ -108,7 +108,7 @@ public partial class MainWindow
     private double GalleryBottom => _pickBarShown ? PageBottomWithBar : 28;
 
     /// <summary>Short notifications sit above the bar that is currently floating at the bottom.</summary>
-    private double NoticeBottom => SettingsOpen ? _saveBarShown ? SaveBarBottom : 24 : LibraryView.IsVisible && _pickBarShown ? 92 : 24;
+    private double NoticeBottom => SettingsOpen ? _saveBarShown ? SaveBarBottom : 24 : GalleryFree && _pickBarShown ? 92 : 24;
 
     // ------------------------------------------------------------------ operation
 
@@ -140,7 +140,7 @@ public partial class MainWindow
     /// <summary>Del, Ctrl + A and Esc in the gallery. true if the key was handled.</summary>
     private bool HandlePickKey(KeyEventArgs e)
     {
-        if (!LibraryView.IsVisible || Keyboard.FocusedElement is TextBox { Text.Length: > 0 }) return false;
+        if (!GalleryFree || Keyboard.FocusedElement is TextBox { Text.Length: > 0 }) return false;
         if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (!e.IsRepeat) PickAll();

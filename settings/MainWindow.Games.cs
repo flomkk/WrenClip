@@ -27,12 +27,12 @@ public partial class MainWindow
     {
         Db.Changed += OnGamesMaybeChanged;
         Closed += (_, _) => Db.Changed -= OnGamesMaybeChanged;
-        LibraryView.IsVisibleChanged += (_, _) =>
+        WatchGallery(() =>
         {
-            if (!LibraryView.IsVisible || !_gamesDirty) return;
+            if (!GalleryFree || !_gamesDirty) return;
             _gamesDirty = false;
             Dispatcher.BeginInvoke(() => ApplyGalleryFilter());
-        };
+        });
     }
 
     /// <summary>The recorder notes the game shortly after the clip appears.</summary>
@@ -63,7 +63,7 @@ public partial class MainWindow
         }
         _ = Games.LoadLogosAsync(_allRecordings.Select(r => r.Game).OfType<GameInfo>().Distinct());
         if (!refilter || !changed) return;
-        if (LibraryView.IsVisible) ApplyGalleryFilter();
+        if (GalleryFree) ApplyGalleryFilter();
         else _gamesDirty = true;  // Previous/next in the player keeps its order
     }
 

@@ -59,7 +59,7 @@ public partial class MainWindow
         {
             if (e.Handled || TitleBar.IsMouseOver || AppDialog.IsOpen) return;
             var page = SettingsOpen ? SettingsBox.IsMouseOver ? null : Tabs.Template.FindName("PageScroll", Tabs) as ScrollViewer
-                : LibraryView.IsVisible && SplitHost.IsMouseOver ? LibraryScroll : null;
+                : GalleryFree && SplitHost.IsMouseOver ? LibraryScroll : null;
             if (page == null) return;
             e.Handled = true;
             foreach (var wheel in new[] { PreviewMouseWheelEvent, MouseWheelEvent })

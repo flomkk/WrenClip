@@ -23,7 +23,7 @@ public partial class MainWindow
         Activated += (_, _) => UpdateFestive();
         Deactivated += (_, _) => UpdateFestive();
         StateChanged += (_, _) => UpdateFestive();
-        foreach (var view in new FrameworkElement[] { LibraryView, ScreenshotsView, UploadsView, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
+        foreach (var view in new FrameworkElement[] { LibraryView, PlayerView, ScreenshotsView, UploadsView, ShotView, DialogHost }) view.IsVisibleChanged += (_, _) => UpdateFestive();
         foreach (var page in new[] { ScreenshotsScroll, UploadsScroll }) page.ScrollChanged += (_, _) => ScrollFestive();
         PreviewMouseDown += (_, _) => Sky.EndMidnight();
         PreviewKeyDown += (_, _) => Sky.EndMidnight();
@@ -52,7 +52,7 @@ public partial class MainWindow
 
     private void UpdateFestive()
     {
-        bool open = LibraryView.IsVisible || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
+        bool open = GalleryFree || UploadsView.IsVisible || (ScreenshotsView.IsVisible && !ShotView.IsVisible);
         Sky.Visibility = open && Festive.Instance.Season != Season.None ? Visibility.Visible : Visibility.Hidden;  // not collapsed: it needs its size for drawing
         Sky.Show(Festive.Instance.Season, Festive.Instance.Moves, open && IsActive && WindowState != WindowState.Minimized && !DialogHost.IsVisible);
         Sky.Hang(SideWidth);

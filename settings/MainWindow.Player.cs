@@ -15,14 +15,13 @@ using System.Windows.Threading;
 
 namespace WrenClip.Settings;
 
-// Player functions: previous/next, seeking, speed, frame capture, full screen, favorites, copy. Editing: MainWindow.Editor.cs
+// Player: a window over the gallery with the controls in the picture. Seeking, speed, frame capture, full screen, favorites, copy. Editing: MainWindow.Editor.cs
 public partial class MainWindow
 {
     private bool _fullscreen;
     private WindowState _savedState;
     private WindowStyle _savedStyle;
     private ResizeMode _savedResize;
-    private Thickness _savedMargin;
     private WindowChrome? _savedChrome;
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private bool _toastWired;
@@ -57,7 +56,6 @@ public partial class MainWindow
                 LoopToggle.IsChecked = LoopToggle.IsChecked != true;
                 ShowOsd("\uE8EE", LoopToggle.IsChecked == true ? L.T("Wiederholen an") : L.T("Wiederholen aus"));
                 return true;
-            case Key.N: if (!_fullscreen) ListToggle.IsChecked = ListToggle.IsChecked != true; return true;
             case Key.F:
             case Key.F11: SetFullscreen(!_fullscreen); return true;
             case Key.E: EditToggle.IsChecked = true; return true;
@@ -86,8 +84,7 @@ public partial class MainWindow
         Panel.SetZIndex(_loadingScreen, 900);
         RootGrid.Children.Add(_loadingScreen);
         VolumeBar.Value = _playerState.Volume;
-        ListToggle.IsChecked = _playerState.ShowList;
-        VideoSlot.SizeChanged += (_, _) => FitVideo();
+        PlayerView.SizeChanged += (_, _) => FitVideo();
         // The running time gets the width of the total duration: nothing shifts from 9:59 to 10:00
         DurationText.SizeChanged += (_, _) => ReserveTimeWidth();
         _barTimer.Tick += (_, _) => HidePlayerBar();
@@ -99,6 +96,8 @@ public partial class MainWindow
             _lastMouse = at;
             ShowPlayerBar();
         };
+        // Out of the picture: no need to wait for the full time
+        VideoFrame.MouseLeave += (_, _) => { if (_barTimer.IsEnabled && !_fullscreen && !PlayerBox.IsMouseOver) HidePlayerBar(); };
         VideoFrame.MouseLeftButtonDown += (_, e) =>
         {
             _videoClicks = e.ClickCount == 1 ? 1 : _videoClicks > 0 ? e.ClickCount : 0;
@@ -122,19 +121,19 @@ public partial class MainWindow
         _barTimer.Stop();
         VideoFrame.Cursor = null;  // in the edit view too, otherwise the mouse pointer would stay invisible there
         if (Editing) return;
-        if (_isPlaying && _fullscreen) _barTimer.Start();
+        if (_isPlaying) _barTimer.Start();
         if (PlayerBar.IsHitTestVisible) return;  // is already there or is fading in
-        PlayerBar.IsHitTestVisible = true;
+        PlayerBar.IsHitTestVisible = PlayerClose.IsHitTestVisible = true;
         FadeBar(1, 120);
     }
 
-    /// <summary>Only in full screen while playing and when the control panel is not in use.</summary>
+    /// <summary>Only while playing and when the controls are not in use.</summary>
     private void HidePlayerBar()
     {
-        if (_fullscreen && (_dragging || PlayerBar.IsMouseOver || SpeedBox.IsDropDownOpen)) return;  // the timer asks again
+        if (_dragging || PlayerBar.IsMouseOver || PlayerClose.IsMouseOver || SpeedBox.IsDropDownOpen) return;  // the timer asks again
         _barTimer.Stop();
-        if (!_fullscreen) return;
-        PlayerBar.IsHitTestVisible = false;
+        if (!_isPlaying || Editing) return;
+        PlayerBar.IsHitTestVisible = PlayerClose.IsHitTestVisible = false;
         FadeBar(0, 250);
         VideoFrame.Cursor = Cursors.None;
     }
@@ -143,7 +142,7 @@ public partial class MainWindow
     {
         if (!Motion.Enabled)  // "Show animations" off: immediately
         {
-            foreach (var part in new FrameworkElement[] { PlayerBar, FullTitle })
+            foreach (var part in new FrameworkElement[] { PlayerBar, PlayerClose, FullTitle })
             {
                 part.BeginAnimation(OpacityProperty, null);
                 part.Opacity = opacity;
@@ -152,6 +151,7 @@ public partial class MainWindow
         }
         var fade = new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(milliseconds));
         PlayerBar.BeginAnimation(OpacityProperty, fade);
+        PlayerClose.BeginAnimation(OpacityProperty, fade);
         FullTitle.BeginAnimation(OpacityProperty, fade);
     }
 
@@ -162,47 +162,54 @@ public partial class MainWindow
         BigPlay.Visibility = _ended && !Editing && PlayerMessage.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ------------------------------------------------------------------ building the view: stage, picture size, list
+    // ------------------------------------------------------------------ building the view
 
     private readonly PlayerState _playerState = PlayerState.Load();
     private RecordingRow? _backdropRow;
     private bool _posterShown;  // Thumbnail still lies over the video
     private bool _ended;        // Clip has played to the end
 
+    private const double PlayerEdge = 56;  // above and below the window at the designed size, the buttons of the title bar stay free
+
     /// <summary>Arranges the parts for window, full screen or edit view.</summary>
     private void LayoutPlayer()
     {
         bool window = !Editing && !_fullscreen;
-        PlayerStage.Visibility = window ? Visibility.Visible : Visibility.Collapsed;
-        PlayerSide.Visibility = window && ListToggle.IsChecked == true && _viewRows.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        Visibility inWindow = window ? Visibility.Visible : Visibility.Collapsed;
+        PlayerShade.Visibility = PlayerShadeTop.Visibility = PlayerShadow.Visibility = PlayerFoot.Visibility = PlayerClose.Visibility = inWindow;
+        PlayerBar.Visibility = Editing ? Visibility.Collapsed : Visibility.Visible;
         FullTitle.Visibility = _fullscreen ? Visibility.Visible : Visibility.Collapsed;
-        ListToggle.Visibility = _fullscreen ? Visibility.Collapsed : Visibility.Visible;
-        // In a window below the video, in full screen floating inside it and a bit larger
-        Grid.SetRow(PlayerBar, _fullscreen ? 1 : 2);
-        PlayerBar.VerticalAlignment = _fullscreen ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
-        PlayerBar.Margin = _fullscreen ? new Thickness(36, 0, 36, 32) : new Thickness(0, 12, 0, 0);
-        // Only in full screen is there a dark area behind strip and buttons
-        BarSurface.Visibility = _fullscreen ? Visibility.Visible : Visibility.Collapsed;
-        BarContent.Margin = _fullscreen ? new Thickness(16, 14, 16, 8) : new Thickness(0);
-        PlayerBar.Height = _fullscreen ? 138 : 116;
-        PlayerBar.MaxWidth = _fullscreen ? 1300 : double.PositiveInfinity;
-        PlayerBar.LayoutTransform = _fullscreen ? new ScaleTransform(1.15, 1.15) : Transform.Identity;
+        // The editor has everything below the title bar, full screen the whole window
+        Grid.SetRow(PlayerView, Editing ? 2 : 0);
+        Grid.SetRowSpan(PlayerView, Editing ? 1 : 3);
+        PlayerSurface.CornerRadius = new CornerRadius(window ? 8 : 0);
+        PlayerSurface.SetResourceReference(Border.BackgroundProperty, Editing ? "FrameBrush" : "SheetBrush");
         FitVideo();
     }
 
-    /// <summary>In a window the video gets exactly its aspect ratio: no black bars, the stage is visible behind it.</summary>
+    /// <summary>The window gets the shape of the video as large as it fits, so there are no black bars; only an upright clip keeps a minimum width.</summary>
     private void FitVideo()
     {
-        double width = VideoSlot.ActualWidth, height = VideoSlot.ActualHeight;
+        double scale = _fullscreen ? 1.15 : Editing ? 1 : 1 + (_zoom - 1) * 0.6;
+        PlayerBar.LayoutTransform = PlayerFoot.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+        double width = PlayerView.ActualWidth, height = PlayerView.ActualHeight;
         if (Editing || _fullscreen || width < 1 || height < 1)
         {
-            VideoFrame.Width = VideoFrame.Height = double.NaN;
+            PlayerBox.Width = PlayerBox.Height = double.NaN;
             return;
         }
         double aspect = Player.NaturalVideoHeight > 0 ? (double)Player.NaturalVideoWidth / Player.NaturalVideoHeight
             : PlayerPoster.Source is BitmapSource { PixelHeight: > 0 } poster ? (double)poster.PixelWidth / poster.PixelHeight : 16 / 9.0;
-        VideoFrame.Width = Math.Floor(Math.Min(width, height * aspect));
-        VideoFrame.Height = Math.Floor(Math.Min(height, width / aspect));
+        double foot = PlayerFoot.Height * scale, widest = width - 48, tallest = height - 2 * PlayerEdge - foot;
+        double picture = Math.Min(tallest, widest / aspect);
+        PlayerBox.Width = Math.Round(Math.Max(picture * aspect, Math.Min(780 * scale, widest)));
+        PlayerBox.Height = Math.Round(picture + foot);
+    }
+
+    private void OnPlayerShade(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        ShowLibrary();
     }
 
     /// <summary>Short fade-in when opening from the gallery.</summary>
@@ -213,14 +220,14 @@ public partial class MainWindow
         var time = TimeSpan.FromMilliseconds(200);
         var scale = new ScaleTransform(1, 1);
         var grow = new DoubleAnimation(0.97, 1, time) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        VideoFrame.RenderTransformOrigin = new Point(0.5, 0.5);
-        VideoFrame.RenderTransform = scale;
+        PlayerBox.RenderTransformOrigin = new Point(0.5, 0.5);
+        PlayerBox.RenderTransform = scale;
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
         PlayerView.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, time) { FillBehavior = FillBehavior.Stop });
     }
 
-    /// <summary>Show the clip's thumbnail right away: sharp in the video's place, blurred as the stage behind it.</summary>
+    /// <summary>Show the clip's thumbnail right away: in the video's place.</summary>
     private void ShowBackdrop(RecordingRow row)
     {
         if (_backdropRow != null) _backdropRow.PropertyChanged -= OnBackdropRowChanged;
@@ -260,82 +267,6 @@ public partial class MainWindow
     {
         if (Math.Abs(VolumeBar.Value - _playerState.Volume) <= 0.001) return;
         _playerState.Volume = VolumeBar.Value;
-        _playerState.Save();
-    }
-
-    /// <summary>"More clips" list: the same selection and order as in the gallery.</summary>
-    private void UpdatePlayerList()
-    {
-        int index = CurrentIndex();
-        int before = PlayerList.SelectedIndex;
-        if (!ReferenceEquals(PlayerList.ItemsSource, _viewRows)) PlayerList.ItemsSource = _viewRows;
-        PlayerList.SelectedIndex = index;
-        GlidePlayerMark(before, index);
-        PlayerListCount.Text = index >= 0 ? L.F("{0} von {1}", index + 1, _viewRows.Count) : "";
-        if (index < 0) return;
-        var (rows, current) = (_viewRows, _viewRows[index]);
-        Dispatcher.BeginInvoke(() =>
-        {
-            PlayerList.ScrollIntoView(rows[Math.Min(index + 3, rows.Count - 1)]);  // the next clips should be visible too
-            PlayerList.ScrollIntoView(current);
-        }, DispatcherPriority.Background);
-    }
-
-    /// <summary>The marking in "More clips" glides from the previous to the new entry.</summary>
-    private void GlidePlayerMark(int before, int now)
-    {
-        if (before < 0 || now < 0 || before == now || !Motion.Enabled || !PlayerList.IsVisible) return;
-        PlayerList.UpdateLayout();
-        if (PlayerList.ItemContainerGenerator.ContainerFromIndex(before) is not ListBoxItem from || PlayerList.ItemContainerGenerator.ContainerFromIndex(now) is not ListBoxItem to) return;
-        Motion.Glide(to.Template.FindName("Back", to) as FrameworkElement, from, to, PlayerList, false, 0, 200);
-    }
-
-    /// <summary>
-    /// A click on an entry opens the clip directly. Cause of the earlier bug: the entries were not focusable, but a ListBoxItem
-    /// only selects itself on click if it gets the focus – the selection (and with it the switch) did not happen.
-    /// </summary>
-    private void OnPlayerListClick(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton != MouseButton.Left || ItemRowOf(e.OriginalSource as DependencyObject) is not { } row) return;
-        OpenPlayerFromList(row);
-    }
-
-    /// <summary>
-    /// Keyboard in the list: Up/Down, Home/End, PgUp/PgDn only move the marking (the ListBox does that itself; OnWindowKeyDown passes these
-    /// keys through for it), Enter or Space opens the clip and keeps the focus in the list. On the clip currently playing, Space toggles play/pause.
-    /// </summary>
-    private void OnPlayerListKey(object sender, KeyEventArgs e)
-    {
-        if (e.Key is not (Key.Enter or Key.Space) || ItemRowOf(e.OriginalSource as DependencyObject) is not { } row) return;
-        e.Handled = true;
-        if (row.FilePath == _currentRow?.FilePath)
-        {
-            if (e.Key == Key.Space) OnPlayPause(this, e);
-            return;
-        }
-        OpenPlayer(row);
-        // OpenPlayer moves the focus into the player; when browsing with the keyboard it should stay in the list
-        Dispatcher.BeginInvoke(() => (PlayerList.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem)?.Focus(), DispatcherPriority.Background);
-    }
-
-    private static RecordingRow? ItemRowOf(DependencyObject? node)
-    {
-        while (node != null && node is not ListBoxItem) node = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
-        return (node as ListBoxItem)?.DataContext as RecordingRow;
-    }
-
-    private void OpenPlayerFromList(RecordingRow row)
-    {
-        if (row.FilePath != _currentRow?.FilePath) OpenPlayer(row);
-    }
-
-    private void OnListToggled(object sender, RoutedEventArgs e)
-    {
-        if (DialogHost == null) return;  // Events while the XAML loads
-        LayoutPlayer();
-        bool show = ListToggle.IsChecked == true;
-        if (_playerState.ShowList == show) return;
-        _playerState.ShowList = show;
         _playerState.Save();
     }
 
@@ -388,9 +319,9 @@ public partial class MainWindow
 
     private void UpdateVideoCorners()
     {
-        double radius = _fullscreen || Editing ? 0 : 12;
-        VideoEdge.Visibility = radius > 0 ? Visibility.Visible : Visibility.Collapsed;
-        VideoContent.Clip = new RectangleGeometry(new Rect(VideoContent.RenderSize), radius, radius);
+        double radius = _fullscreen || Editing ? 0 : 8;
+        // Only the top corners: below the picture the foot follows
+        VideoContent.Clip = new RectangleGeometry(new Rect(0, 0, VideoContent.ActualWidth, VideoContent.ActualHeight + radius), radius, radius);
     }
 
     private void OnSeekHover(object sender, MouseEventArgs e) => ShowSeekPreview(e.GetPosition(SeekBar).X);
@@ -415,13 +346,13 @@ public partial class MainWindow
         if (_previewStrip is { } strip)
         {
             int width = strip.PixelWidth / StripCount, index = Math.Min(StripCount - 1, (int)(part * StripCount));
-            SeekPreviewImage.Source = new CroppedBitmap(strip, new Int32Rect(index * width, 0, width, strip.PixelHeight));
+            SeekPreviewImage.ImageSource = new CroppedBitmap(strip, new Int32Rect(index * width, 0, width, strip.PixelHeight));
         }
         else
         {
-            SeekPreviewImage.Source = null;
+            SeekPreviewImage.ImageSource = null;
         }
-        SeekPreviewImage.Visibility = _previewStrip != null ? Visibility.Visible : Visibility.Collapsed;
+        SeekPreviewFrame.Visibility = _previewStrip != null ? Visibility.Visible : Visibility.Collapsed;
         SeekPreview.Visibility = Visibility.Visible;
         SeekPreview.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double half = SeekPreview.DesiredSize.Width / 2;
@@ -434,7 +365,6 @@ public partial class MainWindow
     {
         _previewStrip = null;
         _previewPath = null;
-        SeekFilm.SetStrip(null, 0);
         SeekPreview.Visibility = Visibility.Collapsed;
     }
 
@@ -446,7 +376,7 @@ public partial class MainWindow
         if (_currentPath == path && !Editing) LoadSeekPreview();
     }
 
-    /// <summary>Frames for filmstrip and preview; created the first time, then from the cache.</summary>
+    /// <summary>Frames for the preview above the seek line; created the first time, then from the cache.</summary>
     private async void LoadSeekPreview()
     {
         if (_currentPath is not { } path || _previewPath == path) return;
@@ -465,7 +395,6 @@ public partial class MainWindow
         {
             if (_previewPath != path) return;  // meanwhile another clip or player closed
             _previewStrip = strip;
-            SeekFilm.SetStrip(strip, StripCount);
             if (strip != null && _posterShown && PlayerPoster.Source == null)  // Windows had no thumbnail
                 SetBackdrop(new CroppedBitmap(strip, new Int32Rect(StripCount / 2 * (strip.PixelWidth / StripCount), 0, strip.PixelWidth / StripCount, strip.PixelHeight)));
             if (SeekPreview.Visibility == Visibility.Visible) ShowSeekPreview(Mouse.GetPosition(SeekBar).X);  // resting mouse
@@ -557,17 +486,6 @@ public partial class MainWindow
         int target = index + delta;
         if (index < 0 || target < 0 || target >= _viewRows.Count) return;
         OpenPlayer(_viewRows[target]);
-    }
-
-    private void OnPrevClip(object sender, RoutedEventArgs e) => GoRelative(-1);
-    private void OnNextClip(object sender, RoutedEventArgs e) => GoRelative(1);
-
-    private void UpdateNavButtons()
-    {
-        int index = CurrentIndex();
-        PrevButton.IsEnabled = index > 0;
-        NextButton.IsEnabled = index >= 0 && index < _viewRows.Count - 1;
-        UpdatePlayerList();
     }
 
     // ------------------------------------------------------------------ favorites, rename, delete, copy
@@ -768,20 +686,9 @@ public partial class MainWindow
     {
         // _shotFull: the large view of a screenshot holds full screen, then the player stays untouched
         if (on == _fullscreen || _shotFull || DialogHost == null || (on && Editing)) return;
-        if (on) _savedMargin = PlayerView.Margin;
         SwitchWindowFullscreen(on);
-        if (on)
-        {
-            PlayerHeader.Visibility = Visibility.Collapsed;
-            PlayerView.Margin = new Thickness(0);
-            VideoFrame.CornerRadius = new CornerRadius(0);
-        }
-        else
-        {
-            PlayerHeader.Visibility = Visibility.Visible;
-            PlayerView.Margin = _savedMargin;
-            VideoFrame.ClearValue(Border.CornerRadiusProperty);
-        }
+        if (on) VideoFrame.CornerRadius = new CornerRadius(0);
+        else VideoFrame.ClearValue(Border.CornerRadiusProperty);
         LayoutPlayer();
         UpdateVideoCorners();
         ShowPlayerBar();

@@ -37,7 +37,6 @@
   "Löschen (Papierkorb)": "Delete (Recycle Bin)",
   "Löschen": "Delete",
   "Zurück zur Galerie": "Back to gallery",
-  "Zurück zur Galerie (Esc)": "Back to gallery (Esc)",
   "Rückgängig": "Undo",
   "Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
   "Wiederholen##Schritt": "Redo",
@@ -50,10 +49,6 @@
   "Auflösung und Bildrate des Originals": "Resolution and frame rate of the original",
   "Programm:": "Program:",
   "Abspielposition": "Playback position",
-  "Vorheriger Clip": "Previous clip",
-  "Vorheriger Clip (Bild↑)": "Previous clip (Page Up)",
-  "Nächster Clip": "Next clip",
-  "Nächster Clip (Bild↓)": "Next clip (Page Down)",
   "Abspielen / Pause": "Play / Pause",
   "Abspielen / Pause (Leertaste)": "Play / Pause (Space)",
   "5 Sekunden zurück": "Back 5 seconds",
@@ -411,8 +406,6 @@
   "nicht belegt": "not set",
   "Weitere Aktionen": "More actions",
   "Tags dieses Clips bearbeiten": "Edit this clip's tags",
-  "Weitere Clips": "More clips",
-  "Weitere Clips ein/aus (N)": "Show or hide more clips (N)",
   "{0} von {1}": "{0} of {1}",
   "Wiederholen an": "Loop on",
   "Wiederholen aus": "Loop off",
@@ -1682,5 +1675,7 @@
   "Steht dort direkt daneben, wird verschlüsselt gespeichert": "Right next to it there, stored encrypted",
   "Welcher Chip das Video komprimiert": "Which chip compresses the video",
   "Kein Hardware-Encoder gefunden, es wird x264 verwendet": "No hardware encoder found, x264 is used",
-  "Verfügbar: {0}": "Available: {0}"
+  "Verfügbar: {0}": "Available: {0}",
+  "Schließen (Esc)": "Close (Esc)",
+  "{0} um {1}": "{0} at {1}"
 }

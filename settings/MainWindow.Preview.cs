@@ -30,7 +30,7 @@ public partial class MainWindow
         };
         Deactivated += (_, _) => StopPreview();
         StateChanged += (_, _) => StopPreview();
-        LibraryView.IsVisibleChanged += (_, _) => StopPreview();
+        WatchGallery(StopPreview);
         Closing += (_, e) =>
         {
             if (!e.Cancel) StopPreview();

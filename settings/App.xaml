@@ -1261,7 +1261,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="Slider">
             <Grid Background="Transparent">
-              <Border x:Name="Rail" Height="4" CornerRadius="3" Background="#59FFFFFF" VerticalAlignment="Center"/>
+              <Border x:Name="Rail" Height="4" CornerRadius="2" Background="#59FFFFFF" VerticalAlignment="Center"/>
               <Track x:Name="PART_Track">
                 <Track.DecreaseRepeatButton>
                   <!-- Stretch is required: the theme's default style aligns left, the fill would then stay 7 pixels wide -->
@@ -1269,7 +1269,7 @@
                     <RepeatButton.Template>
                       <ControlTemplate TargetType="RepeatButton">
                         <Grid Background="Transparent">
-                          <Border x:Name="Fill" Height="4" CornerRadius="3" Margin="0,0,-7,0" VerticalAlignment="Center"
+                          <Border x:Name="Fill" Height="4" CornerRadius="2" Margin="0,0,-7,0" VerticalAlignment="Center"
                                   Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Slider}}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -1285,7 +1285,7 @@
                   <Thumb x:Name="Grip" Width="14" Height="14" Cursor="Hand">
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Border CornerRadius="5" Background="White"/>
+                        <Ellipse Fill="White"/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -1312,18 +1312,20 @@
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="Width" Value="38"/>
       <Setter Property="Height" Value="38"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="5" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Background="{TemplateBinding Background}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceRaisedBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="#4DFFFFFF"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4"/>
@@ -1333,66 +1335,15 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- Seek bar of the player: lies over the frames (FilmTrack). The played part is slightly tinted in the accent and underlined, the rest dimmed -->
-    <Style x:Key="PlayerSeek" TargetType="Slider" BasedOn="{StaticResource Range}">
-      <Setter Property="Focusable" Value="False"/>
+    <!-- Seek line of the player in the picture: played part in the accent color -->
+    <Style x:Key="PlayerSeek" TargetType="Slider" BasedOn="{StaticResource PlayerRange}">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Slider">
-            <Grid Background="Transparent">
-              <Track x:Name="PART_Track">
-                <Track.DecreaseRepeatButton>
-                  <RepeatButton Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="Slider.DecreaseLarge">
-                    <RepeatButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Grid Background="Transparent"/>
-                      </ControlTemplate>
-                    </RepeatButton.Template>
-                  </RepeatButton>
-                </Track.DecreaseRepeatButton>
-                <Track.Thumb>
-                  <Thumb Width="14">
-                    <Thumb.Template>
-                      <ControlTemplate TargetType="Thumb">
-                        <Grid Background="Transparent" Margin="0,-3">
-                          <Rectangle Width="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
-                          <Ellipse x:Name="Knob" Width="14" Height="14" VerticalAlignment="Top" Margin="0,-4,0,0" Fill="White" Opacity="0"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                          <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Slider}}" Value="True">
-                            <Setter TargetName="Knob" Property="Opacity" Value="1"/>
-                          </DataTrigger>
-                        </ControlTemplate.Triggers>
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Track.Thumb>
-                <Track.IncreaseRepeatButton>
-                  <RepeatButton Focusable="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="Slider.IncreaseLarge">
-                    <RepeatButton.Template>
-                      <ControlTemplate TargetType="RepeatButton">
-                        <Border CornerRadius="0,5,5,0" Margin="-7,0,0,0" Background="#A80E0E0E"/>
-                      </ControlTemplate>
-                    </RepeatButton.Template>
-                  </RepeatButton>
-                </Track.IncreaseRepeatButton>
-              </Track>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="PART_Track" Property="Visibility" Value="Hidden"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
     </Style>
     <!-- "Edit" button in the player: primary action, looks like BtnPrimary but is a toggle -->
     <Style x:Key="PlayerEdit" TargetType="ToggleButton">
       <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Height" Value="38"/>
+      <Setter Property="Height" Value="36"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
@@ -1410,17 +1361,16 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- Small "+ Tag" button next to the details, without a box -->
-    <!-- Surface only under the mouse -->
+    <!-- Small "+ Tag" button next to the tags -->
     <Style x:Key="PlayerTagBtn" TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-      <Setter Property="Height" Value="22"/>
+      <Setter Property="Height" Value="24"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="5" Padding="7,0" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="5" Padding="9,0" Background="{StaticResource ControlBrush}">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="0,1,5,0"/>
                 <TextBlock Text="{local:T 'Tag##Knopf'}" FontSize="12" FontWeight="SemiBold"/>
@@ -1428,37 +1378,8 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <!-- Entry of the "More clips" list: borderless; the current clip has a surface and its title in the accent color -->
-    <Style x:Key="PlayerClip" TargetType="ListBoxItem">
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-      <!-- Focusable: a ListBoxItem only selects itself on click if it gets the focus (otherwise "nothing happens"); arrows and Enter work this way too -->
-      <Setter Property="Focusable" Value="True"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="ToolTip" Value="{Binding Tip}"/>
-      <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Bd" CornerRadius="5" Padding="6" Margin="0,0,8,4" Background="Transparent">
-              <ContentPresenter/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PanelBrush}"/>
-              </Trigger>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PanelBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1509,6 +1430,7 @@
       <Setter Property="FontSize" Value="16"/>
       <Setter Property="Width" Value="38"/>
       <Setter Property="Height" Value="38"/>
+      <Setter Property="Foreground" Value="White"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
@@ -1520,7 +1442,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2412,8 +2334,8 @@
       </Setter>
     </Style>
     <Style x:Key="PlayerCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-      <Setter Property="Width" Value="58"/>
-      <Setter Property="Height" Value="38"/>
+      <Setter Property="Width" Value="64"/>
+      <Setter Property="Height" Value="32"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Template">
@@ -2424,7 +2346,7 @@
                             IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource ControlBrush}"/>
+                    <Border x:Name="Bd" CornerRadius="5" Background="#B3161616"/>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True">
                         <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
@@ -2436,8 +2358,9 @@
                   </ControlTemplate>
                 </ToggleButton.Template>
               </ToggleButton>
-              <ContentPresenter IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+              <ContentPresenter IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0"
                                 Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+              <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="White" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,1,9,0" IsHitTestVisible="False"/>
               <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" local:DropDown.Place="AboveCenter"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                 <local:SoftShadow Room="True" local:Motion.PopIn="True">

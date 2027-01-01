@@ -54,7 +54,7 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 - **UI** (`settings\wrenclip.exe`, dark design): The **gallery** is the start page – recordings and clips in the
   destination folder as tiles with thumbnail and duration, with a type filter (All/Clips/Recordings), search (`Ctrl+K`) and sorting. Above them are the
   newest clip and Replay with its fill level, “Save clip” and “Start recording”. A
-  click opens the built-in player (Esc = back). When the mouse is over a tile, the clip plays there as a preview: at the bottom a
+  click opens the built-in player in a window above the gallery (Esc = back). When the mouse is over a tile, the clip plays there as a preview: at the bottom a
   bar for skipping through, at the top right the sound button (applies to all previews and is remembered); all actions of a clip are behind the three dots next to the title
   (or on right-click). Transitions are lightly animated; if “Animation effects” is off in Windows, that is dropped. The tabs at the top lead to
   **Favorites**, **Screenshots**, **Uploads** (YouTube uploads) and **Settings** (Recording, Audio, Replay, Output, Screenshots, YouTube, Overlay, Hotkeys, General, Updates, Debug).
@@ -76,10 +76,11 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
   `Esc` goes back. The image editor has the same design as the rest of the program.
 - **Scrubbing:** While you drag on a bar (preview, player, editor), a dedicated frame reader in the core
   (`wrenclip.exe --scrub`) delivers the pictures; the video only jumps when you let go.
-- **Player:** Behind the video is the blurred thumbnail, below the video the control panel with a
-  filmstrip as seek bar, on the right the “More clips” list (`N` hides it). Hotkeys: Space
+- **Player:** A window over the gallery, in the shape of the video. The controls lie in the picture and disappear while the
+  clip plays and the mouse rests; above the seek line you see the picture for the position under the mouse. Below the picture are title,
+  tags, “Share”, “YouTube” and “Edit”. The X, `Esc` or a click next to the window closes it, the gallery stays where it was. Hotkeys: Space
   play, ←/→ ±5 s (with Shift ±1 s), ↑/↓ volume, `M` mute, `L` loop, `F` full screen, `E` edit, `T` tags, Home to the
-  start, Page Up/Down previous/next clip, `Esc` back. If the “More clips” list has focus, ↑/↓ only move the highlight; Enter or Space opens the clip (focus stays in the list), as does a click. WrenClip remembers the volume.
+  start, Page Up/Down previous/next clip. WrenClip remembers the volume.
 - **Your own tags:** Via “Tags…” in the context menu, the tag button on the tile, `T` or “+ Tag” in the player you can
   create and assign your own tags with a color. The chip row above the gallery filters (all selected tags must
   match), and the search also finds tag names. The video files stay

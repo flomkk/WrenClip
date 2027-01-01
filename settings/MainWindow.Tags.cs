@@ -32,12 +32,12 @@ public partial class MainWindow
         // Consumed after release: otherwise a click that only closes a context menu opens the tile below
         ScreenshotsView.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => _cardPressed = false), true);
         LibraryView.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => _cardPressed = false), true);
-        LibraryView.IsVisibleChanged += (_, _) =>
+        WatchGallery(() =>
         {
-            if (!LibraryView.IsVisible || !_tagsDirty) return;
+            if (!GalleryFree || !_tagsDirty) return;
             _tagsDirty = false;
             Dispatcher.BeginInvoke(ApplyGalleryFilter);
-        };
+        });
         TagFilters.ShowHidden = hidden => _moreTags.Content = _tagBarExpanded ? L.T("Weniger anzeigen") : L.F("+{0} weitere", hidden);
         // Every opened clip (previous/next too) sets the title: then show the chips of the new clip
         System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(NowPlayingTitle, (_, _) => UpdatePlayerTags());

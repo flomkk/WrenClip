@@ -47,10 +47,8 @@ public partial class MainWindow
         if (EditHeader == null || EditArea == null || DialogHost == null) return;
         bool on = Editing;
         if (on) SetFullscreen(false);
-        Visibility shown = on ? Visibility.Visible : Visibility.Collapsed, hidden = on ? Visibility.Collapsed : Visibility.Visible;
+        Visibility shown = on ? Visibility.Visible : Visibility.Collapsed;
         EditHeader.Visibility = EditMonitorHead.Visibility = EditTransport.Visibility = EditInspector.Visibility = EditArea.Visibility = shown;
-        PlayerHeader.Visibility = PlayerBar.Visibility = hidden;
-        PlayerView.Margin = on ? new Thickness(0) : new Thickness(18, 14, 18, 16);
         UpdateSheet();
         VideoFrame.Margin = new Thickness(0);  // in the edit view flush with the area of the monitor
         if (on)
@@ -61,7 +59,7 @@ public partial class MainWindow
         {
             _editRun++;
             HideLoading(immediately: true);
-            if (_currentRow?.FilePath == _currentPath) LoadSeekPreview();  // The player's filmstrip, if it is still missing
+            if (_currentRow?.FilePath == _currentPath) LoadSeekPreview();  // The player's preview frames, if they are still missing
             CropArea.Set(new Rect(0, 0, 1, 1), false);
             FadeShade.Opacity = 0;
             HideEffects();
@@ -1941,7 +1939,6 @@ public partial class MainWindow
         await RefreshRecordingsAsync();  // the new clip appears in the gallery
         if (suggested && _editFile == source && _currentRow != null) SuggestExportName(row);
         if (_currentRow?.FilePath == source) _currentRow = _allRecordings.FirstOrDefault(r => r.FilePath == source) ?? _currentRow;
-        UpdateNavButtons();
     }
 
     /// <summary>Clean up a half file after an error or a crash of the helper. The name was free before, so it is ours.</summary>

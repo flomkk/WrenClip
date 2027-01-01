@@ -1349,7 +1349,7 @@ public partial class MainWindow : Window, IDialogHost
         if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !_fullscreen && !Editing)  // in the edit view: split
         {
             e.Handled = true;
-            if (GalleryInFront && LibraryView.Visibility == Visibility.Visible) FocusSearch();
+            if (GalleryInFront && PlayerView.Visibility != Visibility.Visible) FocusSearch();
             else Leave(() =>
             {
                 ShowView(false);
@@ -1371,9 +1371,6 @@ public partial class MainWindow : Window, IDialogHost
             e.Handled = true;
             return;
         }
-        // Focus in "More clips": Up/Down, Home/End, PgUp/PgDn, Enter and Space belong to the list and not to the player as well
-        if (Keyboard.FocusedElement is ListBoxItem listed && ItemsControl.ItemsControlFromItemContainer(listed) == PlayerList &&
-            e.Key is Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter or Key.Space) return;
         // While typing in a text box (search, name of the crop) letters are not player hotkeys
         if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase && e.Key != Key.Escape) return;
         // Held Space: it may only just have opened the tile and should not pause right away again
@@ -1717,19 +1714,16 @@ public partial class MainWindow : Window, IDialogHost
         StopPreview();
         LeaveClip();
         _currentRow = row;
-        PlayerHeader.DataContext = row;
+        PlayerFoot.DataContext = row;
         NowPlayingTitle.Text = row.DisplayTitle;
         NowPlayingTitle.ToolTip = row.DisplayTitle;
         PlayerEdited.DataContext = row;
         NowPlayingInfo.ToolTip = row.Name;
-        NowPlayingInfo.Text = row.DateTimeText + ", " + row.SizeText;  // the resolution arrives once the video is opened
+        NowPlayingInfo.Text = L.F("{0} um {1}", Lang.Day(row.Modified), Lang.Clock(row.Modified)) + ", " + row.SizeText;  // the resolution arrives once the video is opened
         UpdateFavoriteButton();
         UpdatePlayerTags();
         ResetEdit();
-        LibraryView.Visibility = Visibility.Collapsed;
         if (PlayerView.Visibility != Visibility.Visible) EnterPlayer();
-        ShowSideBar();
-        UpdateNavButtons();
         ShowBackdrop(row);
         LayoutPlayer();
         PlayerView.Focus();  // away from the search box, otherwise Space and hotkeys land there
@@ -1915,16 +1909,8 @@ public partial class MainWindow : Window, IDialogHost
         if (_backdropRow != null) _backdropRow.PropertyChanged -= OnBackdropRowChanged;  // do not hold on to the row
         _backdropRow = null;
         ResetEdit();
-        if (PlayerView == null || LibraryView == null) return;
-        bool fromPlayer = PlayerView.Visibility == Visibility.Visible;
+        if (PlayerView == null) return;
         PlayerView.Visibility = Visibility.Collapsed;
-        LibraryView.Visibility = Visibility.Visible;
-        ShowSideBar();
-        if (fromPlayer)  // back to the gallery: fade in softly instead of switching hard
-        {
-            Motion.Enter(LibraryView, 8, 200);
-            Motion.Enter(SideBar, 0, 200);
-        }
         if (KeyboardInUse) _returnFocus?.Focus();  // has no effect if the list has been rebuilt meanwhile
         _returnFocus = null;
     }
@@ -2008,7 +1994,7 @@ public partial class MainWindow : Window, IDialogHost
         SeekBar.Maximum = _duration?.TotalSeconds ?? 1;
         UpdateTimeText(TimeSpan.Zero);
         if (_currentRow is { } row && Player.NaturalVideoWidth > 0)
-            NowPlayingInfo.Text = row.DateTimeText + ", " + row.SizeText + $", {Player.NaturalVideoWidth}×{Player.NaturalVideoHeight}";
+            NowPlayingInfo.Text = L.F("{0} um {1}", Lang.Day(row.Modified), Lang.Clock(row.Modified)) + ", " + row.SizeText + $", {Player.NaturalVideoWidth} × {Player.NaturalVideoHeight}";
         FitVideo();
         _mediaReady.TrySetResult();  // StartEditing is waiting for this
         if (!Editing) return;

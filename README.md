@@ -64,9 +64,9 @@ until you decide otherwise.
 <summary><b>More pictures: player, overlay, Replay settings, hotkeys, screenshots</b></summary>
 <br>
 
-**Player** with a filmstrip for skipping through
+**Player** as a window over the gallery
 
-<p><img src="docs/images/player.jpg" alt="Player with filmstrip and the list of more clips" width="100%"></p>
+<p><img src="docs/images/player.jpg" alt="Player with the controls in the picture" width="100%"></p>
 
 **Overlay** as a card, a bar or text only
 
