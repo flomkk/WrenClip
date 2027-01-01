@@ -1,22 +1,18 @@
 {
-    "version":  "0.7.1",
+    "version":  "0.7.2",
     "security":  "",
-    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.1/WrenClip-Update.exe",
+    "url":  "https://github.com/flomkk/WrenClip/releases/download/v0.7.2/WrenClip-Update.exe",
     "size":  67623936,
-    "sha256":  "ecc726d94bafb5b47a1aff3308952cd2bbdb54d30b7bc6244edacf066daf1076",
-    "signature":  "NeM1HQjjU9oH8ItSZh85kZWE+wukcimRzDOm2sc3vHHupaCZrabYj/wrHBMyNOi3KhjfCUL69kzlK1djxJsM0w==",
+    "sha256":  "86c827744edc2e84aa5f6a740df2ebc60857c60a1dcd9146aeb67957b131bc2c",
+    "signature":  "CfUc6ACJ28aeeflG//MJM1xR5S3U/XGbPWeOQWgw4OFuXXn/ORQqLfyLco/nUtkpY1KiaZUU97cpqf5BcyMpJg==",
     "notes":  {
                   "de":  [
-                             "„Beenden“ im Tray-Menü schließt jetzt das ganze Programm, auch wenn das Fenster offen ist",
-                             "Ist ein Filter oder Menü offen, öffnet ein Klick auf das nächste es direkt, vorher waren zwei Klicks nötig",
-                             "Knöpfe in kleinen Menüs, zum Beispiel „Replay einstellen“, heben sich besser vom Hintergrund ab"
+                             "Öffnest du WrenClip über das angeheftete Symbol in der Taskleiste, startet der Recorder wieder mit, und das Replay auch, wenn es automatisch starten soll"
                          ],
                   "en":  [
-                             "Exit in the tray menu now closes the whole program, even while its window is open",
-                             "While a filter or menu is open, one click opens the next one directly, before it took two clicks",
-                             "Buttons in small menus, such as \"Replay settings\", stand out better from the background"
+                             "Opening WrenClip from its pinned taskbar icon starts the recorder again, and the replay too if it is set to start automatically"
                          ]
               },
-    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.1",
-    "published":  "2027-01-01T20:46:58Z"
+    "page":  "https://github.com/flomkk/WrenClip/releases/tag/v0.7.2",
+    "published":  "2027-01-01T21:02:48Z"
 }
