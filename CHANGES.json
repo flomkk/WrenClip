@@ -1,12 +1,10 @@
 {
   "de": [
-    "Die Einrichtung beim ersten Start ist neu: im aktuellen Design, eine Frage pro Seite, mit großen Karten zum Anklicken",
-    "Beim Aussuchen siehst du deine Bildschirme und offenen Programme live, und die Programmnamen sind gut lesbar",
-    "Anleitung und README sind auf dem neuesten Stand"
+    "Listen, Menüs und Tooltips öffnen sich nie mehr über das Fenster hinaus: Bei wenig Platz klappen sie zur anderen Seite auf oder lassen sich scrollen",
+    "Ein schneller zweiter Rechtsklick öffnet das Menü immer direkt am Mauszeiger"
   ],
   "en": [
-    "The setup of the first start is new: in the current design, one question per page, with large cards to click",
-    "While choosing you see your screens and open programs live, and the program names are easy to read",
-    "Guide and README are up to date"
+    "Lists, menus and tooltips never open beyond the window anymore: with little room they open to the other side or can be scrolled",
+    "A quick second right-click always opens the menu right at the pointer"
   ]
 }
