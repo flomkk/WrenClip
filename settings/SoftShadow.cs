@@ -253,6 +253,7 @@ public static class DropDown
         if (d is not Popup popup || e.NewValue is not string place) return;
         popup.Placement = PlacementMode.Custom;
         popup.CustomPopupPlacementCallback = Callback(place, popup, () => popup.PlacementTarget ?? VisualTreeHelper.GetParent(popup) as UIElement);
+        MenuSwitch.Add(popup);
     }));
 
     public static string? GetPlace(DependencyObject d) => (string?)d.GetValue(PlaceProperty);

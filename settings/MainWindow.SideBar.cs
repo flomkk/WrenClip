@@ -13,7 +13,7 @@ public partial class MainWindow
 {
     private const double SideWidth = 236;
     private int _sideVersion;
-    private DateTime _menuClosed;
+    private readonly Dictionary<Popup, DateTime> _menuClosed = [];
 
     /// <summary>Once, in the constructor.</summary>
     private void WireSideBar()
@@ -24,7 +24,7 @@ public partial class MainWindow
         {
             menu.Closed += (_, _) =>
             {
-                _menuClosed = DateTime.UtcNow;
+                _menuClosed[menu] = DateTime.UtcNow;
                 _cardPressed = false;  // the release after closing is not a click on the tile below
             };
             menu.Child.PreviewKeyDown += (_, e) =>
@@ -176,15 +176,14 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ filters above the gallery
 
-    private void OnTagsMenu(object sender, RoutedEventArgs e)
-    {
-        // The click on the button has already closed the open menu: do not reopen it right away
-        if (DateTime.UtcNow - _menuClosed > TimeSpan.FromMilliseconds(250)) TagsMenu.IsOpen = true;
-    }
+    private void OnTagsMenu(object sender, RoutedEventArgs e) => OpenMenu(TagsMenu);
 
-    private void OnReplayMore(object sender, RoutedEventArgs e)
+    private void OnReplayMore(object sender, RoutedEventArgs e) => OpenMenu(ReplayMenu);
+
+    /// <summary>The click on its own button has already closed the open menu: do not reopen it right away.</summary>
+    private void OpenMenu(Popup menu)
     {
-        if (DateTime.UtcNow - _menuClosed > TimeSpan.FromMilliseconds(250)) ReplayMenu.IsOpen = true;
+        if (DateTime.UtcNow - _menuClosed.GetValueOrDefault(menu) > TimeSpan.FromMilliseconds(250)) menu.IsOpen = true;
     }
 
     private void OnReplaySettings(object sender, RoutedEventArgs e)
