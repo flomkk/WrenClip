@@ -1023,6 +1023,19 @@ public partial class MainWindow : Window, IDialogHost
             }
         }
 
+        /// <summary>Open in the editor: marked in its library.</summary>
+        public bool InEdit
+        {
+            get => _inEdit;
+            set
+            {
+                if (_inEdit == value) return;
+                _inEdit = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(InEdit)));
+            }
+        }
+
+        private bool _inEdit;
         private bool _isPicked;
         private DateTime? _edited;
         public bool WasEdited => _edited != null;

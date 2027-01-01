@@ -472,21 +472,22 @@
     <Style x:Key="EdSegBox" TargetType="Border">
       <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Padding" Value="2"/>
-      <Setter Property="Height" Value="34"/>
-      <Setter Property="Background" Value="{StaticResource InputBrush}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource InputBrush}"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Background" Value="{StaticResource SegBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource SegBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style x:Key="EdSeg" TargetType="RadioButton">
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Padding" Value="10,0"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="5" Padding="2,0" Background="Transparent">
+            <Border x:Name="Bd" CornerRadius="4" Padding="{TemplateBinding Padding}" Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -495,8 +496,8 @@
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
-                <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SegOnBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4"/>
@@ -507,55 +508,24 @@
       </Setter>
     </Style>
     <Style x:Key="EdBtn" TargetType="Button" BasedOn="{StaticResource Btn}">
-      <Setter Property="MinHeight" Value="34"/>
-      <Setter Property="Height" Value="34"/>
-      <Setter Property="MinWidth" Value="34"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="MinWidth" Value="30"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Margin" Value="0"/>
       <Setter Property="Focusable" Value="False"/>
     </Style>
     <Style x:Key="EdBtnRemove" TargetType="Button" BasedOn="{StaticResource BtnRemove}">
-      <Setter Property="MinHeight" Value="34"/>
-      <Setter Property="Height" Value="34"/>
-      <Setter Property="MinWidth" Value="34"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="MinWidth" Value="30"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Margin" Value="0"/>
       <Setter Property="Focusable" Value="False"/>
     </Style>
-    <Style x:Key="EdToggle" TargetType="ToggleButton">
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Height" Value="34"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Focusable" Value="False"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ToggleButton">
-            <Border x:Name="Bd" CornerRadius="5" Padding="13,0" Background="{StaticResource ControlBrush}"
-                    BorderBrush="{StaticResource ControlBrush}" BorderThickness="2">
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,1,8,0" Visibility="Collapsed"/>
-                <ContentPresenter VerticalAlignment="Center"/>
-              </StackPanel>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource StrokeStrongBrush}"/>
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
+
     <!-- Spacing in the page area: 24 between groups (14 below the last row + 10 above the heading), 14 between rows, 8 from label to control -->
     <Style x:Key="EdHead" TargetType="TextBlock">
       <Setter Property="FontSize" Value="13"/>
@@ -565,19 +535,19 @@
     </Style>
     <Style x:Key="EdLabel" TargetType="TextBlock">
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- Editor view laid out like Premiere Pro: panels, tabs, icon buttons, tools, grab edges -->
     <Style x:Key="EdPanel" TargetType="Border">
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Background" Value="{StaticResource EdPanelBrush}"/>
     </Style>
     <Style x:Key="EdTab" TargetType="RadioButton">
-      <Setter Property="Padding" Value="2,0"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Padding" Value="9,0"/>
+      <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -587,7 +557,7 @@
           <ControlTemplate TargetType="RadioButton">
             <Grid Background="Transparent">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-              <Border x:Name="Bar" Height="2" Margin="8,0" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+              <Border x:Name="Bar" Height="2" Margin="0" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -595,6 +565,178 @@
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Tab of the library: icon above the name (Tag), the chosen one underlined -->
+    <Style x:Key="EdLibTab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid Background="Transparent" MinWidth="48">
+              <StackPanel VerticalAlignment="Center" Margin="4,0">
+                <ContentPresenter x:Name="Icon" HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                <TextBlock Text="{TemplateBinding Tag}" FontSize="11.5" FontWeight="Medium" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+              </StackPanel>
+              <Border x:Name="Bar" Height="2" VerticalAlignment="Bottom" Margin="0,0,0,-1" Background="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Icon" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Filter above the tiles of the library -->
+    <Style x:Key="EdChip" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bd" CornerRadius="4" Height="24" Padding="9,0" Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SegOnBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Tile of the library: picture with the name below (Tag); checked = in use, framed in the accent color -->
+    <Style x:Key="EdTile" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="Margin" Value="0,0,8,9"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <StackPanel Background="Transparent">
+              <Grid>
+                <Border x:Name="Picture" CornerRadius="4" Background="{StaticResource ControlBrush}" local:RoundClip.Radius="4">
+                  <ContentPresenter/>
+                </Border>
+                <Border x:Name="Ring" CornerRadius="5" Margin="-2" BorderThickness="2" BorderBrush="Transparent"/>
+              </Grid>
+              <TextBlock Text="{TemplateBinding Tag}" FontSize="11.5" FontWeight="Medium" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource StrokeStrongBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Clips of the library: three tiles per row, only the visible rows are built -->
+    <ItemsPanelTemplate x:Key="EdClipRows">
+      <VirtualizingStackPanel/>
+    </ItemsPanelTemplate>
+    <ControlTemplate x:Key="EdClipScroll" TargetType="ItemsControl">
+      <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <ItemsPresenter/>
+      </ScrollViewer>
+    </ControlTemplate>
+    <DataTemplate x:Key="EdClipTile">
+      <ToggleButton Style="{StaticResource EdTile}" Tag="{Binding DisplayTitle}" ToolTip="{Binding Tip}" IsChecked="{Binding InEdit, Mode=OneWay}" AutomationProperties.Name="{Binding DisplayTitle}">
+        <Viewbox Stretch="Uniform">
+          <Grid Width="160" Height="90">
+            <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6" Padding="6,2" CornerRadius="4" Background="#C0101012">
+              <TextBlock Text="{Binding DurationText}" FontSize="17" Foreground="White" Typography.NumeralAlignment="Tabular"/>
+            </Border>
+          </Grid>
+        </Viewbox>
+      </ToggleButton>
+    </DataTemplate>
+    <DataTemplate x:Key="EdClipRow">
+      <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource EdClipTile}" Focusable="False" Margin="2,2,4,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="3"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </DataTemplate>
+    <!-- Entry of the tool menu -->
+    <Style x:Key="EdMenuTool" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bd" CornerRadius="4" Height="32" Padding="10,0" Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Preset in the export window: name (Content) and what it does (Tag) -->
+    <Style x:Key="EdPreset" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Bd" Height="50" CornerRadius="5" Padding="11,0" Background="{StaticResource PanelBrush}" BorderThickness="1.5" BorderBrush="Transparent">
+              <StackPanel VerticalAlignment="Center">
+                <ContentPresenter TextElement.FontSize="13" TextElement.FontWeight="SemiBold"/>
+                <TextBlock Text="{TemplateBinding Tag}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                 <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -689,37 +831,15 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- Small square switch with a drawn or written sign (bold, italic, keyframe) -->
+    <Style x:Key="EdSign" TargetType="ToggleButton" BasedOn="{StaticResource EdIconCheck}">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
     <Style x:Key="EdTool" TargetType="RadioButton" BasedOn="{StaticResource EdIconCheck}">
       <Setter Property="Margin" Value="0"/>
-    </Style>
-    <!-- Tool that cuts material away: red on hover, when selected it stays in the accent color -->
-    <Style x:Key="EdToolRemove" TargetType="RadioButton" BasedOn="{StaticResource EdTool}">
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bd" CornerRadius="5" Background="Transparent" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource DangerBrush}"/>
-                <Setter Property="Foreground" Value="White"/>
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource DangerBrush}"/>
-                <Setter Property="Foreground" Value="White"/>
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.45"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
     </Style>
     <!-- Drawn icons on 16×16; the color follows the button's text color -->
     <Style x:Key="EdLine" TargetType="Path">
@@ -760,12 +880,12 @@
     <!-- Section of the effect settings: divider and name; the first one (Tag = first) without a line -->
     <Style x:Key="EdFx" TargetType="ContentControl">
       <Setter Property="Focusable" Value="False"/>
-      <Setter Property="Margin" Value="0,6,0,12"/>
+      <Setter Property="Margin" Value="0,4,0,5"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ContentControl">
-            <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
-              <TextBlock Text="{TemplateBinding Content}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+            <Border x:Name="Line" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+              <TextBlock Text="{TemplateBinding Content}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="Tag" Value="first">
@@ -777,7 +897,6 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- Entry of the project list -->
     <!-- Screen on the Recording page: Background = live image, Content = number -->
     <Style x:Key="ScreenTile" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand"/>
@@ -842,29 +961,7 @@
       </Setter>
     </Style>
 
-    <Style x:Key="EdProjectItem" TargetType="ListBoxItem">
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Bd" CornerRadius="5" Padding="7" Margin="0,0,16,6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
-              <ContentPresenter/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
-              </Trigger>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
+
 
     <!-- Quick actions on the thumbnail (appear on hover): rounded square, readable on any image -->
     <Style x:Key="TileBtn" TargetType="Button">
@@ -1134,7 +1231,7 @@
     </Style>
     <!-- Editor view: input field as tall as the other controls, hints with line spacing -->
     <Style x:Key="EdInput" TargetType="TextBox" BasedOn="{StaticResource Input}">
-      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="MinHeight" Value="30"/>
       <Setter Property="FontSize" Value="13"/>
     </Style>
     <Style x:Key="EdHint" TargetType="TextBlock" BasedOn="{StaticResource Hint}">

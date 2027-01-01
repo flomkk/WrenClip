@@ -89,12 +89,14 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 
 ## Editor
 
-In the player, `E` (or “Edit” in the gallery context menu) opens the editor, `Esc` closes it. The layout follows
-Premiere Pro: on the left the tabs Project, Effects, Mixer and Export, on the right the program monitor, at the bottom the toolbar,
-timeline and level meter. Editing only ever happens on a draft. If you leave the editor without exporting, you are
+In the player, `E` (or “Edit” in the gallery context menu) opens the editor, `Esc` closes it. On the left is the
+library with everything that can be added (Clips, Text, Filters, Transitions), in the middle the picture, on the right the settings of whatever is selected (Picture, Motion, Speed, Audio, Color; for a text only Text), at the bottom the toolbar,
+timeline and level meter. The side panels can be made wider or narrower at their inner edge. A right-click on a filter or transition makes it a favorite. Editing only ever happens on a draft. If you leave the editor without exporting, you are
 asked and thereby discard it; it is only saved so that nothing is lost after a crash. While the editor loads, a loading screen blocks the window and shows the
 current step; `Esc` cancels. Exporting always creates a new file; the original is kept as long as
 “Keep original” is on.
+
+The button on the far left of the toolbar shows the current tool, the arrow next to it lists all of them.
 
 | Tool | Key | Function |
 |---|---|---|
@@ -130,7 +132,7 @@ current step; `Esc` cancels. Exporting always creates a new file; the original i
 | `Ctrl+D` | duplicate the selection right after it |
 | `Ctrl+Z` / `Ctrl+Y` | undo/redo |
 | `Ctrl+E` | save freeze frame |
-| `Ctrl+M` | export |
+| `Ctrl+M` | open the export window |
 
 **Reordering:** The segments are listed in sequence order and may be arranged freely and occur more than once. A
 segment (or the multi-selection) can be dragged with the mouse: an insertion marker shows the next cut point, the others
@@ -144,17 +146,16 @@ selection box, `Ctrl`/`Shift`-click extends or shrinks the selection; `Del` and 
 selected segments in one step. The header of each audio track has **M** (mute), **S** (solo), the lock (the
 track then no longer reacts to the volume line, mute and solo) and the arrow (collapse; the track stays in the export).
 
-- **Effects per segment:** speed 25–400% (optionally with a ramp, i.e. a smooth transition), volume −24 to +12 dB, fade in
+- **Effects per segment:** speed 25–400% in steps or exactly (optionally with “Smooth slow motion”, i.e. a gentle change at both ends), volume −24 to +12 dB, fade in
   and out. For the whole clip: crop original, 16:9, 9:16, 1:1 or free. When splitting, the ramp continues across the cut, the length stays the same.
 - **Audio tracks:** volume, mute (M) and solo (S) per track. Muted tracks are missing from the finished clip. The preview plays
   all tracks that are turned on together. While the mix is on, you only hear the mix, because it already contains the others.
-- **Graphics (“Graphics” tab):** titles and texts as layers over the picture: text, time range in seconds of the finished clip,
+- **Text (“Text” in the library):** four templates to start with; titles and texts as layers over the picture: text, time range in seconds of the finished clip,
   font, size, color, outline, bold/italic/shadow, position (grid and sliders), fade in and out. The preview in the picture is rough,
   the export draws the text sharply (re-encoding required).
-  In the timeline a separate “Graphics” row shows the time ranges as bars: dragging moves them, dragging the edges changes
-  start and end (with snapping, one step for “Undo”); a click selects the card. The tab bar scrolls when the
-  inspector is narrow (mouse wheel), and the selected tab moves into view.
-- **Export presets (“Export” tab):** like source, YouTube 1080p60, Discord ≤ 25 MB / ≤ 10 MB (bitrate calculated from the
+  In the timeline a separate “Text” row shows the time ranges as bars: dragging moves them, dragging the edges changes
+  start and end (with snapping, one step for “Undo”); a click selects the text and shows its settings on the right.
+- **Export presets (left side of the export window):** like source, YouTube 1080p60, Discord ≤ 25 MB / ≤ 10 MB (bitrate calculated from the
   length), 9:16 portrait with crop, audio only, GIF; plus frame rate, target size, bitrate and audio bitrate.
   **GIF:** at most 60 seconds, without sound, longer side 320 to 800 pixels, 10 to 25 frames per second. With a target size
   the core shrinks the picture until the file fits. The GIF is saved under `Pictures\WrenClip` and plays in the “Screenshots” tab (`src/output/GifImage.*`, `settings/GifPlayer.cs`).
@@ -168,15 +169,15 @@ track then no longer reacts to the volume line, mute and solo) and the arrow (co
 Everything is stored in the draft and applied by the core on export (`src/output/EditEffects.*`, `ClipEditor.*`; our FFmpeg has
 no libavfilter, so WrenClip computes the effects on the pictures and audio itself). Effects force “Frame-accurate”.
 
-- **“Color” tab (like Lumetri):** exposure, contrast, highlights, shadows, white, black, temperature, tint, saturation, vibrance,
-  fade, sharpen, vignette and eight looks. Applies to the whole sequence. When the player is paused, `wrenclip.exe --edit-still`
+- **“Color” tab:** exposure, contrast, highlights, shadows, white, black, temperature, tint, saturation, vibrance,
+  fade, sharpen, vignette; the 16 filters in the library set these sliders. Applies to the whole sequence. When the player is paused, `wrenclip.exe --edit-still`
   lays a still with all effects (color, motion, transition, titles) over the monitor; “Effect preview” turns it off.
-- **“Effects” tab, per segment:** transition at the start (dissolve, through black, through white; 0.5/1/2 s, audio with constant power),
-  motion (position, scale, rotation, opacity, level) with linear keyframes at the playhead, reverse, freeze frame.
-  Dissolve holds the last frame of the previous segment and fades it out, because there is no extra material (Premiere without handles).
-- **“Mixer” tab, audio effects:** normalize to peak level, noise reduction (spectral subtraction), compressor, limiter,
+- **“Picture”, “Motion” and “Speed” tabs, per segment:** transition at the start (dissolve, through black, through white; 0.5/1/2 s, audio with constant power),
+  fades in and out of any length, motion (position, scale, rotation, opacity, level) with linear keyframes at the playhead, reverse, freeze frame.
+  Dissolve holds the last frame of the previous segment and fades it out, because there is no extra material (no handles).
+- **“Audio” tab:** volume of the segment and of each track, normalize to peak level, noise reduction (spectral subtraction), compressor, limiter,
   channel choice per track (left/right/mono to both sides). Takes effect only in the export, not in the preview.
-- **Export (core):** frame rate, fixed video bitrate or target size (Discord ≤ 25/10 MB), audio only as M4A; presets in the “Export” tab.
+- **Export (core):** frame rate, fixed video bitrate or target size (Discord ≤ 25/10 MB), audio only as M4A; presets in the export window.
 - The core's spec fields are in `settings/EditEffectsModel.cs` (`AddFxToSpec`) and `src/tools/Commands.cpp` (`ReadSpec`); older drafts load with the default values.
 
 ## Statistics overlay

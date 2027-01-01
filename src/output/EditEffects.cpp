@@ -1,5 +1,6 @@
 // WrenClip, Copyright (c) 2026 flomkk. Based on LiteCap by fabianpriv4t. GNU GPL v3 with additional terms, see ADDITIONAL-TERMS.md
 #include "output/EditEffects.h"
+#include "app/UiFont.h"
 
 #include <windows.h>
 
@@ -363,6 +364,7 @@ std::unique_ptr<TitleRenderer::Sprite> BuildSprite(const EditTitle& t, int W, in
       SelectObject(dc, oldFont);
       DeleteObject(font);
     }
+    if (t.font == "Onest") UiFontName();  // comes with the program: registers it for this process
     font = CreateFontW(-size, 0, 0, 0, t.bold ? FW_BOLD : FW_NORMAL, t.italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS,
                        CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, face.c_str());
     HGDIOBJ previous = SelectObject(dc, font);

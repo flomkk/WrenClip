@@ -18,7 +18,8 @@ public enum EditTool { Select, Ripple, Roll, Slip, Slide, Razor, Rate, Hand, Zoo
 /// </summary>
 public sealed class EditTimeline : FrameworkElement
 {
-    private const double LabelWidth = 192, RulerHeight = 30, VideoHeight = 66, AudioHeight = 44, EdgeGrip = 7;
+    private const double LabelWidth = 158, RulerHeight = 27, VideoHeight = 68, AudioHeight = 34, EdgeGrip = 7;
+    private const double ClipHead = 18;  // name of the clip above its pictures
     private const double MinDecibel = -24, MaxDecibel = 12;
 
     private static readonly Brush LockedBrush = Freeze(new DrawingBrush(new GeometryDrawing(null, new Pen(new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)), 1), Geometry.Parse("M0,8 L8,0"))) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 8, 8), ViewportUnits = BrushMappingMode.Absolute });
@@ -81,11 +82,11 @@ public sealed class EditTimeline : FrameworkElement
     public IReadOnlyList<WaveTrack> Waves { get; private set; } = [];
     public EditSegment? Selected { get; private set; }
 
-    // --- Agent 2: "Graphics" row with the time ranges of the titles (only if there are titles)
-    private const double TitleLane = 22, MaxTitleLanes = 3;
+    // --- Agent 2: text row with the time ranges of the titles (only if there are titles)
+    private const double TitleLane = 27, MaxTitleLanes = 3;
     private Dictionary<EditTitle, int> _lanes = [];   // sub-row per title (like V2/V3), frozen while dragging
     private int _laneCount, _laneScroll;
-    private double TitleHeight => _project is { Titles.Count: > 0 } ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane + 2 : 0;
+    private double TitleHeight => _project is { Titles.Count: > 0 } ? Math.Clamp(_laneCount, 1, MaxTitleLanes) * TitleLane : 0;
 
     /// <summary>Distribute overlapping titles onto sub-rows: each into the first row where the previous one has already ended.</summary>
     private void ComputeLanes()
@@ -103,15 +104,22 @@ public sealed class EditTimeline : FrameworkElement
         _laneScroll = Math.Clamp(_laneScroll, 0, Math.Max(0, _laneCount - (int)MaxTitleLanes));
     }
 
-    private double LaneTop(EditTitle t) => RulerHeight + 1 + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
+    private double LaneTop(EditTitle t) => RulerHeight + (_lanes.GetValueOrDefault(t) - _laneScroll) * TitleLane;
     private double VideoTop => RulerHeight + TitleHeight;
     private double _titleMeasured = -1;
     private EditTitle? _dragTitle;
     private int _titleMode;                       // 0 move, 1 start, 2 end
     private double _titleStart0, _titleEnd0;
-    public EditTitle? SelectedTitle { get; set; }
-    /// <summary>A title bar was clicked last: Del applies to it, not to the selected segment.</summary>
-    public bool TitleHasFocus { get; private set; }
+    /// <summary>The selected text. As long as there is one, Del and the settings apply to it, not to the selected segment.</summary>
+    public EditTitle? SelectedTitle { get; private set; }
+
+    public void SelectTitle(EditTitle? title)
+    {
+        SelectedTitle = title;
+        SelectedMark = null;
+        Redraw();
+        SelectionChanged?.Invoke();
+    }
     /// <summary>Bar clicked.</summary>
     public event Action<EditTitle>? TitleClicked;
     /// <summary>While dragging a bar: update preview and card.</summary>
@@ -137,33 +145,54 @@ public sealed class EditTimeline : FrameworkElement
         {
             double x0 = X(t.Start), x1 = Math.Max(x0 + 4, X(t.End));
             if (x1 < LabelWidth - 10 || x0 > ActualWidth) continue;
-            bool selected = t == SelectedTitle;
             double top = LaneTop(t);
             if (top < RulerHeight || top + TitleLane > VideoTop) continue;  // sub-row is scrolled out of view
-            var box = new Rect(x0, top + 2, x1 - x0, TitleLane - 4);
-            dc.DrawRoundedRectangle(Res(selected ? "AccentSoftBrush" : "ControlBrush"), new Pen(Res(selected ? "AccentBrush" : "StrokeStrongBrush"), selected ? 1.5 : 1), box, 4, 4);
-            var label = Text(string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text.Replace('\n', ' '), 12, Res("TextBrush"));
-            label.MaxTextWidth = Math.Max(1, box.Width - 12);
-            label.MaxLineCount = 1;
-            label.Trimming = TextTrimming.CharacterEllipsis;
-            if (box.Width > 18) dc.DrawText(label, new Point(Math.Max(x0, LabelWidth) + 6, box.Y + (box.Height - label.Height) / 2));
-            if (selected && box.Width > 24)
-                foreach (double x in new[] { x0 + 1, x1 - 4 })
-                    dc.DrawRoundedRectangle(Res("AccentBrush"), null, new Rect(x, box.Y + 4, 3, box.Height - 8), 1.5, 1.5);
+            DrawBar(dc, new Rect(x0, top + 1.5, x1 - x0, TitleLane - 3), TextBarBrush, TextSign, string.IsNullOrWhiteSpace(t.Text) ? "…" : t.Text.Replace('\n', ' '), t == SelectedTitle);
         }
     }
+
+    /// <summary>Bar of something that lies over the video: sign and name on its color, framed in the accent when selected.</summary>
+    private void DrawBar(DrawingContext dc, Rect box, Brush fill, Geometry sign, string name, bool selected)
+    {
+        dc.DrawRoundedRectangle(fill, null, box, 3, 3);
+        double left = Math.Max(box.X, LabelWidth) + 8, room = box.Right - left - 6;
+        if (room > 12)
+        {
+            dc.PushTransform(new TranslateTransform(left, box.Y + (box.Height - 12) / 2));
+            dc.DrawGeometry(null, BarPen, sign);
+            dc.Pop();
+        }
+        if (room > 30)
+        {
+            var label = Text(name, 12, BarTextBrush);
+            label.MaxTextWidth = room - 18;
+            label.MaxLineCount = 1;
+            label.Trimming = TextTrimming.CharacterEllipsis;
+            dc.DrawText(label, new Point(left + 18, box.Y + (box.Height - label.Height) / 2));
+        }
+        if (!selected) return;
+        box.Inflate(-0.75, -0.75);
+        if (box is { Width: > 2 }) dc.DrawRoundedRectangle(null, new Pen(Res("AccentBrush"), 1.5), box, 3, 3);
+    }
+
+    private static readonly Geometry TextSign = Freeze(Geometry.Parse("M2,3.2 V1.5 H10 V3.2 M6,1.5 V10.5 M4.4,10.5 H7.6").CloneCurrentValue());
+    private static readonly Geometry CutSign = Freeze(Geometry.Parse("M2,2.5 L6,6 L2,9.5 Z M10,2.5 L6,6 L10,9.5 Z").CloneCurrentValue());
+    private static readonly Brush TextBarBrush = Solid(255, 0x4D, 0x3A, 0x63), BarTextBrush = Solid(235, 255, 255, 255), ClipBrush = Solid(255, 0x2C, 0x43, 0x56), LaneBrush = Solid(255, 0x1E, 0x1E, 0x1E),
+        ToneBrush = Solid(255, 0x1E, 0x3B, 0x33), ToneWave = Solid(255, 0x4F, 0x9E, 0x86);
+    private static readonly Pen BarPen = Freeze(new Pen(Solid(235, 255, 255, 255), 1.3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
     private List<EditSegment> _multi = [];  // multi-selection (then also contains Selected); empty = only Selected
 
     /// <summary>All selected segments in sequence order.</summary>
     public IReadOnlyList<EditSegment> SelectedAll => _multi.Count > 0 ? _multi : Selected is { } one ? [one] : [];
     private bool IsSelected(EditSegment s) => s == Selected || _multi.Contains(s);
+    private bool IsFramed(EditSegment s) => SelectedTitle == null && IsSelected(s);
 
     private void SetMulti(IEnumerable<EditSegment> set)
     {
         var list = _project == null ? [] : _project.Sequence.Where(s => set.Contains(s)).ToList();
         _multi = list.Count > 1 ? list : [];
         Selected = list.Count > 0 ? list[^1] : null;
-        TitleHasFocus = false;
+        SelectedTitle = null;
         SelectedMark = null;
         Redraw();
         SelectionChanged?.Invoke();
@@ -187,7 +216,9 @@ public sealed class EditTimeline : FrameworkElement
         {
             // after "Undo" it is a new object: restore the selection at the same position
             int at = Selected is { } s && _project != null ? _project.Segments.IndexOf(s) : -1;
+            int text = SelectedTitle is { } t && _project != null ? _project.Titles.IndexOf(t) : -1;
             _project = value;
+            SelectedTitle = value != null && text >= 0 && text < value.Titles.Count ? value.Titles[text] : null;
             SelectedMark = null;
             _multi = [];
             Selected = value == null ? null : at >= 0 && at < value.Segments.Count && value.Segments[at] is { InSequence: true } same ? same : value.Live.FirstOrDefault();
@@ -268,10 +299,21 @@ public sealed class EditTimeline : FrameworkElement
         Redraw();
     }
 
+    /// <summary>Picture under the playhead and the one before the selected segment, for the tiles of the library.</summary>
+    public ImageSource? PictureNow() => _project == null || _frames.Count == 0 ? null : _frames[Math.Clamp((int)(Position / Math.Max(0.01, _project.Duration) * _frames.Count), 0, _frames.Count - 1)];
+
+    public ImageSource? PictureBefore()
+    {
+        if (_project == null || _frames.Count == 0) return null;
+        double start = Selected is { } s ? _project.StartOf(s) : 0;
+        double at = start > 0.05 ? _project.ToSource(start - 0.05) : (Position + _project.Duration * 0.35) % Math.Max(0.01, _project.Duration);
+        return _frames[Math.Clamp((int)(at / Math.Max(0.01, _project.Duration) * _frames.Count), 0, _frames.Count - 1)];
+    }
+
     public void Select(EditSegment? segment)
     {
         Selected = segment is { InSequence: true } ? segment : null;
-        TitleHasFocus = false;
+        SelectedTitle = null;
         _multi = [];
         SelectedMark = null;
         Redraw();
@@ -311,9 +353,8 @@ public sealed class EditTimeline : FrameworkElement
         brush.Freeze();
         return brush;
     }
-    private static readonly Brush LineBrush = Solid(26, 255, 255, 255), TickBrush = Solid(71, 255, 255, 255), DimWave = Solid(46, 255, 255, 255),
-        QuietWave = Solid(255, 0x8A, 0x8B, 0x91), FrameBrush = Solid(255, 0x38, 0x3A, 0x41), PlateBrush = Solid(180, 16, 16, 18), EdgeBrush = Solid(46, 255, 255, 255),
-        AudioBrush = Solid(255, 0x2F, 0x30, 0x36), GapBrush = Solid(18, 255, 255, 255), VolumeBrush = Solid(200, 255, 255, 255);
+    private static readonly Brush TickBrush = Solid(71, 255, 255, 255), DimWave = Solid(46, 255, 255, 255),
+        PlateBrush = Solid(180, 16, 16, 18), GapBrush = Solid(18, 255, 255, 255), VolumeBrush = Solid(200, 255, 255, 255);
 
     private FormattedText Text(string text, double size, Brush brush, bool bold = false) =>
         new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -324,7 +365,7 @@ public sealed class EditTimeline : FrameworkElement
     private double SequenceAt(double x) => (x - LabelWidth) / Scale + _offset;
     private double SourceAt(double x) => _project!.ToSource(Math.Max(0, SequenceAt(x)));
     private static string Inv(FormattableString text) => FormattableString.Invariant(text);
-    private const double FoldedHeight = 22;
+    private const double FoldedHeight = 20;
     private EditTrack? TrackAt(int track) => _project != null && track < _project.Tracks.Count ? _project.Tracks[track] : null;
     private bool Folded(int track) => TrackAt(track)?.Hidden == true;
     private bool Locked(int track) => TrackAt(track)?.Locked == true;
@@ -335,7 +376,7 @@ public sealed class EditTimeline : FrameworkElement
     /// <summary>Buttons in the track header from left to right: 0 mute, 1 solo, 2 lock, 3 collapse. Collapsed, only the last one remains.</summary>
     private Rect TrackButton(int track, int kind) => Folded(track) && kind != 3
         ? Rect.Empty
-        : new(LabelWidth - 6 - 20 * (4 - kind) - 3 * (3 - kind), AudioTop(track) + RowHeight(track) / 2 - 10, 20, 20);
+        : new(LabelWidth - 5 - 20 * (4 - kind), AudioTop(track) + RowHeight(track) / 2 - 10, 20, 20);
 
     private IEnumerable<(EditSegment Segment, double Start, double End)> Placed()
     {
@@ -353,7 +394,7 @@ public sealed class EditTimeline : FrameworkElement
         if (Math.Abs(TitleHeight - _titleMeasured) > 0.1)
         {
             _titleMeasured = TitleHeight;
-            InvalidateMeasure();  // the "Graphics" row was added or removed
+            InvalidateMeasure();  // the text row was added or removed
         }
         if (_drag != Drag.Title) ComputeLanes();
         _offset = Math.Clamp(_offset, 0, Math.Max(0, ViewLength - VisibleSeconds));  // the sequence may have become shorter
@@ -384,43 +425,36 @@ public sealed class EditTimeline : FrameworkElement
         DrawHead();
     }
 
+    private const double HeadLeft = 14;
+
     private void DrawHeaders(DrawingContext dc)
     {
-        void Chip(string key, double y, double height)
-        {
-            var chip = Text(key, 12, Res("TextBrush"), bold: true);
-            var box = new Rect(0, y + height / 2 - 10, 28, 20);
-            dc.DrawRoundedRectangle(Res("ControlBrush"), null, box, 5, 5);
-            dc.DrawText(chip, new Point(box.X + (box.Width - chip.Width) / 2, y + (height - chip.Height) / 2));
-        }
         void Name(string name, double y, double height, double width)
         {
-            var label = Text(name, 12, Res("TextBrush"), bold: true);
+            var label = Text(name, 12.5, Res("TextBrush"), bold: true);
             label.MaxTextWidth = width;
             label.MaxLineCount = 1;
             label.Trimming = TextTrimming.CharacterEllipsis;
-            dc.DrawText(label, new Point(36, y + (height - label.Height) / 2));
+            dc.DrawText(label, new Point(HeadLeft, y + (height - label.Height) / 2));
         }
-        dc.DrawRectangle(LineBrush, null, new Rect(0, RulerHeight - 1, ActualWidth, 1));
+        void Lane(double y, double height) => dc.DrawRectangle(LaneBrush, null, new Rect(LabelWidth, y, Math.Max(0, ActualWidth - LabelWidth), Math.Max(0, height)));
         if (TitleHeight > 0)
         {
-            Chip("T", RulerHeight, TitleLane + 2);
-            Name(L.T("Grafiken"), RulerHeight, TitleLane + 2, 100);
+            for (int i = 0; i < Math.Clamp(_laneCount, 1, MaxTitleLanes); i++) Lane(RulerHeight + i * TitleLane + 1.5, TitleLane - 3);
+            Name(L.T("Text"), RulerHeight, TitleLane, 100);
             if (_laneCount > MaxTitleLanes)
             {
                 var more = Text(L.F("{0} Zeilen", _laneCount), 12, Res("MutedBrush"));
-                dc.DrawText(more, new Point(36, RulerHeight + TitleLane + 4));
+                dc.DrawText(more, new Point(HeadLeft, RulerHeight + TitleLane + 4));
             }
-            dc.DrawRectangle(LineBrush, null, new Rect(0, VideoTop - 1, ActualWidth, 1));
         }
-        Chip("V1", VideoTop, VideoHeight);
+        Lane(VideoTop + 2, VideoHeight - 4);
         Name("Video", VideoTop, VideoHeight, 100);
         for (int i = 0; i < Waves.Count; i++)
         {
-            dc.DrawRectangle(LineBrush, null, new Rect(0, AudioTop(i) - 1, ActualWidth, 1));
             double rowHeight = RowHeight(i);
-            Chip($"A{i + 1}", AudioTop(i), rowHeight);
-            Name(Waves[i].Name, AudioTop(i), rowHeight, 58);
+            Lane(AudioTop(i) + 1.5, rowHeight - 3);
+            Name(Waves[i].Name, AudioTop(i), rowHeight, LabelWidth - HeadLeft - (Folded(i) ? 26 : 86));
             if (i >= _project!.Tracks.Count) continue;
             var track = _project.Tracks[i];
             for (int kind = 0; kind < 4; kind++)
@@ -446,7 +480,6 @@ public sealed class EditTimeline : FrameworkElement
                     dc.DrawGeometry(null, pen, Geometry.Parse(track.Hidden ? Inv($"M{box.X + 6},{box.Y + 8} L{box.X + 10},{box.Y + 12} L{box.X + 14},{box.Y + 8}") : Inv($"M{box.X + 6},{box.Y + 12} L{box.X + 10},{box.Y + 8} L{box.X + 14},{box.Y + 12}")));
             }
         }
-        dc.DrawRectangle(LineBrush, null, new Rect(LabelWidth - 1, 0, 1, ActualHeight));
     }
 
     private void DrawRuler(DrawingContext dc)
@@ -494,58 +527,50 @@ public sealed class EditTimeline : FrameworkElement
     private void DrawGap(DrawingContext dc, EditSegment s, double left, double right)
     {
         var box = new Rect(left, VideoTop + 5, Math.Max(2, right - left - 1), VideoHeight - 10 + AudioTotal());
-        dc.DrawRectangle(GapBrush, IsSelected(s) ? new Pen(Res("AccentBrush"), 1.5) { DashStyle = DashStyles.Dash } : null, box);
+        dc.DrawRectangle(GapBrush, IsFramed(s) ? new Pen(Res("AccentBrush"), 1.5) { DashStyle = DashStyles.Dash } : null, box);
         var label = Text(L.T("Lücke"), 12, Res("MutedBrush"));
         if (label.Width + 12 < box.Width) dc.DrawText(label, new Point(Math.Max(left, LabelWidth) + 8, VideoTop + 10));
     }
 
     private void DrawSegment(DrawingContext dc, EditSegment s, int number, double start, double left, double right)
     {
-        double top = VideoTop + 5, height = VideoHeight - 10;
-        bool selected = IsSelected(s);
+        double top = VideoTop + 2, height = VideoHeight - 4, pictures = top + ClipHead;
+        bool selected = IsFramed(s);
         var box = new Rect(left, top, Math.Max(2, right - left - 1), height);
-        dc.PushClip(new RectangleGeometry(box, 4, 4));
-        dc.DrawRectangle(FrameBrush, null, box);
-        double frameWidth = _frames.Count > 0 ? height * _frames[0].Width / _frames[0].Height : 0;
+        dc.PushClip(new RectangleGeometry(box, 3, 3));
+        dc.DrawRectangle(ClipBrush, null, box);
+        double pictureHeight = height - ClipHead, frameWidth = _frames.Count > 0 ? pictureHeight * _frames[0].Width / _frames[0].Height : 0;
         if (frameWidth > 4)
         {
             for (double x = left + Math.Max(0, Math.Floor((LabelWidth - left) / frameWidth)) * frameWidth; x < Math.Min(right, ActualWidth); x += frameWidth)
             {
                 double time = s.ToSource(SequenceAt(x + frameWidth / 2) - start);
                 int frame = Math.Clamp((int)(time / _project!.Duration * _frames.Count), 0, _frames.Count - 1);
-                dc.DrawImage(_frames[frame], new Rect(x, top, frameWidth, height));
-                dc.DrawRectangle(PlateBrush, null, new Rect(x + frameWidth - 1, top, 1, height));
+                dc.DrawImage(_frames[frame], new Rect(x, pictures, frameWidth, pictureHeight));
             }
         }
-        // name bar as on clips in Premiere: number, length, speed and "fx" if effects are set
-        string name = $"{number:00}, {Short(s.OutputLength)}" + (Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects ? ", fx" : "");
-        var label = Text(name, 12, Brushes.White, bold: true);
-        double textLeft = Math.Max(left, LabelWidth) + 10;
-        if (textLeft + label.Width + 6 < right)
-        {
-            dc.DrawRoundedRectangle(PlateBrush, null, new Rect(textLeft - 5, top + 3, label.Width + 10, 18), 5, 5);
-            dc.DrawText(label, new Point(textLeft, top + 12 - label.Height / 2));
-        }
+        // name bar: number, length, speed and "fx" if effects are set
+        string name = $"{number}, {Short(s.OutputLength)}" + (Math.Abs(s.Speed - 1) > 0.001 ? ", " + L.F("{0:0} %", s.Speed * 100) : "") + (s.HasEffects || s.HasFx ? ", fx" : "");
+        var label = Text(name, 11.5, BarTextBrush);
+        double textLeft = Math.Max(left, LabelWidth) + 7;
+        if (textLeft + label.Width + 4 < right) dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
         dc.Pop();
-        DrawFades(dc, s, left, right, top + 18, top + height);
-        Outline(dc, box, selected);
-        if (selected && box.Width > 24)
-            foreach (double x in new[] { left, right - 6 })
-                dc.DrawRoundedRectangle(Res("AccentBrush"), null, new Rect(x, top + height / 2 - 12, 5, 24), 2, 2);
+        DrawFades(dc, s, left, right, pictures, top + height);
+        if (selected) Outline(dc, box);
+        if (s.HasTransition) DrawCut(dc, left, pictures + pictureHeight / 2);
 
         for (int t = 0; t < Waves.Count; t++)
         {
             int[] peaks = Waves[t].Peaks;
             if (Folded(t))
             {
-                dc.DrawRoundedRectangle(AudioBrush, null, new Rect(left, AudioTop(t) + 6, box.Width, FoldedHeight - 12), 3, 3);
+                dc.DrawRoundedRectangle(ToneBrush, null, new Rect(left, AudioTop(t) + 5, box.Width, FoldedHeight - 10), 3, 3);
                 continue;
             }
-            var row = new Rect(left, AudioTop(t) + 3, box.Width, AudioHeight - 7);
+            var row = new Rect(left, AudioTop(t) + 1.5, box.Width, AudioHeight - 3);
             bool silent = t < _project!.Tracks.Count && _project.IsSilent(_project.Tracks[t]);
-            // selected: tinted in the accent, otherwise neutral (without border, as in the design)
-            dc.DrawRoundedRectangle(selected ? Res("AccentSoftBrush") : AudioBrush, null, row, 4, 4);
-            Brush wave = silent ? DimWave : selected ? Res("AccentBrush") : QuietWave;
+            dc.DrawRoundedRectangle(ToneBrush, null, row, 3, 3);
+            Brush wave = silent ? DimWave : ToneWave;
             double middle = row.Y + row.Height / 2, gain = Math.Pow(10, s.Volume / 20);
             for (double x = Math.Max(left + 1, LabelWidth); peaks.Length > 0 && x < Math.Min(ActualWidth, right - 2); x += 3)
             {
@@ -559,16 +584,28 @@ public sealed class EditTimeline : FrameworkElement
             double y = VolumeY(t, s.Volume);
             dc.DrawRectangle(VolumeBrush, null, new Rect(left + 2, y - 0.5, Math.Max(0, box.Width - 4), 1));
             DrawFades(dc, s, left, right, row.Top, row.Bottom);
-            if (Locked(t)) dc.DrawRoundedRectangle(LockedBrush, null, row, 4, 4);
+            if (selected) Outline(dc, row);
+            if (Locked(t)) dc.DrawRoundedRectangle(LockedBrush, null, row, 3, 3);
         }
     }
 
-    private void Outline(DrawingContext dc, Rect box, bool selected)
+    private void Outline(DrawingContext dc, Rect box)
     {
-        var pen = new Pen(selected ? Res("AccentBrush") : EdgeBrush, selected ? 1.5 : 1);
-        box.Inflate(-pen.Thickness / 2, -pen.Thickness / 2);
-        if (box is { Width: > 2, Height: > 2 }) dc.DrawRoundedRectangle(null, pen, box, 4, 4);
+        var pen = new Pen(Res("AccentBrush"), 1.5);
+        box.Inflate(-0.75, -0.75);
+        if (box is { Width: > 2, Height: > 2 }) dc.DrawRoundedRectangle(null, pen, box, 3, 3);
     }
+
+    /// <summary>Sign on the cut point: there is a transition here.</summary>
+    private void DrawCut(DrawingContext dc, double x, double y)
+    {
+        dc.DrawRoundedRectangle(Res("BgBrush"), BadgePen, new Rect(x - 10, y - 10, 20, 20), 4, 4);
+        dc.PushTransform(new TranslateTransform(x - 6, y - 6));
+        dc.DrawGeometry(null, BarPen, CutSign);
+        dc.Pop();
+    }
+
+    private static readonly Pen BadgePen = Freeze(new Pen(Solid(90, 255, 255, 255), 1));
 
     private void DrawFades(DrawingContext dc, EditSegment s, double left, double right, double top, double bottom)
     {
@@ -655,7 +692,6 @@ public sealed class EditTimeline : FrameworkElement
         e.Handled = true;
         _grabbed = p;
         _changed = false;
-        TitleHasFocus = false;
         if (p.X < LabelWidth - EdgeGrip)
         {
             for (int t = 0; t < Math.Min(Waves.Count, _project.Tracks.Count); t++)
@@ -678,6 +714,7 @@ public sealed class EditTimeline : FrameworkElement
         {
             var mark = _project.Marks.LastOrDefault(m => Math.Abs(X(m.Time) - p.X) <= 6 && p.Y >= 12);
             SelectedMark = mark;
+            if (mark != null) SelectedTitle = null;
             Redraw();
             SelectionChanged?.Invoke();
             CollectSnapPoints(withHead: false);
@@ -685,12 +722,15 @@ public sealed class EditTimeline : FrameworkElement
             Seek?.Invoke(mark?.Time ?? Snapped(Math.Max(0, SequenceAt(p.X))));
             return;
         }
-        if (p.Y < VideoTop)  // "Graphics" row
+        if (p.Y < VideoTop)  // text row
         {
             var (title, mode) = TitleHitAt(p);
-            if (title == null) return;
+            if (title == null)
+            {
+                if (SelectedTitle != null) SelectTitle(null);
+                return;
+            }
             SelectedTitle = title;
-            TitleHasFocus = true;
             SelectedMark = null;
             Redraw();
             TitleClicked?.Invoke(title);
@@ -1190,6 +1230,8 @@ public sealed class EditTimeline : FrameworkElement
 public sealed class AudioMeter : FrameworkElement
 {
     private const double Floor = -48;
+    private static readonly Brush HighBrush = Frozen(Color.FromRgb(0xF0, 0xA8, 0x1C));
+    private static Brush Frozen(Color color) { var brush = new SolidColorBrush(color); brush.Freeze(); return brush; }
     private double _level, _peak;
 
     /// <summary>Current level, 0 … 1.</summary>
@@ -1212,15 +1254,21 @@ public sealed class AudioMeter : FrameworkElement
         if (height < 30 || width < 6) return;
         double Y(double decibel) => top + height * (decibel / Floor);
         double Of(double level) => level <= 0.004 ? Floor : Math.Max(Floor, 20 * Math.Log10(level));
-        dc.DrawRoundedRectangle((Brush)FindResource("InnerBrush"), null, new Rect(4, top, width, height), 3, 3);
-        double y = Y(Of(_level));
-        if (y < top + height - 0.5)
+        double y = Y(Of(_level)), bar = (width - 2) / 2, warn = Y(-20), red = Y(-3);
+        for (int i = 0; i < 2; i++)
         {
-            dc.DrawRectangle((Brush)FindResource("LevelGoodBrush"), null, new Rect(4, y, width, top + height - y));
-            if (y < Y(-6)) dc.DrawRectangle((Brush)FindResource("DangerBrush"), null, new Rect(4, y, width, Y(-6) - y));
+            double x = 4 + i * (bar + 2);
+            dc.DrawRoundedRectangle((Brush)FindResource("ControlBrush"), null, new Rect(x, top, bar, height), 2, 2);
+            if (y < top + height - 0.5)
+            {
+                double green = Math.Max(y, warn);
+                dc.DrawRoundedRectangle((Brush)FindResource("LevelGoodBrush"), null, new Rect(x, green, bar, top + height - green), 2, 2);
+                if (y < warn) dc.DrawRectangle(HighBrush, null, new Rect(x, Math.Max(y, red), bar, warn - Math.Max(y, red)));
+                if (y < red) dc.DrawRectangle((Brush)FindResource("DangerBrush"), null, new Rect(x, y, bar, red - y));
+            }
+            if (_peak > 0.004) dc.DrawRectangle(Brushes.White, null, new Rect(x, Y(Of(_peak)), bar, 1.5));
         }
-        if (_peak > 0.004) dc.DrawRectangle(Brushes.White, null, new Rect(4, Y(Of(_peak)), width, 1.5));
-        for (int decibel = 0; decibel >= Floor; decibel -= height > 160 ? 6 : 12)
+        for (int decibel = 0; decibel >= Floor; decibel -= 12)
         {
             var text = new FormattedText($"{-decibel}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface((FontFamily)FindResource("UiFont"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
                 12, (Brush)FindResource("MutedBrush"), VisualTreeHelper.GetDpi(this).PixelsPerDip);

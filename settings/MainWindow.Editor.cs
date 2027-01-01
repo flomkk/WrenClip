@@ -48,11 +48,14 @@ public partial class MainWindow
         bool on = Editing;
         if (on) SetFullscreen(false);
         Visibility shown = on ? Visibility.Visible : Visibility.Collapsed;
-        EditHeader.Visibility = EditMonitorHead.Visibility = EditTransport.Visibility = EditInspector.Visibility = EditArea.Visibility = shown;
+        EditHeader.Visibility = EditTransport.Visibility = EditInspector.Visibility = EditLibrary.Visibility = EditArea.Visibility = shown;
+        StatusPill.Visibility = RecordTools.Visibility = CountdownHost.Visibility = on ? Visibility.Collapsed : Visibility.Visible;  // the title bar belongs to the editor
+        TitleBar.Height = on ? 52 : 60;
+        CloseExport();
         UpdateSheet();
-        VideoFrame.Margin = new Thickness(0);  // in the edit view flush with the area of the monitor
         if (on)
         {
+            if (_libraryPage.Length == 0) LibClips.IsChecked = true;
             StartEditing();
         }
         else
@@ -166,6 +169,9 @@ public partial class MainWindow
     }
 
     /// <summary>Fills the edit view. Until everything is there, the loading screen blocks the program and the video stands still.</summary>
+    /// <summary>In a narrow window the total length makes room for the buttons.</summary>
+    private void OnTransportSize(object sender, SizeChangedEventArgs e) => OutputText.Visibility = e.NewSize.Width < 400 ? Visibility.Collapsed : Visibility.Visible;
+
     private async void StartEditing()
     {
         if (_currentRow is not { } row) return;
@@ -193,8 +199,7 @@ public partial class MainWindow
         }
         else
         {
-            EditTitle.Text = MonitorTitle.Text = row.DisplayTitle;
-            if (TabProject.IsChecked == true) ShowProjectList();
+            EditTitle.Text = row.DisplayTitle;
             SuggestExportName(row);
             if (_duration is { } known) CreateProject(path, known.TotalSeconds);
         }
@@ -224,7 +229,7 @@ public partial class MainWindow
             if (_edit == null) CreateProject(path, info["duration"]!.GetValue<double>());
             int width = info["width"]!.GetValue<int>(), height = info["height"]!.GetValue<int>();
             CropArea.VideoAspect = (double)width / Math.Max(1, height);
-            VideoInfoText.Text = $"{width}×{height}, {_editFps:0.##} fps";
+            _sourceInfo = $"{width} × {height}, {_editFps:0.##} fps";
             var waves = WavesOf(info);
             while (_edit!.Tracks.Count < waves.Count) _edit.Tracks.Add(new EditTrack());
             Timeline.SetWaves(waves);
@@ -493,7 +498,9 @@ public partial class MainWindow
 
         void Show(BitmapImage? image)
         {
-            if (image != null && _editFile == path) Timeline.SetFilmstrip(image, StripCount);
+            if (image == null || _editFile != path) return;
+            Timeline.SetFilmstrip(image, StripCount);
+            RefreshLibrary();
         }
     }
 
@@ -777,10 +784,10 @@ public partial class MainWindow
         VideoFrame.PreviewMouseDown += (_, _) => PlayerView.Focus();
         CropArea.EditStarting += OnDirectEditStarting;
         CropArea.Edited += OnCropEdited;
-        VolumeRange.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => OnSliderGrabbed()), true);
-        VolumeRange.AddHandler(Mouse.PreviewMouseUpEvent, new MouseButtonEventHandler((_, _) => SaveDraft()), true);
         AddHandler(Mouse.PreviewMouseUpEvent, new MouseButtonEventHandler((_, _) => OnSliderReleased()), true);  // for all sliders of the edit view, before their own SaveDraft
-        BuildEffectsUi();  // Agent 3: color, transitions, motion, audio (MainWindow.Effects.cs)
+        BuildEffectsUi();
+        ShowToolIcon(ToolSelect);
+        ToolRows.AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => ToolMenu.IsOpen = false), true);
     }
 
     /// <summary>A slider produces many values while dragging, but only one step for "Undo".</summary>
@@ -813,8 +820,32 @@ public partial class MainWindow
 
     private void OnTool(object sender, RoutedEventArgs e)
     {
-        if (Timeline != null && sender is FrameworkElement { Tag: string name }) Timeline.Tool = Enum.Parse<EditTool>(name);
+        if (Timeline == null || sender is not RadioButton { Tag: string name } tool) return;
+        Timeline.Tool = Enum.Parse<EditTool>(name);
+        ShowToolIcon(tool);
     }
+
+    /// <summary>The button in the tool bar shows the chosen tool.</summary>
+    private void ShowToolIcon(RadioButton tool)
+    {
+        if (tool.Content is not DockPanel row) return;
+        var drawn = (System.Windows.Shapes.Path)row.Children[0];
+        var icon = new System.Windows.Shapes.Path { Style = drawn.Style, Data = drawn.Data };
+        if (drawn.ReadLocalValue(System.Windows.Shapes.Shape.StrokeThicknessProperty) is double thick) icon.StrokeThickness = thick;
+        ToolIcon.Content = icon;
+    }
+
+    private DateTime _toolMenuClosed;
+
+    private void OnToolMenu(object sender, RoutedEventArgs e)
+    {
+        if ((DateTime.UtcNow - _toolMenuClosed).TotalMilliseconds < 250) return;  // the click that closed the menu must not open it again
+        ToolMenu.Closed -= OnToolMenuClosed;
+        ToolMenu.Closed += OnToolMenuClosed;
+        ToolMenu.IsOpen = true;
+    }
+
+    private void OnToolMenuClosed(object? sender, EventArgs e) => _toolMenuClosed = DateTime.UtcNow;
 
     private void OnSplit(object sender, RoutedEventArgs e) => SplitAt(Timeline.SeqPosition);
 
@@ -843,7 +874,7 @@ public partial class MainWindow
 
     private void DeleteSelection(bool gap)
     {
-        if (Timeline is { TitleHasFocus: true, SelectedTitle: { } title } && _edit!.Titles.Contains(title))
+        if (Timeline.SelectedTitle is { } title && _edit!.Titles.Contains(title))
         {
             OnDeleteTitle(title);
             Timeline.Select(Timeline.Selected);
@@ -1065,9 +1096,6 @@ public partial class MainWindow
         _edLoading = before;
     }
 
-    private void OnInspectorResize(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e) =>
-        EditInspector.Width = Math.Clamp(EditInspector.ActualWidth + e.HorizontalChange, 360, 440);
-
     private bool _timelineSized;  // the user has set the height themselves
 
     /// <summary>Show all audio tracks, as far as there is room next to the picture.</summary>
@@ -1075,80 +1103,16 @@ public partial class MainWindow
     {
         if (_timelineSized || PlayerView.ActualHeight < 1) return;
         Timeline.Measure(new Size(Math.Max(300, Timeline.ActualWidth), double.PositiveInfinity));
-        EditArea.Height = Math.Clamp(Timeline.DesiredSize.Height + 68, 288, Math.Max(288, PlayerView.ActualHeight - 350));  // 68: margins, header, scroll bar
+        EditArea.Height = Math.Clamp(Timeline.DesiredSize.Height + 70, 300, Math.Max(300, PlayerView.ActualHeight - 260));  // 70: margins, tool bar, scroll bar
     }
 
     private void OnTimelineResize(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
     {
         _timelineSized = true;
-        EditArea.Height = Math.Clamp(EditArea.ActualHeight - e.VerticalChange, 190, Math.Max(190, PlayerView.ActualHeight - 350));
+        EditArea.Height = Math.Clamp(EditArea.ActualHeight - e.VerticalChange, 180, Math.Max(180, PlayerView.ActualHeight - 240));
     }
 
     // ------------------------------------------------------------------ effect settings, mixer, export, project
-
-    /// <summary>Mouse wheel over the tab strip moves it horizontally if not all tabs fit.</summary>
-    private void OnInspectorTabWheel(object sender, MouseWheelEventArgs e)
-    {
-        SmoothScroll.By(InspectorTabScroll, -e.Delta, () => InspectorTabScroll.HorizontalOffset, InspectorTabScroll.ScrollToHorizontalOffset, () => InspectorTabScroll.ScrollableWidth);
-        e.Handled = true;
-    }
-
-    /// <summary>A tab was selected (also by keyboard or from the timeline): bring it into view.</summary>
-    private RadioButton? _lastInspectorTab;
-
-    private void OnInspectorTabShown(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is not RadioButton tab) return;
-        // The bar under the tab glides from the previous to the new one; it sits in the tab and therefore scrolls along with the strip
-        var previous = _lastInspectorTab;
-        _lastInspectorTab = tab;
-        if (previous != null && !ReferenceEquals(previous, tab) && VisualTreeHelper.GetParent(tab) is Visual panel)
-        {
-            tab.ApplyTemplate();
-            Motion.Glide(tab.Template.FindName("Bar", tab) as FrameworkElement, previous, tab, panel, true, 16, 220, tab, Control.ForegroundProperty);  // 16 = margin of the bar left + right
-        }
-        Dispatcher.BeginInvoke(new Action(() => tab.BringIntoView()), DispatcherPriority.Loaded);
-    }
-
-    private void OnInspectorTab(object sender, RoutedEventArgs e)
-    {
-        if (PageExport == null || PageProject == null || PageSegment == null || PageAudio == null || DialogHost == null) return;
-        static Visibility On(RadioButton tab) => tab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PageProject.Visibility = On(TabProject);
-        PageSegment.Visibility = On(TabSegment);
-        PageAudio.Visibility = On(TabAudio);
-        PageExport.Visibility = On(TabExport);
-        if (PageTitles != null) PageTitles.Visibility = On(TabTitles);
-        if (TabProject.IsChecked == true) ShowProjectList();
-    }
-
-    /// <summary>"Project": all recordings and clips, one click opens them in the edit view.</summary>
-    private void ShowProjectList()
-    {
-        bool before = _edLoading;
-        _edLoading = true;
-        ProjectList.ItemsSource = _allRecordings.OrderByDescending(r => r.Modified).ToList();
-        ProjectList.SelectedItem = _allRecordings.FirstOrDefault(r => r.FilePath == _currentRow?.FilePath);
-        _edLoading = before;
-    }
-
-    private void OnProjectPicked(object sender, SelectionChangedEventArgs e)
-    {
-        if (_edLoading || ProjectList.SelectedItem is not RecordingRow row || row.FilePath == _currentRow?.FilePath) return;
-        if (_export != null)
-        {
-            ShowToast(L.T("Während des Exports lässt sich kein anderer Clip öffnen."));
-            ShowProjectList();
-            return;
-        }
-        if (!LeaveEditor())
-        {
-            ShowProjectList();
-            return;
-        }
-        OpenPlayer(row);
-        EditToggle.IsChecked = true;
-    }
 
     private static IEnumerable<RadioButton> Choices(Panel panel) => panel.Children.OfType<RadioButton>();
 
@@ -1160,100 +1124,31 @@ public partial class MainWindow
     /// <summary>Shows the draft in all controls.</summary>
     private void LoadInspector()
     {
-        if (_edit == null || ExportInfo == null) return;
+        if (_edit == null || !_fxBuilt) return;
         bool before = _edLoading;
         _edLoading = true;
-        var s = Timeline.Selected;
-        bool live = s is { Deleted: false };
-        if (s == null)
-        {
-            SegmentTitle.Text = L.T("Kein Segment ausgewählt");
-        }
-        else
-        {
-            double start = _edit.StartOf(s);
-            string range = $"{FormatTime(TimeSpan.FromSeconds(start))} – {FormatTime(TimeSpan.FromSeconds(start + s.OutputLength))}";
-            SegmentTitle.Text = live ? L.F("Segment {0}, {1}", _edit.Live.ToList().IndexOf(s) + 1, range) : L.F("Lücke, {0}", range);
-        }
-        if (Timeline.SelectedAll.Count(x => !x.Deleted) is > 1 and var many) SegmentTitle.Text = L.F("{0} Segmente gewählt", many);
-        SegmentOptions.IsEnabled = live;
-        if (s != null)
-        {
-            Choose(SpeedChoice, s.Speed.ToString("0.##", Inv));
-            SpeedText.Text = L.F("{0:0} %", s.Speed * 100);
-            Choose(FadeInChoice, s.FadeIn.ToString("0.##", Inv));
-            Choose(FadeOutChoice, s.FadeOut.ToString("0.##", Inv));
-            VolumeRange.Value = s.Volume;
-            RampSwitch.IsChecked = s.Ramp;
-            RampRow.IsEnabled = Math.Abs(s.Speed - 1) > 0.001;
-        }
-        VolumeText.Text = Decibel(VolumeRange.Value);
-        Choose(AspectChoice, _edit.Aspect);
-        CropCenter.IsEnabled = _edit.IsCropped;
-
-        var part = _edit.ForExport();  // null: nothing lies between In and Out
-        var output = part ?? _edit;
-        Choose(RangeChoice, _edit.HasRange && _edit.RangeOnly ? "range" : "all");
-        foreach (var button in Choices(RangeChoice)) button.IsEnabled = (string)button.Tag == "all" || _edit.HasRange;
-        Choose(HeightChoice, _edit.MaxHeight.ToString(Inv));
-        Choose(ContainerChoice, _edit.Container);
-        Choose(CodecChoice, _edit.Codec);
-        Choose(QualityChoice, _edit.Quality.ToString(Inv));
-        Choose(ModeChoice, output.WillEncode ? "encode" : "copy");
-        foreach (var button in Choices(ModeChoice)) button.IsEnabled = (string)button.Tag == "encode" || !output.NeedsEncode;
-        EdCodecRow.IsEnabled = EdQualityRow.IsEnabled = output.WillEncode;
-        ModeHint.Text = output.NeedsEncode ? L.T("Effekte, Lücken, Bildausschnitt oder eine kleinere Auflösung brauchen eine Neukodierung.")
-            : output.WillEncode ? L.T("Schneidet auf das Bild genau. Dauert länger, weil das Video neu kodiert wird.")
-            : L.T("In Sekunden fertig und ohne Qualitätsverlust. Der Anfang jedes Segments rastet bis zu einige Sekunden früher ein.");
-        int count = output.Live.Count();
-        if (_export == null) ExportButton.Content = _edit.Output.Gif ? L.T("GIF erstellen") : L.T("Exportieren");
-        ExportInfo.Text = L.F(count == 1 ? "{0} Segment, Länge {1}" : "{0} Segmente, Länge {1}", count, FormatTime(TimeSpan.FromSeconds(Math.Round(output.OutputLength))));
-        if (part == null) ExportInfo.Text = L.T("Zwischen In und Out liegt nichts");
         OutputText.Text = Timecode(_edit.OutputLength);
         SnapToggle.IsChecked = _edit.Snap;
         UndoButton.IsEnabled = _undo.Count > 0;
         RedoButton.IsEnabled = _redo.Count > 0;
         CropArea.Set(new Rect(_edit.CropX, _edit.CropY, _edit.CropW, _edit.CropH), _edit.Aspect == "free");
         _edLoading = before;
-        RefreshTitles();       // Graphics and export presets: own files
+        RefreshTitles();
+        ShowInspectorTabs();
         RefreshExportState();
+        RefreshLibrary();
         ShowSeq(Timeline.SeqPosition);  // the timecode depends on the cuts before it
     }
 
     private static string Decibel(double value) => Math.Abs(value) < 0.05 ? "0 dB" : $"{value:+0;−0} dB";
 
-    /// <summary>Hours:minutes:seconds:frames, as in Premiere.</summary>
+    /// <summary>Minutes:seconds,frames; from one hour on with the hours in front.</summary>
     private string Timecode(double seconds)
     {
         int rate = Math.Max(1, (int)Math.Round(_editFps));
         long frames = (long)(Math.Max(0, seconds) * rate + 0.01), whole = frames / rate;
-        return $"{whole / 3600:00}:{whole / 60 % 60:00}:{whole % 60:00}:{frames % rate:00}";
-    }
-
-    /// <summary>Shared handler of all selection bars; the name of the bar says what changes, the Tag gives the value.</summary>
-    private void OnEditChoice(object sender, RoutedEventArgs e)
-    {
-        if (_edLoading || _edit == null || sender is not RadioButton { Parent: Panel panel, Tag: string value }) return;
-        double Number() => double.Parse(value, Inv);
-        Change(p =>
-        {
-            var chosen = SelectedLive();
-            switch (panel.Name)
-            {
-                case nameof(SpeedChoice): foreach (var s in chosen) { s.Speed = Number(); s.ResetRamp(); } break;
-                case nameof(FadeInChoice): foreach (var s in chosen) s.FadeIn = Number(); break;
-                case nameof(FadeOutChoice): foreach (var s in chosen) s.FadeOut = Number(); break;
-                case nameof(AspectChoice): SetAspect(p, value); break;
-                case nameof(HeightChoice): p.MaxHeight = (int)Number(); break;
-                case nameof(ContainerChoice): p.Container = value; break;
-                case nameof(CodecChoice): p.Codec = value; break;
-                case nameof(QualityChoice): p.Quality = (int)Number(); break;
-                case nameof(ModeChoice): p.Mode = value; break;
-                case nameof(RangeChoice): p.RangeOnly = value == "range"; break;
-                default: return false;
-            }
-            return true;
-        });
+        string minutes = whole >= 3600 ? $"{whole / 3600}:{whole / 60 % 60:00}" : $"{whole / 60}";
+        return $"{minutes}:{whole % 60:00}{Lang.Culture.NumberFormat.NumberDecimalSeparator}{frames % rate:00}";
     }
 
     /// <summary>Speed, fades and volume apply to all selected segments.</summary>
@@ -1283,68 +1178,6 @@ public partial class MainWindow
 
     private void OnCenterCrop(object sender, RoutedEventArgs e) =>
         Change(p => { p.CropX = (1 - p.CropW) / 2; p.CropY = (1 - p.CropH) / 2; return true; });
-
-    private void OnSegmentVolume(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_edLoading || _edit == null || Timeline.Selected == null) return;
-        foreach (var s in SelectedLive()) s.Volume = VolumeRange.Value;
-        Timeline.Redraw();
-        LoadInspector();
-    }
-
-    private void OnRamp(object sender, RoutedEventArgs e)
-    {
-        if (!_edLoading && Timeline.Selected != null) Change(_ => { foreach (var s in SelectedLive()) { s.Ramp = RampSwitch.IsChecked == true; s.ResetRamp(); } return true; });
-    }
-
-    /// <summary>Per audio track: name, switches and volume.</summary>
-    private void BuildTrackRows()
-    {
-        TrackRows.Children.Clear();
-        if (_edit == null) return;
-        for (int i = 0; i < Math.Min(Timeline.Waves.Count, _edit.Tracks.Count); i++)
-        {
-            int index = i;
-            var track = _edit.Tracks[i];
-            var name = new TextBlock { Text = Timeline.Waves[i].Name, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-            var use = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = !track.Mute, ToolTip = L.T("Spur in den fertigen Clip übernehmen") };
-            var head = new DockPanel { MinHeight = 24, Margin = new Thickness(0, i == 0 ? 0 : 14, 0, 8) };
-            DockPanel.SetDock(use, Dock.Right);
-            head.Children.Add(use);
-            head.Children.Add(name);
-            var value = new TextBlock { Text = Decibel(track.Gain), Width = 56, TextAlignment = TextAlignment.Right, FontSize = 13, FontFamily = (FontFamily)FindResource("UiFont"), VerticalAlignment = VerticalAlignment.Center };
-            System.Windows.Documents.Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
-            var range = new Slider { Style = (Style)FindResource("Range"), Minimum = -24, Maximum = 12, TickFrequency = 1, IsSnapToTickEnabled = true, Value = track.Gain, IsEnabled = !track.Mute && !track.Locked, Focusable = false };
-            var line = new DockPanel { Height = 34 };
-            DockPanel.SetDock(value, Dock.Right);
-            line.Children.Add(value);
-            line.Children.Add(range);
-            System.Windows.Automation.AutomationProperties.SetName(range, L.F("Lautstärke {0}", name.Text));
-
-            range.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => OnSliderGrabbed()), true);
-            range.AddHandler(Mouse.PreviewMouseUpEvent, new MouseButtonEventHandler((_, _) => SaveDraft()), true);
-            range.ValueChanged += (_, _) =>
-            {
-                if (_edit == null) return;
-                _edit.Tracks[index].Gain = range.Value;
-                value.Text = Decibel(range.Value);
-                LoadInspector();
-            };
-            use.Click += (_, _) =>
-            {
-                range.IsEnabled = use.IsChecked == true;
-                Change(p => { p.Tracks[index].Mute = use.IsChecked != true; return true; });
-            };
-            TrackRows.Children.Add(head);
-            TrackRows.Children.Add(line);
-        }
-        TrackHint.Text = Timeline.Waves.Count switch
-        {
-            0 => L.T("Dieses Video hat keine Tonspur."),
-            1 => L.T("Lautstärke der ganzen Spur. Zusätzlich lässt sich jedes Segment einzeln anpassen."),
-            _ => L.T("Du hörst alle eingeschalteten Spuren zusammen. Ist der Mix an, hörst du nur ihn, denn er enthält die anderen schon. Der fertige Clip enthält alle eingeschalteten Spuren."),
-        };
-    }
 
     // ------------------------------------------------------------------ preview
 
@@ -1421,7 +1254,7 @@ public partial class MainWindow
     {
         if (_edit == null) return;
         Timeline.SeqPosition = seq;
-        EditTime.Text = SequenceTime.Text = Timecode(seq);
+        EditTime.Text = Timecode(seq);
         ApplyPreview(Timeline.Position);
         FxPositionChanged();  // Agent 3: update sliders, effect preview image
     }
@@ -1717,6 +1550,11 @@ public partial class MainWindow
         var modifiers = Keyboard.Modifiers;
         bool shift = modifiers.HasFlag(ModifierKeys.Shift);
         if (modifiers.HasFlag(ModifierKeys.Alt)) return false;
+        if (ExportOpen)
+        {
+            if (e.Key == Key.Escape) CloseExport();
+            return e.Key is not (Key.Tab or Key.Left or Key.Right or Key.Up or Key.Down or Key.Space or Key.Enter);  // the keys of the editor rest
+        }
         if (Timeline.IsMouseCaptured && e.Key == Key.Escape)
         {
             Timeline.CancelDrag();
@@ -1737,7 +1575,7 @@ public partial class MainWindow
                 case Key.Y or Key.Z: OnRedo(this, e); return true;
                 case Key.K: OnSplit(this, e); return true;
                 case Key.M when shift: GoToMark(-1); return true;
-                case Key.M: if (_export == null) OnExport(this, e); return true;
+                case Key.M: if (_export == null) OpenExport(); return true;
                 case Key.X when shift: Change(p => { bool had = p.HasRange; p.InPoint = p.OutPoint = null; return had; }); return true;
                 case Key.E: OnScreenshot(this, e); return true;
                 default: return false;
@@ -1925,7 +1763,7 @@ public partial class MainWindow
             _exportHold = null;
             _exportTarget = null;
             _exporting = null;
-            ExportButton.Content = _edit?.Output.Gif == true ? L.T("GIF erstellen") : L.T("Exportieren");
+            ExportButton.Content = L.T("Exportieren");
             ExportProgress.Visibility = Visibility.Collapsed;
             try { File.Delete(spec); } catch (IOException) { }
         }

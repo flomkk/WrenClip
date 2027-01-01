@@ -50,16 +50,24 @@ public sealed class EditColor
     }
 
     /// <summary>Presets: ID → values. The UI shows the names translated.</summary>
-    public static (string Id, string Name, EditColor Values)[] Looks =>
+    public static (string Id, string Name, EditColor Values, bool Film)[] Looks =>
     [
-        ("vivid", L.T("Lebendig"), new EditColor { Contrast = 15, Saturation = 135, Vibrance = 30, Sharpen = 20 }),
-        ("warm", L.T("Warm"), new EditColor { Temperature = 35, Tint = 5, Contrast = 8, Saturation = 110 }),
-        ("cool", L.T("Kühl"), new EditColor { Temperature = -35, Contrast = 8, Saturation = 105 }),
-        ("cinema", L.T("Kino"), new EditColor { Contrast = 25, Saturation = 85, Temperature = -12, Shadows = -10, Vignette = 35, Fade = 10 }),
-        ("faded", L.T("Verblasst"), new EditColor { Contrast = -15, Saturation = 80, Fade = 40, Highlights = -10 }),
-        ("bw", L.T("Schwarzweiß"), new EditColor { Saturation = 0, Contrast = 20 }),
-        ("punch", L.T("Kontrastreich"), new EditColor { Contrast = 40, Blacks = -15, Whites = 15, Sharpen = 30, Saturation = 115 }),
-        ("retro", L.T("Retro"), new EditColor { Temperature = 25, Tint = 12, Saturation = 90, Fade = 30, Vignette = 25, Contrast = -5 }),
+        ("vivid", L.T("Lebendig"), new EditColor { Contrast = 15, Saturation = 135, Vibrance = 30, Sharpen = 20 }, false),
+        ("warm", L.T("Warm"), new EditColor { Temperature = 35, Tint = 5, Contrast = 8, Saturation = 110 }, false),
+        ("cool", L.T("Kühl"), new EditColor { Temperature = -35, Contrast = 8, Saturation = 105 }, false),
+        ("cinema", L.T("Kino"), new EditColor { Contrast = 25, Saturation = 85, Temperature = -12, Shadows = -10, Vignette = 35, Fade = 10 }, true),
+        ("faded", L.T("Verblasst"), new EditColor { Contrast = -15, Saturation = 80, Fade = 40, Highlights = -10 }, true),
+        ("bw", L.T("Schwarzweiß"), new EditColor { Saturation = 0, Contrast = 20 }, true),
+        ("punch", L.T("Kontrastreich"), new EditColor { Contrast = 40, Blacks = -15, Whites = 15, Sharpen = 30, Saturation = 115 }, false),
+        ("retro", L.T("Retro"), new EditColor { Temperature = 25, Tint = 12, Saturation = 90, Fade = 30, Vignette = 25, Contrast = -5 }, true),
+        ("night", L.T("Nacht"), new EditColor { Exposure = -0.5, Temperature = -45, Contrast = 20, Saturation = 75, Vignette = 40 }, false),
+        ("neon", L.T("Neon"), new EditColor { Contrast = 30, Saturation = 165, Vibrance = 40, Tint = 25, Temperature = -20, Blacks = -10 }, false),
+        ("sunset", L.T("Abendrot"), new EditColor { Temperature = 60, Tint = 25, Saturation = 120, Highlights = -15, Contrast = 10 }, false),
+        ("ice", L.T("Eis"), new EditColor { Temperature = -60, Tint = -10, Exposure = 0.3, Saturation = 80, Whites = 15 }, false),
+        ("film", L.T("Film"), new EditColor { Contrast = 12, Saturation = 90, Temperature = 10, Tint = -6, Fade = 18, Shadows = 12, Highlights = -18 }, true),
+        ("matte", L.T("Matt"), new EditColor { Contrast = -25, Blacks = 25, Saturation = 85, Fade = 25 }, true),
+        ("sepia", L.T("Sepia"), new EditColor { Saturation = 22, Temperature = 75, Tint = 12, Contrast = 8, Fade = 12 }, true),
+        ("clear", L.T("Klar"), new EditColor { Contrast = 12, Sharpen = 45, Vibrance = 18, Highlights = -10, Shadows = 15 }, false),
     ];
 }
 
@@ -125,12 +133,12 @@ public sealed class EditOutput
     public static (string Id, string Name, string Hint)[] Presets =>
     [
         ("source", L.T("Wie Quelle"), L.T("Auflösung und Bildrate des Originals.")),
-        ("youtube", L.T("YouTube 1080p60"), L.T("1080p, 60 Bilder pro Sekunde, H.264, hohe Qualität.")),
-        ("discord25", L.T("Discord ≤ 25 MB"), L.T("Passt in das Upload-Limit von 25 MB; die Bitrate wird aus der Länge berechnet.")),
-        ("discord10", L.T("Discord ≤ 10 MB"), L.T("Passt in das Upload-Limit von 10 MB; die Bitrate wird aus der Länge berechnet.")),
-        ("vertical", L.T("9:16 Hochformat"), L.T("Für TikTok und Shorts: 1080×1920, Bildausschnitt aus der Mitte (verschiebbar).")),
-        ("audio", L.T("Nur Audio"), L.T("Nur der Ton als M4A (AAC).")),
-        ("gif", L.T("GIF"), L.T("Bewegtes Bild ohne Ton, höchstens 60 Sekunden. Setz In (I) und Out (O) um die Stelle, die du zeigen willst.")),
+        ("youtube", "YouTube", L.T("1080p, 60 Bilder pro Sekunde, H.264, hohe Qualität.")),
+        ("discord25", "Discord 25 MB", L.T("Passt in das Upload-Limit von 25 MB; die Bitrate wird aus der Länge berechnet.")),
+        ("discord10", "Discord 10 MB", L.T("Passt in das Upload-Limit von 10 MB; die Bitrate wird aus der Länge berechnet.")),
+        ("vertical", L.T("Hochformat"), L.T("Für TikTok und Shorts: 1080×1920, Bildausschnitt aus der Mitte (verschiebbar).")),
+        ("audio", L.T("Nur Ton"), L.T("Nur der Ton als M4A (AAC).")),
+        ("gif", "GIF", L.T("Bewegtes Bild ohne Ton, höchstens 60 Sekunden. Setz In (I) und Out (O) um die Stelle, die du zeigen willst.")),
     ];
 
     /// <summary>Sets the preset. Returns the wanted aspect ratio ("9:16"), which the UI sets with SetAspect, otherwise null.</summary>

@@ -49,7 +49,7 @@ public partial class MainWindow
             open.CustomName = name;
             NowPlayingTitle.Text = open.DisplayTitle;
             NowPlayingTitle.ToolTip = open.DisplayTitle;
-            if (_editFile == open.FilePath) EditTitle.Text = MonitorTitle.Text = open.DisplayTitle;
+            if (_editFile == open.FilePath) EditTitle.Text = open.DisplayTitle;
         }
         // Search and sorting depend on the name; in the player previous/next keeps its order
         if (PlayerView.IsVisible) _tagsDirty = true;
@@ -100,8 +100,11 @@ public partial class MainWindow
 
     private string _exportName = "";  // suggested name; if the user has changed it, theirs applies
 
-    private void SuggestExportName(RecordingRow row) =>
+    private void SuggestExportName(RecordingRow row)
+    {
+        InitExportPresets();
         ExportNameBox.Text = _exportName = KeepOriginal.IsChecked == true || _edit?.Output.Gif == true ? NextName(row) : row.Title;
+    }
 
     private void OnKeepOriginal(object sender, RoutedEventArgs e) => RefreshExportName();
 
