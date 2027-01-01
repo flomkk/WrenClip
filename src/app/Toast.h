@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "app/Festive.h"
-#include "util/Picture.h"
 
 namespace Gdiplus {
 class Bitmap;
@@ -24,13 +23,12 @@ namespace wrenclip {
 // SecurityUpdate stays the last kind: ToastSound.cpp counts with it
 enum class ToastKind { Info, Recording, Saved, ReplayOn, ReplayOff, Error, ClipSaving, ClipSaved, Update, SecurityUpdate };
 
-// Own notifications at the top left in the app's design, instead of the Windows messages. They all look like the
-// cards of the UI: on the left a colored tile with an icon (red = running, accent = saved, green = update, gray = info,
-// dark red = error), next to it title and text. Clips and recordings show a small picture of it on the right; while a
-// clip is being written, it fills with color. A normal,
-// click-through window like the statistics overlay: never takes focus and does not interfere with any other program.
-// They slide in from the left monitor edge and back there; up to
-// three are stacked. Only update cards accept clicks: over each of them lies, for that time, a separate, almost
+// Own notifications at the top left, instead of the Windows messages. They grow out of the left edge of the screen: first a
+// short line in the color of the matter (accent = saved, red = running or error, green = update, gray = note), out of it a
+// plain dark field with the logo and one sentence. A second line only where it is needed. They go back the same way; up to
+// three are stacked. A normal, click-through window like the statistics overlay: never takes focus and does not interfere
+// with any other program.
+// Only update cards accept clicks: over each of them lies, for that time, a separate, almost
 // invisible window, the notifications themselves stay click-through. At rest only a timer to the next expiry runs, without a notification none at all.
 //
 // Use only on the UI thread.
@@ -46,57 +44,44 @@ class Toast {
   void HideFromCapture(bool hide);
 
   // area = screen area, top = additional distance from the top (e.g. below the statistics bar)
-  // value = time on the right in the card, e.g. "10:00"; empty = none. picture = space for an image, SetPicture delivers it later
-  bool Show(ToastKind kind, const std::wstring& title, const std::wstring& text, const std::wstring& value, const RECT& area, UINT dpi, int top,
-            bool picture = false);
-  // image for all cards still waiting for one; nullptr = none is coming, the space is dropped
-  void SetPicture(const std::shared_ptr<const Picture>& picture);
-  // where the ClipSaving card takes its progress (0..1) from
-  void SetProgressSource(std::function<double()> source) { progressSource_ = std::move(source); }
-  // Swaps kind, title and text of the visible ClipSaving card without sliding in again. false = none visible anymore
+  // text = second line, usually empty
+  bool Show(ToastKind kind, const std::wstring& title, const std::wstring& text, const RECT& area, UINT dpi, int top);
+  // Swaps kind, title and text of the visible ClipSaving card without growing again. false = none visible anymore
   bool Update(ToastKind kind, const std::wstring& title, const std::wstring& text);
   void SetClickHandler(std::function<void()> handler) { onClick_ = std::move(handler); }
   void DismissUpdates();  // push update cards out immediately (game or recording starts)
-  // test image: the cards stacked in resting position as BMP (--toast-still)
+  // test image: the cards stacked as BMP (--toast-still), ms after they appeared
   struct Card {
     ToastKind kind;
-    std::wstring title, text, value;
-    double progress = -1;  // from 0: with image, colored this far
+    std::wstring title, text;
   };
-  static int Still(const std::wstring& outFile, const std::vector<Card>& cards, const std::wstring& pictureFile,
-                   festive::Season season = festive::Season::None);
+  static int Still(const std::wstring& outFile, const std::vector<Card>& cards, festive::Season season = festive::Season::None, int ms = 2000);
 
  private:
   struct Item {
     ToastKind kind = ToastKind::Info;
-    bool withPicture = false;                 // has space for an image on the right
-    std::shared_ptr<const Picture> picture;   // null = not there yet
-    ULONGLONG pictured = 0;                   // since when it is there (fades in)
-    double progress = 1, progressFrom = 1;    // colored part of the image; From = state at Update
-    int percent = 0;                          // number in the text while saving
-    ULONGLONG counted = 0;                    // when it was last drawn
-    std::wstring title, text, value;
-    ULONGLONG shown = 0, until = 0;  // start of sliding in, start of sliding out
+    std::wstring title, text;
+    ULONGLONG shown = 0, until = 0;  // start of growing out, start of going back
     ULONGLONG changed = 0;           // time of the last Update, 0 = none
     bool settled = false;            // stands still and is drawn that way
     festive::Season season = festive::Season::None;  // decoration, stays the same while the card is up
     bool lively = false;             // the decoration moves in
-    int y = 0, width = 0, height = 0;
-    std::shared_ptr<Gdiplus::Bitmap> sheet, face, oldFace;  // shadow, card, card before the Update
-    std::shared_ptr<Gdiplus::Bitmap> colored, dimmed;      // image in color and dark gray, in target size
+    int y = 0, height = 0;
+    int width = 0, oldWidth = 0;     // full width, the one before the Update
+    std::shared_ptr<Gdiplus::Bitmap> words, oldWords;  // predrawn text, the one before the Update
+  };
+  // how far a card has come out: line = height of the colored line, open = width of the field, words = logo and text (each 0..1)
+  struct Motion {
+    double line, open, words;
   };
 
   static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
   void Tick();
   void Hold(Item& item, ULONGLONG now, ULONGLONG until);
   void Build(Item& item);
-  void BuildPicture(Item& item);
-  void Advance(Item& item, ULONGLONG now);
-  Gdiplus::Rect PictureOf(const Item& item) const;
-  static int ShiftOf(const Item& item, ULONGLONG now);
-  void DrawShadow(Gdiplus::Graphics& g, const Item& item, ULONGLONG now);
-  void DrawItem(Gdiplus::Graphics& g, Item& item, ULONGLONG now);
-  void DrawFestive(Gdiplus::Graphics& g, const Item& item, int x, ULONGLONG now) const;
+  static Motion MotionOf(const Item& item, ULONGLONG now);
+  void DrawItem(Gdiplus::Graphics& g, const Item& item, ULONGLONG now) const;
+  void DrawFestive(Gdiplus::Graphics& g, const Item& item, int width, ULONGLONG now) const;
   static ULONGLONG SparkOf(const Item& item);
   void Render(ULONGLONG now);
   static ULONGLONG StayOf(ToastKind kind);
@@ -115,7 +100,6 @@ class Toast {
   RECT clickBounds_{};
   std::vector<RECT> clickCards_;  // relative to clickBounds_
   std::function<void()> onClick_;
-  std::function<double()> progressSource_;
   ULONG_PTR gdiToken_ = 0;
   bool hidden_ = false;
   std::vector<Item> items_;
@@ -123,7 +107,7 @@ class Toast {
   bool pillOn_ = false;        // the "+ n more" pill should be up
   ULONGLONG pillStart_ = 0;
   double pillFrom_ = 0;
-  std::shared_ptr<Gdiplus::Bitmap> pill_;
+  std::shared_ptr<Gdiplus::Bitmap> pill_, logo_;
   int pillCount_ = 0, pillY_ = 0;
   UINT pillDpi_ = 0;
   RECT area_{};

@@ -127,7 +127,6 @@ public partial class MainWindow
     private void ShowNoticeStage()
     {
         if (!SettingsRoot.IsVisible || !ReferenceEquals(Tabs.SelectedItem, AppTab)) return;
-        NoticeSample.Text = "Call of Duty, " + (_replaySeconds == 60 ? L.T("letzte Minute") : L.F("letzte {0}", SpanText(_replaySeconds)));
         if (_noticePicture != null) return;
         try
         {

@@ -8,7 +8,7 @@
 
 namespace wrenclip {
 
-void ColorConverter::Init(const GpuDevice& gpu, UINT outWidth, UINT outHeight, int fps, bool fromNv12) {
+void ColorConverter::Init(const GpuDevice& gpu, UINT outWidth, UINT outHeight, int fps) {
   Reset();
   device_.copy_from(gpu.Device());
   videoDevice_ = device_.as<ID3D11VideoDevice>();
@@ -18,7 +18,6 @@ void ColorConverter::Init(const GpuDevice& gpu, UINT outWidth, UINT outHeight, i
   outW_ = outWidth & ~1u;
   outH_ = outHeight & ~1u;
   fps_ = fps;
-  fromNv12_ = fromNv12;
 }
 
 void ColorConverter::Reset() {
@@ -58,17 +57,12 @@ void ColorConverter::CreateProcessor(UINT inW, UINT inH) {
 
   // color spaces: desktop = sRGB/full range, video = BT.709/studio range (standard for H.264/HEVC)
   if (auto vc1 = videoContext_.try_as<ID3D11VideoContext1>()) {
-    vc1->VideoProcessorSetStreamColorSpace1(processor_.get(), 0,
-                                            fromNv12_ ? DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709 : DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
+    vc1->VideoProcessorSetStreamColorSpace1(processor_.get(), 0, DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709);
     vc1->VideoProcessorSetOutputColorSpace1(processor_.get(),
                                             DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709);
   } else {
     D3D11_VIDEO_PROCESSOR_COLOR_SPACE in = {}, out = {};
     in.RGB_Range = 0;       // 0-255
-    if (fromNv12_) {
-      in.YCbCr_Matrix = 1;
-      in.Nominal_Range = D3D11_VIDEO_PROCESSOR_NOMINAL_RANGE_16_235;
-    }
     out.RGB_Range = 1;      // 16-235
     out.YCbCr_Matrix = 1;   // BT.709
     out.Nominal_Range = D3D11_VIDEO_PROCESSOR_NOMINAL_RANGE_16_235;
@@ -97,7 +91,7 @@ void ColorConverter::CreateProcessor(UINT inW, UINT inH) {
 
   inW_ = inW;
   inH_ = inH;
-  log::Info("Color conversion: {}x{} {} -> {}x{} NV12", inW, inH, fromNv12_ ? "NV12" : "BGRA", outW_, outH_);
+  log::Info("Color conversion: {}x{} BGRA -> {}x{} NV12", inW, inH, outW_, outH_);
 }
 
 ID3D11VideoProcessorInputView* ColorConverter::InputView(ID3D11Texture2D* tex) {

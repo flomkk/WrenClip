@@ -15,7 +15,7 @@ namespace wrenclip {
 class ColorConverter {
  public:
   // Throws winrt::hresult_error if the GPU offers no video processor.
-  void Init(const GpuDevice& gpu, UINT outWidth, UINT outHeight, int fps, bool fromNv12 = false);
+  void Init(const GpuDevice& gpu, UINT outWidth, UINT outHeight, int fps);
   void Reset();
 
   // The caller must hold the GPU lock (GpuLock).
@@ -38,7 +38,6 @@ class ColorConverter {
   winrt::com_ptr<ID3D11VideoProcessor> processor_;
   UINT inW_ = 0, inH_ = 0, outW_ = 0, outH_ = 0;
   int fps_ = 60;
-  bool fromNv12_ = false;  // source is already video (BT.709, studio range), e.g. for the small still image
 
   // WGC reuses its pool textures → cache the views.
   struct InEntry {

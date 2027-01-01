@@ -36,13 +36,12 @@ Start `wrenclip.exe` → icon in the notification area (click ^ to show it if ne
 - Tooltip: Replay fill level, recording duration/size, upload progress
 - “Start with Windows” in the menu or in the settings
 - **Notifications:** WrenClip reports the start and end of a recording, saved clips, Replay on/off and errors with its
-  own notification that slides in from the left at the top left (with a little space to the screen edge; on the game's monitor while a game is running), instead of
-  Windows notifications. Under Settings → General they can be turned off (errors always appear) and given
-  their own sound (`notifications.enabled`, `notifications.sound`; sound off by default). When a
-  Replay clip is saved, a card with a small picture of the moment appears immediately; it fills with color while the file
-  is being written and then changes to “Clip saved”. Recordings show a picture too. It comes from the running
-  capture, not from the game; if that fails, the card appears without a picture. The color on the left tells what it is about: red =
-  running, accent color = saved, green = update, gray = note, dark red = error.
+  own notification instead of the Windows ones. It grows out of the left edge of the screen near the top (on the game's monitor
+  while a game is running), says in one sentence what happened and goes back into the edge. Under Settings → General they can be
+  turned off (errors always appear) and given their own sound (`notifications.enabled`, `notifications.sound`; sound off by default).
+  When a Replay clip is saved, “Saving clip” and the sound come right with the key press; once the file is written it changes to
+  “Clip saved” with a check mark. A second line only appears where it is needed, for example the reason of an error. The line on the
+  left tells what it is about: red = running or error, accent color = saved, green = update, gray = note.
   At most three notifications are stacked, further ones wait and are shown below as “+ 2 more”.
 - **Language:** The default is the Windows display language if there is a translation for it (German), otherwise English; you can change it under Settings → General → Language (`general.language`).
   The UI follows the language choice; the logs (core `wrenclip.log` and debug window) are always in English.

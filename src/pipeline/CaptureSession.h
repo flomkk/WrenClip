@@ -21,7 +21,6 @@
 #include "config/Config.h"
 #include "encode/VideoEncoder.h"
 #include "output/Screenshot.h"
-#include "util/Picture.h"
 
 namespace wrenclip {
 
@@ -76,14 +75,6 @@ class CaptureSession {
   HWND Window() const { return target_.window; }
   std::string Description() const;
 
-  // Small still image (at most 320 × 180) for the notifications, from the last frame of the running capture.
-  // Both only on the UI thread and without waiting: Request starts the downscaling on the GPU (if there is no frame yet,
-  // Take catches up on that), Take returns true as soon as it is there. Keep calling until then.
-  // Never throw: the picture is decoration and must not disturb any recording or clip.
-  void RequestPicture() noexcept;
-  bool TakePicture(Picture& out) noexcept;
-  bool PicturePending() const { return running_ && pictureState_ != PictureState::None; }
-
   // Screenshot in full source resolution (HDR already mapped to SDR) from the next frame; if none comes
   // (still picture), the target is captured once separately. Returns immediately, the encoder never waits.
   // done runs exactly once on a worker thread (without a running session immediately in the caller), error empty = success.
@@ -133,11 +124,6 @@ class CaptureSession {
   winrt::com_ptr<ID3D11Texture2D> latest_;  // last frame as NV12 (in output size)
   std::atomic<bool> haveFrame_{false};
 
-  void BlitPicture();
-  bool ReadPicture(Picture& out);
-  ColorConverter pictureConverter_;
-  winrt::com_ptr<ID3D11Texture2D> pictureNv12_, pictureStaging_;  // only created at the first still image
-  enum class PictureState { None, Wanted, Copying } pictureState_ = PictureState::None;
 
   AVCodecParameters* videoParams_ = nullptr;
   std::vector<AVCodecParameters*> audioParams_;

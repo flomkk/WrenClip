@@ -80,7 +80,7 @@ tools/icons/             draws settings/WrenClipIcons.ttf (icons for window, ban
                                                   │  RAM: packet index (a few KB)   │
                                                   │  Disk: ring file (preallocated) │
                                                   └────────────┬────────────────────┘
-                                                 "Clip" hotkey  │ from keyframe, max. Replay length
+                                                 "Clip" hotkey  │ from keyframe to the key press
                                                                 ▼
                                Recording mode ───────────► Muxer (MP4/MKV) ──► File
                                                                                │

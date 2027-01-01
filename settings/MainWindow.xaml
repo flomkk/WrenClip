@@ -2357,13 +2357,12 @@
               <StackPanel>
                 <!-- What a notification looks like over a game; the picture is only loaded with the page (MainWindow.Pages.cs) -->
                 <Border x:Name="NoticeStage" Style="{StaticResource SettingStage}" Height="112">
-                  <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,14,0,0" CornerRadius="5" Background="#F21A1A1A" Padding="13,9,18,10">
+                  <!-- same look as src/app/Toast.cpp -->
+                  <Border HorizontalAlignment="Left" VerticalAlignment="Center" Height="54" CornerRadius="0,5,5,0" Background="#101010" BorderThickness="4,0,0,0" BorderBrush="{DynamicResource AccentBrush}">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="&#xE8C6;" FontFamily="{StaticResource IconFont}" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,13,0"/>
-                      <StackPanel>
-                        <TextBlock Text="{local:T 'Clip gespeichert'}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
-                        <TextBlock x:Name="NoticeSample" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0"/>
-                      </StackPanel>
+                      <ContentControl Template="{StaticResource LogoMark}" Width="34" Height="34" Margin="13,0,13,0" Focusable="False"/>
+                      <TextBlock Text="{local:T 'Clip gespeichert'}" FontSize="16.5" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                      <Path Data="M0,6L5,11L14,0" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="14,0,16,0"/>
                     </StackPanel>
                   </Border>
                 </Border>

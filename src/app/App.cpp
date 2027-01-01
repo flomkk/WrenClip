@@ -54,8 +54,6 @@ constexpr UINT_PTR kTimerForeground = 9;     // the window being looked for may 
 constexpr UINT_PTR kTimerRecordingWatch = 2;
 constexpr UINT_PTR kTimerStatus = 3;          // tooltip (Replay/upload) every 5 s
 constexpr UINT_PTR kTimerReplayRestart = 4;
-constexpr UINT_PTR kTimerPicture = 5;         // picks up the still frame for a notification
-constexpr ULONGLONG kPictureWait = 2'000;     // this long a card waits for it (the capture is only just starting)
 constexpr wchar_t kRunKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kRunValue[] = L"WrenClip";
 
@@ -93,22 +91,6 @@ std::wstring DescribeLength(int seconds) {
 }
 
 // for the notifications about clips and recordings: "45 seconds", "1:24 minutes"
-std::wstring DescribeTime(double seconds) {
-  const int whole = static_cast<int>(seconds + 0.5);
-  if (whole <= 1) return Tr(L"1 Sekunde");
-  if (whole < 60) return TrFormat(L"{} Sekunden", whole);
-  return whole < 3600 ? TrFormat(L"{} Minuten", FormatDuration(whole)) : TrFormat(L"{} Stunden", FormatDuration(whole));
-}
-
-// for the notification after saving: "1:24 minutes, 268 MB". File names are deliberately not shown in any notification.
-std::wstring DescribeSaved(double seconds, const fs::path& file) {
-  std::error_code ec;
-  const uintmax_t bytes = fs::file_size(file, ec);
-  if (ec) return DescribeTime(seconds);
-  const double mb = bytes / 1048576.0;
-  return DescribeTime(seconds) + L", " + (mb >= 1024 ? TrFormat(L"{:.1Lf} GB", mb / 1024) : TrFormat(L"{:.0f} MB", std::max(mb, 1.0)));
-}
-
 std::wstring DescribeDeleted(int count) {
   return count == 1 ? std::wstring(Tr(L"1 alter Clip gelöscht")) : TrFormat(L"{} alte Clips gelöscht", count);
 }
@@ -258,7 +240,6 @@ bool App::Init() {
   LoadConfig(/*initial=*/true);
   pipelineKey_ = config_.PipelineKey();
   updates_.Start(config_.updates);
-  toast_.SetProgressSource([this] { return replay_.ClipProgress(); });
   toast_.SetClickHandler([this] { OpenSettings(L"--page updates"); });
   PollUpdates(/*notify=*/false);  // before ApplyConfig: a pause already applies to the first frame of the overlay
 
@@ -423,7 +404,7 @@ void App::TestNotice(bool sound, int kind) {
   UINT dpi = 96;
   int top = 0;
   ToastPlace(area, dpi, top);
-  Toast::Card card{ToastKind::ClipSaved, Tr(L"Testbenachrichtigung"), Tr(L"So sehen die Meldungen von WrenClip aus."), {}};
+  Toast::Card card{ToastKind::ClipSaved, Tr(L"Testbenachrichtigung"), Tr(L"So sehen die Meldungen von WrenClip aus.")};
   if (kind == kBetaSample) card = BetaSample();
   else if (kind >= 0)
     for (Toast::Card& sample : SampleNotices())
@@ -431,7 +412,7 @@ void App::TestNotice(bool sound, int kind) {
         card = std::move(sample);
         break;
       }
-  if (!toast_.Show(card.kind, card.title, card.text, card.value, area, dpi, top)) tray_.Notify(card.title, card.text, card.kind == ToastKind::Error, sound);
+  if (!toast_.Show(card.kind, card.title, card.text, area, dpi, top)) tray_.Notify(card.title, card.text, card.kind == ToastKind::Error, sound);
   else if (sound) PlayToastSound(card.kind);
 }
 
@@ -649,59 +630,27 @@ void App::PollUpdates(bool notify) {
     if (!config_.notifications.enabled && n.kind != ToastKind::SecurityUpdate) continue;
     int top = 0;
     ToastPlace(area, dpi, top);
-    if (!toast_.Show(n.kind, n.title, n.text, {}, area, dpi, top)) return;
+    if (!toast_.Show(n.kind, n.title, n.text, area, dpi, top)) return;
     PlaySoundFor(n.kind);
     updates_.MarkNotified(n);
   }
 }
 
-void App::Notify(const std::wstring& title, const std::wstring& text, bool isError, ToastKind kind, const std::wstring& value, bool picture) {
+void App::Notify(const std::wstring& title, const std::wstring& text, bool isError, ToastKind kind, bool quiet) {
   if (!config_.notifications.enabled && !isError) return;
   RECT area{};
   UINT dpi = 96;
   int top = 0;
   ToastPlace(area, dpi, top);
-  if (!toast_.Show(isError ? ToastKind::Error : kind, title, text, value, area, dpi, top, picture)) {
-    tray_.Notify(value.empty() ? title : title + L" (" + value + L")", text, isError, config_.notifications.sound);
+  if (!toast_.Show(isError ? ToastKind::Error : kind, title, text, area, dpi, top)) {
+    tray_.Notify(title, text, isError, config_.notifications.sound && !quiet);
     return;
   }
-  PlaySoundFor(isError ? ToastKind::Error : kind);
+  if (!quiet) PlaySoundFor(isError ? ToastKind::Error : kind);
 }
 
 void App::PlaySoundFor(ToastKind kind) {
   if (config_.notifications.sound) PlayToastSound(kind);
-}
-
-// request the still frame for the next notification: on key press, before the card even appears
-bool App::RequestPicture() {
-  if (!config_.notifications.enabled || !session_ || !session_->Running()) return false;
-  session_->RequestPicture();
-  pictureUntil_ = GetTickCount64() + kPictureWait;
-  SetTimer(hwnd_, kTimerPicture, 15, nullptr);
-  return true;
-}
-
-// the frame from now, before the session may end: at most 50 ms, after that it goes without
-std::shared_ptr<const Picture> App::LastPicture() {
-  if (!RequestPicture()) return nullptr;
-  KillTimer(hwnd_, kTimerPicture);
-  auto picture = std::make_shared<Picture>();
-  bool taken = false;
-  for (const ULONGLONG end = GetTickCount64() + 50; !(taken = session_->TakePicture(*picture)) && session_->PicturePending() && GetTickCount64() < end;) Sleep(1);
-  if (!taken) picture.reset();
-  toast_.SetPicture(picture);  // also for cards whose image was replaced by this request
-  return picture;
-}
-
-// if it is ready, all waiting cards get it; if none comes, it goes without
-void App::PollPicture() {
-  auto picture = std::make_shared<Picture>();
-  if (session_ && session_->TakePicture(*picture)) picture_ = std::move(picture);
-  else if (session_ && session_->PicturePending() && GetTickCount64() < pictureUntil_) return;
-  else picture_.reset();
-  KillTimer(hwnd_, kTimerPicture);
-  toast_.SetPicture(picture_);
-  if (recording_ && picture_ && !recordingPicture_) recordingPicture_ = picture_;
 }
 
 std::vector<TrayMenuEntry> App::TrayMenuEntries() const {
@@ -1095,7 +1044,7 @@ void App::OnScreenshotDone() {
   if (screenshotThread_.joinable()) screenshotThread_.join();
   screenshotBusy_ = false;
   if (result->error.empty())
-    Notify(Tr(L"Screenshot gespeichert"), std::format(L"{} × {}", result->width, result->height), false, ToastKind::Saved);
+    Notify(Tr(L"Screenshot gespeichert"), {}, false, ToastKind::Saved);
   else
     Notify(Tr(L"Screenshot nicht gespeichert"), result->error, true);
 }
@@ -1254,15 +1203,11 @@ void App::StartRecording() {
     return;
   }
   recording_ = true;
-  recordingPicture_.reset();
   toast_.DismissUpdates();
   pipelineKey_ = config_.PipelineKey();
   UpdateShutdownBlock();
   SetTimer(hwnd_, kTimerRecordingWatch, 2000, nullptr);
-  const std::wstring hotkey = HotkeyDisplayText(config_.hotkeys.toggleRecording);
-  const bool picture = RequestPicture();
-  Notify(Tr(L"Aufnahme läuft"), hotkey.empty() ? std::wstring(Tr(L"Das Tray-Menü beendet sie.")) : TrFormat(L"{} beendet sie.", hotkey), false,
-         ToastKind::Recording, {}, picture);
+  Notify(Tr(L"Aufnahme läuft"), {}, false, ToastKind::Recording);
   UpdateTray();
 }
 
@@ -1271,17 +1216,8 @@ void App::StopRecording(const std::wstring& reason) {
   KillTimer(hwnd_, kTimerRecordingWatch);
   recording_ = false;
   try {
-    double secs = recorder_.DurationSec();
     fs::path file = recorder_.Stop();
-    std::wstring text = DescribeSaved(secs, file);
-    // Only now that the file is finished: the last frame while the session is still running, otherwise the one from the start.
-    // Before standby and exit it is not waited for.
-    const std::shared_ptr<const Picture> last = !quitting_ && reason.empty() ? LastPicture() : nullptr;
-    const std::shared_ptr<const Picture> picture = last ? last : std::move(recordingPicture_);
-    recordingPicture_.reset();
-    if (!reason.empty()) text = reason + L"\n" + text;
-    Notify(Tr(L"Aufnahme gespeichert"), text, !reason.empty(), ToastKind::Saved, {}, picture != nullptr);
-    toast_.SetPicture(picture);
+    Notify(Tr(L"Aufnahme gespeichert"), reason, !reason.empty(), ToastKind::Saved);
     const bool av1 = session_ && session_->Video().Choice().transcodeToAv1;
     // started on the desktop and only then into the game: what is in front at the end counts too
     std::vector<std::wstring> seen = std::move(recordingSeen_);
@@ -1400,11 +1336,7 @@ bool App::StartReplay(bool notify, bool automatic) {
   // during a recording the session keeps running with the old settings
   if (!recording_) pipelineKey_ = config_.PipelineKey();
   if (notify) {
-    const std::wstring hotkey = HotkeyDisplayText(config_.hotkeys.saveReplay);
-    Notify(Tr(L"Replay läuft"),
-           hotkey.empty() ? TrFormat(L"Die letzten {} werden mitgeschnitten.", DescribeLength(config_.replay.seconds))
-                          : TrFormat(L"{} speichert einen Clip.", hotkey),
-           false, ToastKind::ReplayOn, FormatDuration(config_.replay.seconds));
+    Notify(Tr(L"Replay läuft"), {}, false, ToastKind::ReplayOn);
   }
   UpdateTray();
   return true;
@@ -1559,12 +1491,11 @@ void App::OnClipsSaved() {
         Notify(Tr(L"Clip nicht gespeichert"), reason, true);
       continue;
     }
-    std::wstring saved = DescribeSaved(res.seconds, res.file);
-    if (res.deleted > 0) saved += L"\n" + DescribeDeleted(res.deleted);
-    if (!res.withinLimit) saved += std::wstring(L"\n") + Tr(L"Speicherplatz-Grenze überschritten: Kein alter Clip durfte gelöscht werden.");
-    if (toast_.Update(ToastKind::ClipSaved, Tr(L"Clip gespeichert"), saved)) PlaySoundFor(ToastKind::ClipSaved);
-    else
-      Notify(Tr(L"Clip gespeichert"), saved, false, ToastKind::ClipSaved);
+    std::wstring hint;
+    if (res.deleted > 0) hint = DescribeDeleted(res.deleted);
+    if (!res.withinLimit) hint += (hint.empty() ? L"" : L"\n") + std::wstring(Tr(L"Speicherplatz-Grenze überschritten: Kein alter Clip durfte gelöscht werden."));
+    // the sound already came with the key press, one clip makes only one
+    if (!toast_.Update(ToastKind::ClipSaved, Tr(L"Clip gespeichert"), hint)) Notify(Tr(L"Clip gespeichert"), hint, false, ToastKind::ClipSaved, /*quiet=*/true);
     post_.Submit(res.file, res.name, res.av1);
   }
 }
@@ -1612,7 +1543,7 @@ void App::ToggleReplay() {
   if (replayActive_ || WaitingForGame()) {
     replayWanted_ = false;
     StopReplay();
-    Notify(Tr(L"Replay ist aus"), Tr(L"Es wird nichts mehr mitgeschnitten."), false, ToastKind::ReplayOff);
+    Notify(Tr(L"Replay ist aus"), {}, false, ToastKind::ReplayOff);
   } else {
     replayRestartTries_ = 0;
     // the chosen program is not running yet: keep checking, not only on the next window change
@@ -1655,8 +1586,7 @@ void App::SaveReplay() {
   // after the key press the clip still runs for up to one keyframe interval, plus the file's container overhead
   const uint64_t expected = clipBytes + clipBytes / 50 + (32ull << 20);
   // The card first, everything that touches the disk after it: in a game the disk may be busy for seconds
-  const bool picture = RequestPicture();
-  Notify(Tr(L"Clip wird gespeichert"), DescribeTime(seconds), false, ToastKind::ClipSaving, {}, picture);
+  Notify(Tr(L"Clip wird gespeichert"), {}, false, ToastKind::ClipSaving);
   log::Info("Clip requested, notification up after {} ms", GetTickCount() - pressed);
   // Write in the background, but not in Windows' background mode: a game leaves so little over then that a clip takes up to
   // a minute. SaveClip itself writes slowly while a game needs the CPU.
@@ -2059,10 +1989,6 @@ LRESULT App::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       if (wp == kTimerScreenshot) {
         KillTimer(hwnd, kTimerScreenshot);
         TakeScreenshot();
-        return 0;
-      }
-      if (wp == kTimerPicture) {
-        PollPicture();
         return 0;
       }
       if (wp == kTimerReplayRestart) {

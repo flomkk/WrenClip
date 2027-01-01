@@ -189,11 +189,7 @@ void CaptureSession::Cleanup() {
     GpuLock lock(gpu_.Multithread());
     converter_.Reset();
     latest_ = nullptr;
-    pictureConverter_.Reset();
-    pictureNv12_ = nullptr;
-    pictureStaging_ = nullptr;
   }
-  pictureState_ = PictureState::None;
   haveFrame_ = false;
   streams_.clear();
   avcodec_parameters_free(&videoParams_);
@@ -300,95 +296,6 @@ void CaptureSession::StopScreenshots() {
   shotCv_.notify_all();
   if (shotThread_.joinable()) shotThread_.join();
   shotStaging_ = nullptr;
-}
-
-void CaptureSession::RequestPicture() noexcept {
-  pictureState_ = running_ ? PictureState::Wanted : PictureState::None;
-  Picture none;
-  TakePicture(none);
-}
-
-bool CaptureSession::TakePicture(Picture& out) noexcept {
-  try {
-    if (pictureState_ == PictureState::Wanted && haveFrame_) {
-      BlitPicture();
-      return false;
-    }
-    return pictureState_ == PictureState::Copying && ReadPicture(out);
-  } catch (const winrt::hresult_error& e) {
-    log::Warn("Picture for the notification failed: 0x{:08X}", static_cast<uint32_t>(e.code()));
-  } catch (const std::exception& e) {  // also bad_alloc when graphics memory is short
-    log::Warn("Picture for the notification failed: {}", e.what());
-  }
-  pictureState_ = PictureState::None;  // don't try again, the card goes without a picture
-  return false;
-}
-
-void CaptureSession::BlitPicture() {
-  pictureState_ = PictureState::None;
-  GpuLock lock(gpu_.Multithread());
-  if (!latest_ || gpu_.IsLost()) return;
-  if (!pictureStaging_) {
-    const double scale = std::min({1.0, 320.0 / encoder_.Context()->width, 180.0 / encoder_.Context()->height});
-    D3D11_TEXTURE2D_DESC td = {};
-    td.Width = std::max(2u, static_cast<UINT>(encoder_.Context()->width * scale) & ~1u);
-    td.Height = std::max(2u, static_cast<UINT>(encoder_.Context()->height * scale) & ~1u);
-    td.MipLevels = 1;
-    td.ArraySize = 1;
-    td.Format = DXGI_FORMAT_NV12;
-    td.SampleDesc.Count = 1;
-    td.Usage = D3D11_USAGE_DEFAULT;
-    td.BindFlags = D3D11_BIND_RENDER_TARGET;
-    pictureNv12_ = nullptr;
-    winrt::check_hresult(gpu_.Device()->CreateTexture2D(&td, nullptr, pictureNv12_.put()));
-    pictureConverter_.Init(gpu_, td.Width, td.Height, fps_, /*fromNv12=*/true);
-    td.Usage = D3D11_USAGE_STAGING;
-    td.BindFlags = 0;
-    td.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    winrt::check_hresult(gpu_.Device()->CreateTexture2D(&td, nullptr, pictureStaging_.put()));
-  }
-  D3D11_TEXTURE2D_DESC from;
-  latest_->GetDesc(&from);
-  pictureConverter_.Convert(latest_.get(), from.Width, from.Height, pictureNv12_.get());
-  gpu_.Context()->CopyResource(pictureStaging_.get(), pictureNv12_.get());
-  gpu_.Context()->Flush();
-  pictureState_ = PictureState::Copying;
-}
-
-bool CaptureSession::ReadPicture(Picture& out) {
-  D3D11_TEXTURE2D_DESC td;
-  std::vector<uint8_t> nv12;
-  size_t pitch = 0;
-  {
-    // capture and encoder share the lock: never wait for the GPU here, only copy
-    GpuLock lock(gpu_.Multithread());
-    if (!pictureStaging_) return false;
-    pictureStaging_->GetDesc(&td);
-    const size_t rows = static_cast<size_t>(td.Height) * 3 / 2;
-    nv12.resize(rows * td.Width);  // before Map: after that nothing may throw
-    D3D11_MAPPED_SUBRESOURCE map;
-    const HRESULT hr = gpu_.Context()->Map(pictureStaging_.get(), 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &map);
-    if (hr == DXGI_ERROR_WAS_STILL_DRAWING) return false;
-    pictureState_ = PictureState::None;
-    if (FAILED(hr)) return false;
-    pitch = td.Width;
-    const auto* data = static_cast<const uint8_t*>(map.pData);
-    for (size_t row = 0; row < rows; ++row) std::memcpy(nv12.data() + row * pitch, data + row * map.RowPitch, pitch);
-    gpu_.Context()->Unmap(pictureStaging_.get(), 0);
-  }
-  out.width = static_cast<int>(td.Width);
-  out.height = static_cast<int>(td.Height);
-  out.pixels.resize(static_cast<size_t>(td.Width) * td.Height);
-  const auto byte = [](double v) { return static_cast<uint32_t>(std::clamp(v + 0.5, 0.0, 255.0)); };
-  for (size_t y = 0; y < td.Height; ++y) {
-    const uint8_t* luma = nv12.data() + y * pitch;
-    const uint8_t* chroma = nv12.data() + (td.Height + y / 2) * pitch;
-    for (size_t x = 0; x < td.Width; ++x) {
-      const double l = 1.1644 * (luma[x] - 16), u = chroma[x & ~size_t{1}] - 128.0, v = chroma[x | 1] - 128.0;  // BT.709
-      out.pixels[y * td.Width + x] = 0xFF000000u | byte(l + 1.7927 * v) << 16 | byte(l - 0.2132 * u - 0.5329 * v) << 8 | byte(l + 2.1124 * u);
-    }
-  }
-  return true;
 }
 
 int CaptureSession::AddSink(PacketSink sink, bool needKeyframe) {

@@ -44,9 +44,8 @@ class ReplayBuffer {
 
   // Save clip, step 1 (on the key press, returns immediately): marks the cut at this moment and
   // requests a keyframe for it, with which the new buffer begins.
-  // Length: never above Seconds(). A clip can only start with a keyframe; it therefore starts with the first one
-  // inside the window and with a full buffer keeps running a bit (at most one keyframe interval, otherwise 2 s),
-  // until it is exactly Seconds() long. These last frames are then also at the start of the new buffer.
+  // Length: the clip ends with the key press. It can only start with a keyframe; with a full buffer it takes the last one
+  // before the window, so it is never shorter than Seconds() and at most one keyframe interval longer.
   // Returns the length of the clip in seconds; 0 = nothing to save yet (then nothing is marked).
   double RequestCut();
   // Step 2: waits for the cut (usually under 0.5 s), empties the buffer and writes the clip (MP4 with
@@ -54,8 +53,6 @@ class ReplayBuffer {
   // whatever is then still in the ring file goes back into the buffer. Without RequestCut the moment of the call counts.
   // Returns the actual clip length in seconds.
   double SaveClip(const std::filesystem::path& file);
-  // how much of the running clip is written, 0..1 (from any thread)
-  double ClipProgress() const { return clipProgress_; }
   // Something else went wrong before SaveClip: forget the cut, the buffer simply continues
   void CancelCut();
   // write the running clip as fast as the disk can, even if a game is running
@@ -86,7 +83,6 @@ class ReplayBuffer {
   void ReadRing(HANDLE file, uint64_t logical, uint8_t* dst, size_t size) const;
   void TrimLocked();
   bool Before(const Entry& e, int64_t videoPts) const;  // is the entry earlier in time than this frame?
-  bool ClipComplete() const;             // last frame of the clip is there
   bool AudioReached(int64_t videoPts) const;  // every audio track is there up to this frame
   std::vector<Entry> TakeClip();         // waits for the cut and splits the index there
   double WriteClip(const std::filesystem::path& file, const std::vector<Entry>& entries, bool gentle);
@@ -119,9 +115,6 @@ class ReplayBuffer {
   int64_t cutFrom_ = 0;            // earliest keyframe that counts as the cut (video timebase)
   int64_t cutPts_ = AV_NOPTS_VALUE;  // this keyframe is the first frame of the new buffer
   int64_t clipStart_ = 0;          // first frame of the clip (keyframe)
-  int64_t clipEnd_ = 0;            // first frame that no longer belongs to the clip
-  bool clipFull_ = false;          // full length: wait until the frame before clipEnd_ is there
-  std::atomic<double> clipProgress_{0};
   std::atomic<bool> hurry_{false};
   int64_t lastVideo_ = AV_NOPTS_VALUE;  // newest frame in the buffer
 };

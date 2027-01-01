@@ -170,7 +170,6 @@ void ReplayBuffer::OnPacket(const AVPacket* pkt) {
     if (e.stream != 0 && cutPending_) cutCv_.notify_all();
     if (e.stream == 0) {
       lastVideo_ = e.pts;
-      if (cutPending_ && clipFull_ && ClipComplete()) cutCv_.notify_all();
     }
     TrimLocked();
     const bool full = wbuf_.size() >= kWriteBuffer;
@@ -295,7 +294,6 @@ double ReplayBuffer::RequestCut() {
   auto last = std::find_if(index_.rbegin(), index_.rend(), [](const Entry& e) { return e.stream == 0; });
   if (key == index_.end() || last->pts <= key->pts) return 0;
 
-  clipProgress_ = 0;
   hurry_ = false;
   cutPending_ = true;
   cutNow_ = false;
@@ -308,14 +306,8 @@ double ReplayBuffer::RequestCut() {
   const int64_t length = std::llround(seconds_ / av_q2d(streams_[0].timeBase));
   const int64_t windowStart = std::max(pressed, last->pts + 1) - length;
   clipStart_ = key->pts;
-  clipFull_ = key->pts <= windowStart;
-  if (clipFull_)
-    for (auto it = key; it != index_.end(); ++it)
-      if (it->stream == 0 && (it->flags & AV_PKT_FLAG_KEY)) {
-        clipStart_ = it->pts;
-        if (it->pts >= windowStart) break;
-      }
-  clipEnd_ = clipStart_ + length;
+  for (auto it = key; it != index_.end() && it->pts <= windowStart; ++it)
+    if (it->stream == 0 && (it->flags & AV_PKT_FLAG_KEY)) clipStart_ = it->pts;
   return std::min<double>((last->pts - key->pts) * av_q2d(streams_[0].timeBase), seconds_);
 }
 
@@ -329,8 +321,6 @@ void ReplayBuffer::FinishCut() {
   cutNow_ = hurry_ = true;
   cutCv_.notify_all();
 }
-
-bool ReplayBuffer::ClipComplete() const { return lastVideo_ != AV_NOPTS_VALUE && lastVideo_ >= clipEnd_ - 1; }
 
 bool ReplayBuffer::AudioReached(int64_t videoPts) const {
   for (size_t i = 1; i < streams_.size(); ++i)
@@ -354,16 +344,15 @@ std::vector<ReplayBuffer::Entry> ReplayBuffer::TakeClip() {
   auto stop = [this] { return cutNow_ || !error_.empty() || file_ == INVALID_HANDLE_VALUE; };
   if (!cutCv_.wait_for(lock, kCutTimeout, [&] { return cutPts_ != AV_NOPTS_VALUE || stop(); }))
     log::Warn("Replay: no keyframe for the cut, the next clip starts a little later");
-  if (clipFull_ && !stop() && !cutCv_.wait_for(lock, kCutTimeout, [&] { return ClipComplete() || stop(); }))
-    log::Warn("Replay: the clip ends a little early, no new frames arrived");
+  // The clip ends with the key press: the sound of the notification that follows it must not be heard in the clip
+  const int64_t clipEnd = cutPts_ != AV_NOPTS_VALUE ? cutPts_ : lastVideo_ + 1;
   if (!stop()) {
     const int lag = session_ ? session_->AudioLagMs() : 0;
     if (lag == 0) {
       cutCv_.wait_for(lock, kCutSettle, stop);
     } else {
-      // audio lags behind (negative offset): fix the end of the video and wait until the audio is there
-      clipEnd_ = std::min(clipEnd_, std::max(lastVideo_ + 1, cutPts_));
-      cutCv_.wait_for(lock, std::chrono::milliseconds(lag + 700), [&] { return stop() || AudioReached(clipEnd_); });
+      // audio lags behind (negative offset): wait until it is there
+      cutCv_.wait_for(lock, std::chrono::milliseconds(lag + 700), [&] { return stop() || AudioReached(clipEnd); });
     }
   }
 
@@ -371,12 +360,11 @@ std::vector<ReplayBuffer::Entry> ReplayBuffer::TakeClip() {
   if (file_ == INVALID_HANDLE_VALUE) throw std::runtime_error(Tr("Replay ist aus"));
   if (!error_.empty()) throw std::runtime_error(error_);
   // Split by timestamp, not by order: the audio is a few packets ahead of the video.
-  // If the clip runs past the cut, the piece in between belongs to both.
   std::vector<Entry> clip;
   std::deque<Entry> rest;
   clip.reserve(index_.size());
   for (const Entry& e : index_) {
-    if (Before(e, clipEnd_)) clip.push_back(e);
+    if (Before(e, clipEnd)) clip.push_back(e);
     if (cutPts_ != AV_NOPTS_VALUE && !Before(e, cutPts_)) rest.push_back(e);
   }
   index_.swap(rest);
@@ -475,14 +463,8 @@ double ReplayBuffer::WriteClip(const std::filesystem::path& file, const std::vec
     for (const StreamInfo& s : streams) mux.AddStream(s.params, s.timeBase, s.title);
     mux.WriteHeader();
 
-    // at the end MP4 writes the index to the front and shifts everything once more for that: the rest is left for that
-    const double share = _wcsicmp(file.extension().c_str(), L".mp4") == 0 ? 0.8 : 1.0;
-    uint64_t total = 1, done = 0;
-    for (const Entry& e : entries) total += e.size;
     AvPacketPtr pkt = MakePacket();
     for (const Entry& e : entries) {
-      done += e.size;
-      clipProgress_ = share * static_cast<double>(done) / static_cast<double>(total);
       const int64_t offset = av_rescale_q(startPts, vtb, streams[static_cast<size_t>(e.stream)].timeBase);
       // Before the first frame. By time instead of position: audio for the start frame can be before it in the index.
       if (e.pts < offset) continue;

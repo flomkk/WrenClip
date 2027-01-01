@@ -134,11 +134,8 @@ class App {
   void CheckSupervisor();  // if the main process is missing, start one again
   OverlayInfo MakeOverlayInfo();  // values for the statistics overlay
   void Notify(const std::wstring& title, const std::wstring& text, bool isError = false, ToastKind kind = ToastKind::Info,
-              const std::wstring& value = {}, bool picture = false);  // value: time shown large in the card; picture: space for the still frame
-  bool RequestPicture();
-  void PollPicture();
+              bool quiet = false);  // text: second line, only where it is needed; quiet: without the sound
   void PlaySoundFor(ToastKind kind);
-  std::shared_ptr<const Picture> LastPicture();
   void ToastPlace(RECT& area, UINT& dpi, int& top);  // monitor and offset for the next notification
   void PollUpdates(bool notify);  // apply the result of the update check; notify: report news if neither a game nor a recording is running
 
@@ -203,8 +200,6 @@ class App {
   std::mutex inboxMutex_;
   std::vector<std::string> sessionErrors_;
   std::vector<YouTubeUploader::Notice> notices_;
-  std::shared_ptr<const Picture> picture_, recordingPicture_;  // last fetched still frame; the one from the start of the recording
-  ULONGLONG pictureUntil_ = 0;
   std::vector<ClipResult> savedClips_;
   struct AudioEvent {
     bool capture;

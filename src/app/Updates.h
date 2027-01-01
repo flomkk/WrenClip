@@ -59,6 +59,6 @@ std::vector<Toast::Card> SampleNotices();
 inline constexpr int kBetaSample = 100;
 Toast::Card BetaSample();
 // WrenClipEncoder.exe --toast-still: test image of all update notifications
-int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season);
+int RunToastStill(const std::wstring& outFile, const std::wstring& season, int ms);
 
 } // namespace wrenclip

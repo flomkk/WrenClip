@@ -892,35 +892,34 @@ std::string NextVersion() {
 }
 
 std::vector<Toast::Card> SampleNotices() {
-  const std::wstring length = L"1:24", longLength = L"12:07", recordKey = L"Strg+Alt+F9", clipKey = L"Alt+F12";
   std::vector<Toast::Card> cards = {
-      {ToastKind::ClipSaving, Tr(L"Clip wird gespeichert"), TrFormat(L"{} Minuten", length), {}, 0.6},
-      {ToastKind::ClipSaved, Tr(L"Clip gespeichert"), TrFormat(L"{} Minuten", length) + L", " + TrFormat(L"{:.0f} MB", 268.0), {}, 1},
-      {ToastKind::Recording, Tr(L"Aufnahme läuft"), TrFormat(L"{} beendet sie.", recordKey), {}, 1},
-      {ToastKind::Saved, Tr(L"Aufnahme gespeichert"), TrFormat(L"{} Minuten", longLength) + L", " + TrFormat(L"{:.1Lf} GB", 2.3), {}, 1},
-      {ToastKind::Error, Tr(L"Clip nicht gespeichert"), Tr(L"Die Replay-Datei wurde während des Speicherns überschrieben"), {}, 0.6},
-      {ToastKind::ReplayOn, Tr(L"Replay läuft"), TrFormat(L"{} speichert einen Clip.", clipKey), L"10:00"},
-      {ToastKind::ReplayOff, Tr(L"Replay ist aus"), Tr(L"Es wird nichts mehr mitgeschnitten."), {}},
-      {ToastKind::Error, Tr(L"Zu wenig Speicherplatz"), TrFormat(L"Der Clip braucht {:.1Lf} GB, frei sind {:.1Lf} GB.", 4.2, 1.1), {}},
-      {ToastKind::Error, Tr(L"Recorder neu gestartet"), Tr(L"Er ist unerwartet ausgefallen. Das Replay läuft wieder und füllt sich neu."), {}},
-      {ToastKind::Info, Tr(L"YouTube-Upload gestartet"), TrFormat(L"Sichtbarkeit: {}", Tr(L"privat")), {}},
+      {ToastKind::ClipSaving, Tr(L"Clip wird gespeichert"), {}},
+      {ToastKind::ClipSaved, Tr(L"Clip gespeichert"), {}},
+      {ToastKind::Recording, Tr(L"Aufnahme läuft"), {}},
+      {ToastKind::Saved, Tr(L"Aufnahme gespeichert"), {}},
+      {ToastKind::Error, Tr(L"Clip nicht gespeichert"), Tr(L"Die Replay-Datei wurde während des Speicherns überschrieben")},
+      {ToastKind::ReplayOn, Tr(L"Replay läuft"), {}},
+      {ToastKind::ReplayOff, Tr(L"Replay ist aus"), {}},
+      {ToastKind::Error, Tr(L"Zu wenig Speicherplatz"), TrFormat(L"Der Clip braucht {:.1Lf} GB, frei sind {:.1Lf} GB.", 4.2, 1.1)},
+      {ToastKind::Error, Tr(L"Recorder neu gestartet"), Tr(L"Er ist unerwartet ausgefallen. Das Replay läuft wieder und füllt sich neu.")},
+      {ToastKind::Info, Tr(L"YouTube-Upload gestartet"), TrFormat(L"Sichtbarkeit: {}", Tr(L"privat"))},
   };
   const std::string next = NextVersion();
-  for (const UpdateNotice& n : {AppNotice(next), AppSecurityNotice(next, next), SecurityNotice(true, true)}) cards.push_back({n.kind, n.title, n.text, {}});
+  for (const UpdateNotice& n : {AppNotice(next), AppSecurityNotice(next, next), SecurityNotice(true, true)}) cards.push_back({n.kind, n.title, n.text});
   return cards;
 }
 
 Toast::Card BetaSample() {
   const UpdateNotice n = AppNotice(NextVersion(), true);
-  return {n.kind, n.title, n.text, {}};
+  return {n.kind, n.title, n.text};
 }
 
-int RunToastStill(const std::wstring& outFile, const std::wstring& picture, const std::wstring& season) {
+int RunToastStill(const std::wstring& outFile, const std::wstring& season, int ms) {
   std::vector<Toast::Card> cards = SampleNotices();
   const std::string next = NextVersion();
-  for (const UpdateNotice& n : {AppNotice(next, true), AppSecurityNotice(next, next, true)}) cards.push_back({n.kind, n.title, n.text, {}});
-  return Toast::Still(outFile, cards, picture,
-                      season == L"christmas" ? festive::Season::Christmas : season == L"newyear" ? festive::Season::NewYear : festive::Season::None);
+  for (const UpdateNotice& n : {AppNotice(next, true), AppSecurityNotice(next, next, true)}) cards.push_back({n.kind, n.title, n.text});
+  return Toast::Still(outFile, cards,
+                      season == L"christmas" ? festive::Season::Christmas : season == L"newyear" ? festive::Season::NewYear : festive::Season::None, ms);
 }
 
 

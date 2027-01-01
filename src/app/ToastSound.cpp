@@ -30,8 +30,9 @@ struct Note {
 // upward = it is running or is saved, downward = off, twice low = error
 std::vector<Note> NotesOf(ToastKind kind) {
   switch (kind) {
+    case ToastKind::ClipSaving:
     case ToastKind::ClipSaved:
-    case ToastKind::Saved: return {{0, 659.26, 0.10, 0.8}, {0.08, 987.77, 0.12, 0.8}, {0.16, 1318.51, 0.22, 1.0}};
+    case ToastKind::Saved: return {{0, 659.26, 0.11, 0.8}, {0.09, 987.77, 0.26, 1.0}};
     case ToastKind::Recording: return {{0, 587.33, 0.10, 0.9}, {0.11, 880.00, 0.20, 1.0}};
     case ToastKind::ReplayOn: return {{0, 783.99, 0.09, 0.8}, {0.09, 1174.66, 0.18, 0.9}};
     case ToastKind::ReplayOff: return {{0, 880.00, 0.10, 0.8}, {0.11, 587.33, 0.20, 0.9}};
@@ -82,7 +83,6 @@ std::vector<uint8_t> Synthesize(ToastKind kind) {
 } // namespace
 
 void PlayToastSound(ToastKind kind) {
-  if (kind == ToastKind::ClipSaving) return;  // silent: the sound comes once the clip is saved
   log::Debug("Notification sound {}", static_cast<int>(kind));
   // With SND_ASYNC Windows keeps reading from the buffer: it must exist until the program ends
   static std::array<std::vector<uint8_t>, static_cast<size_t>(ToastKind::SecurityUpdate) + 1> sounds;
