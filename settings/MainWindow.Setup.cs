@@ -41,8 +41,10 @@ public partial class MainWindow : ISetupHost
         SearchBox.Clear();
         StopPreview();
         Setup.Visibility = Visibility.Visible;
+        Setup.Pause(_sourcePaused);
         Setup.Open(this, !again, capture, test ? null : CollectFromUi().Section("audio")["sources"] as JsonArray, test ? 120 : _replaySeconds, HkSave.Value.Length == 0 && test ? "Ctrl+Alt+F10" : HkSave.Value);
         if (_devices != null) Setup.SetDevices(_devices);
+        if (!_sourcePaused) _pauseDelay.Start();  // at the first start the window may just be on its way to the front
         Motion.Enter(Setup, 0, 160);
     }
 

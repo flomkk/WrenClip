@@ -48,6 +48,8 @@ public partial class SetupView : UserControl
     {
         public required WindowEntry Entry;
         public required RadioButton Button;
+        public required WindowPreview Live;
+        public required TextBlock Note;  // pause sign
     }
 
     private static readonly int[] LengthChoices = [30, 120, 300, 600, 1200];
@@ -64,7 +66,7 @@ public partial class SetupView : UserControl
     private WindowEntry? _absent;  // chosen, but not open right now
     private string _exe = "", _key = "", _pcId = "", _micId = "";
     private int _step, _ticks, _seconds = 120;
-    private bool _first, _filling, _spoken, _hasMic = true;
+    private bool _paused, _first, _filling, _spoken, _hasMic = true;
 
     public SetupView()
     {
@@ -169,6 +171,7 @@ public partial class SetupView : UserControl
         Welcome.Text = first ? L.T("Willkommen bei WrenClip") : L.T("Was willst du aufnehmen?");
         Welcome.Margin = new Thickness(0, 0, 0, first ? 0 : 32);
         BuildScreens(all);
+        ShowPause(false);
         Go(0, animate: false);
         _tick.Start();
         Dispatcher.BeginInvoke(() => (PickGame.IsChecked == true ? PickGame : PickApp.IsChecked == true ? PickApp : PickScreen).Focus(), DispatcherPriority.Input);
@@ -183,12 +186,36 @@ public partial class SetupView : UserControl
         RunScreens();
     }
 
+    /// <summary>Another program is in front: the last picture stays, blurred, and nothing is read. Same as on the recording page (MainWindow.Pause.cs).</summary>
+    internal void Pause(bool on)
+    {
+        if (_paused == on) return;
+        _paused = on;
+        if (_host == null) return;
+        DebugLog.Write("SCREEN", on ? "Setup: preview paused, another program is in front" : "Setup: preview resumed");
+        ShowPause(true);
+        ShowProgram();
+        RunScreens();
+    }
+
+    private void ShowPause(bool animate)
+    {
+        foreach (var part in _screens)
+        {
+            part.Button.ApplyTemplate();
+            if (part.Button.Template.FindName("Dim", part.Button) is Border dim) MainWindow.Fade(dim, _paused ? MainWindow.PauseDim : 0, animate);
+            if (part.Button.Template.FindName("Picture", part.Button) is Border picture) MainWindow.Haze(picture, () => _paused, animate, 8);
+        }
+        MainWindow.Fade(ScreenPause, _paused ? 1 : 0, animate);
+    }
+
     internal void Close()
     {
         _tick.Stop();
         _meters?.Dispose();
         _meters = null;
         AppLive.Source = IntPtr.Zero;
+        foreach (var w in _windows) w.Live.Source = IntPtr.Zero;
         _windows.Clear();
         Windows.Children.Clear();
         DropScreens();
@@ -324,14 +351,20 @@ public partial class SetupView : UserControl
         RunScreens();
     }
 
-    /// <summary>The chosen program live in its card, a sketch as long as there is none.</summary>
+    /// <summary>Every open program live in its tile, the chosen one also in its card (a sketch as long as there is none).</summary>
     private void ShowProgram()
     {
         var chosen = PickApp.IsChecked == true ? _windows.FirstOrDefault(w => string.Equals(w.Entry.Exe, _exe, StringComparison.OrdinalIgnoreCase))?.Entry : null;
+        foreach (var w in _windows) w.Live.Source = PickApp.IsChecked == true ? Live(w.Entry) : IntPtr.Zero;
         AppView.Visibility = chosen != null ? Visibility.Visible : Visibility.Collapsed;
         Sketch.Visibility = chosen != null ? Visibility.Collapsed : Visibility.Visible;
         AppIcon.DataContext = chosen;
-        AppLive.Source = chosen != null && _step == 0 && chosen.Handle != IntPtr.Zero && !OpenWindows.IsMinimized(chosen.Handle) ? chosen.Handle : IntPtr.Zero;
+        AppPause.Visibility = _paused ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var w in _windows) w.Note.Visibility = AppPause.Visibility;
+        AppLive.Source = chosen != null ? Live(chosen) : IntPtr.Zero;
+
+        // a minimized window has no picture, then its icon is seen
+        IntPtr Live(WindowEntry entry) => _step == 0 && !_paused && !OpenWindows.IsMinimized(entry.Handle) ? entry.Handle : IntPtr.Zero;
     }
 
     private void OnStageSize(object sender, SizeChangedEventArgs e)
@@ -408,7 +441,7 @@ public partial class SetupView : UserControl
     /// <summary>Smooth in the chosen card, otherwise a picture now and then, and only while this window is in front.</summary>
     private void RunScreens()
     {
-        bool awake = _window is { IsActive: true } && _window.WindowState != WindowState.Minimized;
+        bool awake = !_paused && _window != null && _window.WindowState != WindowState.Minimized;
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX * Box.LayoutTransform.Value.M11;
         foreach (var part in _screens)
         {
@@ -442,6 +475,7 @@ public partial class SetupView : UserControl
 
         foreach (var old in _windows.Where(w => programs.All(p => p.Handle != w.Entry.Handle || p.Exe != w.Entry.Exe)).ToList())
         {
+            old.Live.Source = IntPtr.Zero;
             _windows.Remove(old);
             Windows.Children.Remove(old.Button);
         }
@@ -457,12 +491,24 @@ public partial class SetupView : UserControl
 
     private void AddWindow(WindowEntry entry)
     {
-        var title = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        var title = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         title.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(WindowEntry.Title)));
-        var icon = new Image { Width = 20, Height = 20 };
-        icon.SetBinding(Image.SourceProperty, new System.Windows.Data.Binding(nameof(WindowEntry.Icon)));
-        var button = new RadioButton { Style = (Style)Resources["WindowTile"], DataContext = entry, Content = new DockPanel { Children = { icon, title } } };
+        Image Icon(double size)
+        {
+            var image = new Image { Width = size, Height = size };
+            image.SetBinding(Image.SourceProperty, new System.Windows.Data.Binding(nameof(WindowEntry.Icon)));
+            return image;
+        }
+        var live = new WindowPreview();
+        var note = new TextBlock { Text = "\uE769", FontSize = 14, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
+        note.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
+        note.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        var name = new DockPanel { Height = 22, Margin = new Thickness(5, 6, 5, 0), Children = { Icon(16), title } };
+        DockPanel.SetDock(name, Dock.Bottom);
+        var picture = new Border { CornerRadius = new CornerRadius(4), Child = new Grid { Children = { new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { Icon(32), note } }, live } } };
+        picture.SetResourceReference(Border.BackgroundProperty, "InnerBrush");
+        var button = new RadioButton { Style = (Style)Resources["WindowTile"], DataContext = entry, Content = new DockPanel { Children = { name, picture } } };
         AutomationProperties.SetName(button, entry.Title);
         button.Checked += (_, _) =>
         {
@@ -471,7 +517,7 @@ public partial class SetupView : UserControl
             ShowProgram();
             ShowNext();
         };
-        _windows.Add(new WindowPart { Entry = entry, Button = button });
+        _windows.Add(new WindowPart { Entry = entry, Button = button, Live = live, Note = note });
         Windows.Children.Add(button);
         OpenWindows.LoadIcon(entry);
     }

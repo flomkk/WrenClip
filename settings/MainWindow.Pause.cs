@@ -8,7 +8,7 @@ using System.Windows.Threading;
 
 namespace WrenClip.Settings;
 
-// Recording page: the live previews pause as soon as another program is in front. The last image stays, blurred and
+// Recording page and first setup: the live previews pause as soon as another program is in front. The last image stays, blurred and
 // dimmed; the screens are not read at all meanwhile. Recording and Replay run in the core and notice nothing of this.
 public partial class MainWindow
 {
@@ -16,7 +16,8 @@ public partial class MainWindow
     private readonly DispatcherTimer _pauseDelay = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private bool _sourcePaused, _pauseShown;
     private WindowEntry? _pausedWindow;  // open window whose preview is paused
-    private const double PauseBlur = 14, PauseDim = 0.45;
+    private const double PauseBlur = 14;
+    internal const double PauseDim = 0.45;
 
     private void WirePause()
     {
@@ -49,6 +50,7 @@ public partial class MainWindow
 
     private void PausePreview(bool on)
     {
+        Setup.Pause(on);
         if (_sourcePaused == on) return;
         _sourcePaused = on;
         if (_sourceTimer.IsEnabled) DebugLog.Write("SCREEN", on ? "Preview paused, another program is in front" : "Preview resumed");
@@ -88,22 +90,29 @@ public partial class MainWindow
         tile.Button.ApplyTemplate();
         if (tile.Button.Template.FindName("Veil", tile.Button) is not Border veil || tile.Button.Template.FindName("Picture", tile.Button) is not Border picture) return;
         Fade(veil, _sourcePaused ? PauseDim : 0, animate);
+        Haze(picture, () => _sourcePaused, animate);
+    }
+
+    /// <summary>Blurs the last picture or makes it sharp again. paused is asked again at the end: it may have changed meanwhile.</summary>
+    internal static void Haze(Border picture, Func<bool> paused, bool animate, double radius = PauseBlur)
+    {
+        bool on = paused();
         if (animate && Motion.Enabled)
         {
             var blur = picture.Effect as BlurEffect ?? new BlurEffect { Radius = 0 };
             picture.Effect = blur;
-            var glide = new DoubleAnimation(_sourcePaused ? PauseBlur : 0, Motion.Fast) { EasingFunction = Motion.Out };
+            var glide = new DoubleAnimation(on ? radius : 0, Motion.Fast) { EasingFunction = Motion.Out };
             glide.Completed += (_, _) =>
             {
-                if (!_sourcePaused) picture.Effect = null;  // the live preview should not pay for an effect
+                if (!paused()) picture.Effect = null;  // the live preview should not pay for an effect
             };
             blur.BeginAnimation(BlurEffect.RadiusProperty, glide);
         }
-        else if (animate || !_sourcePaused && picture.Effect is BlurEffect { HasAnimatedProperties: false } || _sourcePaused && picture.Effect == null)
-            picture.Effect = _sourcePaused ? new BlurEffect { Radius = PauseBlur } : null;
+        else if (animate || !on && picture.Effect is BlurEffect { HasAnimatedProperties: false } || on && picture.Effect == null)
+            picture.Effect = on ? new BlurEffect { Radius = radius } : null;
     }
 
-    private static void Fade(UIElement element, double to, bool animate)
+    internal static void Fade(UIElement element, double to, bool animate)
     {
         if (animate && Motion.Enabled) element.BeginAnimation(OpacityProperty, new DoubleAnimation(to, Motion.Fast) { EasingFunction = Motion.Out });
         else if (!animate && element.HasAnimatedProperties && Motion.Enabled) return;  // fade still running towards the same value

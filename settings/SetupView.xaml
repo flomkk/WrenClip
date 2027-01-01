@@ -100,7 +100,10 @@
           <ControlTemplate TargetType="RadioButton">
             <Grid>
               <Border CornerRadius="5" Background="{StaticResource BgBrush}"/>
-              <Border CornerRadius="5" Background="{TemplateBinding Background}"/>
+              <Border local:RoundClip.Radius="5">
+                <Border x:Name="Picture" CornerRadius="5" Background="{TemplateBinding Background}"/>
+              </Border>
+              <Border x:Name="Dim" CornerRadius="5" Background="{StaticResource FrameBrush}" Opacity="0"/>
               <Border x:Name="Veil" CornerRadius="5" Background="{StaticResource FrameBrush}" Opacity="0.4"/>
               <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource InputStrokeBrush}"/>
               <Border x:Name="Badge" MinWidth="24" Height="24" CornerRadius="4" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{StaticResource SurfaceRaisedBrush}">
@@ -123,11 +126,11 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- Open program below the cards -->
+    <!-- Open program below the cards, with its live picture. Windows draws that above everything else: the name stands below it -->
     <Style x:Key="WindowTile" TargetType="RadioButton">
-      <Setter Property="Height" Value="40"/>
-      <Setter Property="MaxWidth" Value="248"/>
-      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Width" Value="200"/>
+      <Setter Property="Height" Value="150"/>
+      <Setter Property="Margin" Value="5,4"/>
       <Setter Property="GroupName" Value="setupWindow"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -138,14 +141,14 @@
             <Grid>
               <Border x:Name="Bd" CornerRadius="5" Background="{StaticResource PanelBrush}"/>
               <Border x:Name="Frame" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource CardEdgeBrush}"/>
-              <ContentPresenter Margin="12,0,14,0" VerticalAlignment="Center"/>
+              <ContentPresenter Margin="6"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Frame" Property="BorderThickness" Value="2"/>
+                <Setter TargetName="Frame" Property="BorderThickness" Value="3"/>
                 <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -198,6 +201,14 @@
                   </RadioButton.Tag>
                 </RadioButton>
                 <Canvas x:Name="Stage" Height="191" VerticalAlignment="Top" SizeChanged="OnStageSize"/>
+                <Grid Height="191" VerticalAlignment="Top" IsHitTestVisible="False">
+                  <Border x:Name="ScreenPause" Style="{StaticResource PauseNote}">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE769;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <TextBlock Text="{local:T 'Vorschau pausiert'}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
               </Grid>
               <Grid Grid.Column="4">
                 <RadioButton x:Name="PickApp" Style="{StaticResource Choice}" Checked="OnSource" Content="{local:T 'Programm'}" AutomationProperties.HelpText="{local:T 'Nur ein Fenster, das du aussuchst'}">
@@ -219,7 +230,10 @@
                       </Canvas>
                       <!-- Windows draws the live picture itself, above everything else -->
                       <Grid x:Name="AppView" Margin="14" Visibility="Collapsed">
-                        <Image x:Name="AppIcon" Width="48" Height="48"/>
+                        <StackPanel VerticalAlignment="Center">
+                          <Image x:Name="AppIcon" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
+                          <TextBlock x:Name="AppPause" Text="{local:T 'Vorschau pausiert'}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" TextAlignment="Center" Margin="0,12,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
                         <local:WindowPreview x:Name="AppLive"/>
                       </Grid>
                     </Grid>
@@ -228,10 +242,10 @@
               </Grid>
           </Grid>
           <!-- Always the same height: nothing above moves when the choice changes -->
-          <DockPanel Height="128" Margin="0,18,0,0">
+          <DockPanel Height="186" Margin="0,16,0,0">
             <TextBlock x:Name="Why" DockPanel.Dock="Top" Style="{StaticResource Under}" TextAlignment="Center"/>
-            <ScrollViewer x:Name="WindowScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False" HorizontalAlignment="Center" Margin="0,8,0,0">
-              <WrapPanel x:Name="Windows" MaxWidth="1040"/>
+            <ScrollViewer x:Name="WindowScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False" HorizontalAlignment="Center" Margin="0,6,0,0">
+              <WrapPanel x:Name="Windows" MaxWidth="1062" Margin="6,0"/>
             </ScrollViewer>
           </DockPanel>
         </StackPanel>
