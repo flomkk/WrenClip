@@ -187,7 +187,7 @@ public partial class MainWindow
         if (sender is not ToggleButton { DataContext: ClipTag tag } chip) return;
         if (chip.IsChecked == true) _tagFilter.Add(tag.Id);
         else _tagFilter.Remove(tag.Id);
-        ClearTagFilter.Visibility = _tagFilter.Count > 0 ? Visibility.Visible : Visibility.Hidden;
+        ClearTagFilter.Visibility = _tagFilter.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ApplyGalleryFilter();
     }
 
@@ -203,7 +203,7 @@ public partial class MainWindow
     {
         var all = _tags.All;
         NoTagsText.Visibility = all.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
-        ClearTagFilter.Visibility = _tagFilter.Count > 0 ? Visibility.Visible : Visibility.Hidden;  // Hidden: the space stays, the row does not jump
+        ClearTagFilter.Visibility = _tagFilter.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var counts = _allRecordings.SelectMany(r => r.Tags).GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.Count());
         string key = string.Join('|', all.Select(t => $"{t.Id}/{t.Name}/{t.Color}/{counts.GetValueOrDefault(t.Id)}/{_tagFilter.Contains(t.Id)}"));
         if (key == _tagBarKey) return;

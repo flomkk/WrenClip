@@ -11,12 +11,16 @@ public static class Side
     /// <summary>The filter limits the list right now: shown in the accent color.</summary>
     public static readonly DependencyProperty IsActiveProperty = DependencyProperty.RegisterAttached("IsActive", typeof(bool), typeof(Side), new PropertyMetadata(false));
     /// <summary>Little room: only the icon, unless the filter is active.</summary>
+    /// <summary>The menu of this button is open: same area as an open list.</summary>
+    public static readonly DependencyProperty IsOpenProperty = DependencyProperty.RegisterAttached("IsOpen", typeof(bool), typeof(Side), new PropertyMetadata(false));
     public static readonly DependencyProperty CompactProperty = DependencyProperty.RegisterAttached("Compact", typeof(bool), typeof(Side), new PropertyMetadata(false));
 
     public static string GetIcon(DependencyObject d) => (string)d.GetValue(IconProperty);
     public static void SetIcon(DependencyObject d, string value) => d.SetValue(IconProperty, value);
     public static bool GetIsActive(DependencyObject d) => (bool)d.GetValue(IsActiveProperty);
     public static void SetIsActive(DependencyObject d, bool value) => d.SetValue(IsActiveProperty, value);
+    public static bool GetIsOpen(DependencyObject d) => (bool)d.GetValue(IsOpenProperty);
+    public static void SetIsOpen(DependencyObject d, bool value) => d.SetValue(IsOpenProperty, value);
     public static bool GetCompact(DependencyObject d) => (bool)d.GetValue(CompactProperty);
     public static void SetCompact(DependencyObject d, bool value) => d.SetValue(CompactProperty, value);
 }

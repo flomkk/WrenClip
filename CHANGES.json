@@ -1,8 +1,10 @@
 {
   "de": [
-    "Öffnest du WrenClip über das angeheftete Symbol in der Taskleiste, startet der Recorder wieder mit, und das Replay auch, wenn es automatisch starten soll"
+    "„Tags“ über der Galerie ist jetzt hervorgehoben, solange das Menü offen ist, wie die anderen Filter",
+    "„Tags verwalten“ ist so breit wie das Menü"
   ],
   "en": [
-    "Opening WrenClip from its pinned taskbar icon starts the recorder again, and the replay too if it is set to start automatically"
+    "Tags above the gallery is now highlighted while its menu is open, like the other filters",
+    "Manage tags is as wide as its menu"
   ]
 }

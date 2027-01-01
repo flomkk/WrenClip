@@ -1997,6 +1997,9 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
               </Trigger>
+              <Trigger Property="local:Side.IsOpen" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+              </Trigger>
               <Trigger Property="local:Side.IsActive" Value="True">
                 <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                 <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource AccentBrush}"/>

@@ -330,20 +330,19 @@
                         </DataTemplate>
                       </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <Button x:Name="TagsButton" Style="{StaticResource FilterButton}" local:Side.Icon="&#xE8EC;" Content="Tags" Click="OnTagsMenu"/>
+                    <Button x:Name="TagsButton" Style="{StaticResource FilterButton}" local:Side.Icon="&#xE8EC;" Content="Tags" Click="OnTagsMenu" local:Side.IsOpen="{Binding IsOpen, ElementName=TagsMenu}"/>
                     <Popup x:Name="TagsMenu" PlacementTarget="{Binding ElementName=TagsButton}" local:DropDown.Place="Below" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None">
                       <local:SoftShadow Room="True" local:Motion.PopIn="True">
-                        <Border CornerRadius="6" Padding="10" MaxWidth="340" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" TextElement.Foreground="{StaticResource TextBrush}">
+                        <Border CornerRadius="6" Padding="10" MinWidth="220" MaxWidth="340" Background="{StaticResource MenuBrush}" BorderBrush="{StaticResource MenuStrokeBrush}" BorderThickness="1" TextElement.Foreground="{StaticResource TextBrush}">
                           <StackPanel>
                             <StackPanel.Resources>
                               <ResourceDictionary Source="Tags.xaml"/>
                             </StackPanel.Resources>
                             <TextBlock x:Name="NoTagsText" Text="{local:T 'Noch keine Tags angelegt.'}" Foreground="{StaticResource MutedBrush}" Margin="6,4,6,8"/>
                             <local:ChipPanel x:Name="TagFilters" x:FieldModifier="private" Gap="2" Margin="0,0,0,8"/>
-                            <StackPanel Orientation="Horizontal">
-                              <Button Style="{StaticResource BtnMenu}" Height="32" MinHeight="32" Content="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
-                              <Button x:Name="ClearTagFilter" Style="{StaticResource BtnQuiet}" Height="32" MinHeight="32" Content="{local:T 'Filter aufheben'}" Click="OnClearTagFilter" Margin="6,0,0,0"/>
-                            </StackPanel>
+                            <Button Style="{StaticResource BtnMenu}" Height="32" MinHeight="32" Content="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
+                            <!-- Only while filtering. At the end, so nothing above it moves when it appears -->
+                            <Button x:Name="ClearTagFilter" Style="{StaticResource BtnQuiet}" Height="32" MinHeight="32" Content="{local:T 'Filter aufheben'}" Click="OnClearTagFilter" Margin="0,6,0,0"/>
                           </StackPanel>
                         </Border>
                       </local:SoftShadow>
