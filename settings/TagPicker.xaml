@@ -64,7 +64,7 @@
               </Button.Style>
             </Button>
             <Button x:Name="SaveEdit" DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="{local:T 'Speichern'}" Click="OnSaveEdit"/>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="{local:T 'Abbrechen'}" Margin="0,0,8,0" Click="OnBack"/>
+            <Button DockPanel.Dock="Right" Style="{StaticResource BtnMenu}" Content="{local:T 'Abbrechen'}" Margin="0,0,8,0" Click="OnBack"/>
           </DockPanel>
         </StackPanel>
 
@@ -73,7 +73,7 @@
           <TextBlock x:Name="DeleteTitle" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
           <TextBlock x:Name="DeleteText" TextWrapping="Wrap" LineHeight="19" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button x:Name="KeepTag" Style="{StaticResource Btn}" Content="{local:T 'Abbrechen'}" Margin="0,0,8,0" Click="OnBack"/>
+            <Button x:Name="KeepTag" Style="{StaticResource BtnMenu}" Content="{local:T 'Abbrechen'}" Margin="0,0,8,0" Click="OnBack"/>
             <Button Style="{StaticResource BtnDanger}" Content="{local:T 'Tag löschen'}" Click="OnDelete"/>
           </StackPanel>
         </StackPanel>

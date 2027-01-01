@@ -143,7 +143,7 @@
                 </DockPanel>
                 <TextBlock x:Name="RulerStart" FontSize="12.5" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="EncoderText" FontSize="12.5" Margin="0,3,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                <Button Style="{StaticResource Btn}" Content="{local:T 'Replay einstellen'}" Margin="0,12,0,0" Height="32" MinHeight="32" Click="OnReplaySettings"/>
+                <Button Style="{StaticResource BtnMenu}" Content="{local:T 'Replay einstellen'}" Margin="0,12,0,0" Height="32" MinHeight="32" Click="OnReplaySettings"/>
               </StackPanel>
             </Border>
           </local:SoftShadow>
@@ -341,7 +341,7 @@
                             <TextBlock x:Name="NoTagsText" Text="{local:T 'Noch keine Tags angelegt.'}" Foreground="{StaticResource MutedBrush}" Margin="6,4,6,8"/>
                             <local:ChipPanel x:Name="TagFilters" x:FieldModifier="private" Gap="2" Margin="0,0,0,8"/>
                             <StackPanel Orientation="Horizontal">
-                              <Button Style="{StaticResource Btn}" Height="32" MinHeight="32" Content="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
+                              <Button Style="{StaticResource BtnMenu}" Height="32" MinHeight="32" Content="{local:T 'Tags verwalten'}" Click="OnManageTags"/>
                               <Button x:Name="ClearTagFilter" Style="{StaticResource BtnQuiet}" Height="32" MinHeight="32" Content="{local:T 'Filter aufheben'}" Click="OnClearTagFilter" Margin="6,0,0,0"/>
                             </StackPanel>
                           </StackPanel>
