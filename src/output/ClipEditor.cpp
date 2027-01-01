@@ -224,7 +224,8 @@ double FadeAt(const EditSegment& s, double outTime, double outLength) {
   double level = 1;
   if (s.fadeIn > 0) level = std::min(level, outTime / s.fadeIn);
   if (s.fadeOut > 0) level = std::min(level, (outLength - outTime) / s.fadeOut);
-  return std::clamp(level, 0.0, 1.0);
+  level = std::clamp(level, 0.0, 1.0);
+  return level * level * (3 - 2 * level);  // soft at both ends, as the timeline draws it (EditSegment.FadeAt)
 }
 
 // values from keyframes (or the segment's fixed values) at a time of the original

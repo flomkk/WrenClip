@@ -31,10 +31,12 @@ public sealed class EditTimeline : FrameworkElement
     private EditTool _tool;
     private double _seq, _zoom = 1, _offset;  // _seq: playback position in sequence time
 
-    private enum Drag { None, Scrub, Edge, Roll, Slip, Slide, Rate, Volume, Hand, Marquee, Title, Move }
+    private enum Drag { None, Scrub, Edge, Roll, Slip, Slide, Rate, Volume, Hand, Marquee, Title, Move, Fade }
     private Drag _drag;
     private EditSegment? _dragSegment;
     private bool _dragStart, _changed;
+    private double _fadeBefore;
+    private EditSegment? _overSegment;  // the handles for fades also show on the segment under the mouse
     private Point _grabbed;
     private double _edgeSource, _edgeSequence, _lengthBefore, _speedBefore, _offsetBefore, _volumeBefore, _viewBefore, _grabbedSequence;
     private double[] _snapPoints = [];
@@ -408,6 +410,7 @@ public sealed class EditTimeline : FrameworkElement
                 DrawRuler(dc);
                 DrawTitleBars(dc);
                 int number = 0;
+                _handles.Clear();
                 foreach (var (segment, start, end) in Placed())
                 {
                     if (!segment.Deleted) number++;
@@ -416,6 +419,7 @@ public sealed class EditTimeline : FrameworkElement
                     if (segment.Deleted) DrawGap(dc, segment, left, right);
                     else DrawSegment(dc, segment, number, start, left, right);
                 }
+                foreach (var (segment, left, right) in _handles) DrawFadeHandles(dc, segment, left, right);  // above the neighbours
                 dc.Pop();
                 DrawMove(dc);
                 if (_drag == Drag.Marquee && _marqueeTo > _marqueeFrom)
@@ -555,9 +559,10 @@ public sealed class EditTimeline : FrameworkElement
         double textLeft = Math.Max(left, LabelWidth) + 7;
         if (textLeft + label.Width + 4 < right) dc.DrawText(label, new Point(textLeft, top + (ClipHead - label.Height) / 2));
         dc.Pop();
-        DrawFades(dc, s, left, right, pictures, top + height);
+        DrawFades(dc, s, left, right, top, top + height);
         if (selected) Outline(dc, box);
         if (s.HasTransition) DrawCut(dc, left, pictures + pictureHeight / 2);
+        if (ShowsHandles(s, left, right)) _handles.Add((s, left, right));
 
         for (int t = 0; t < Waves.Count; t++)
         {
@@ -609,11 +614,59 @@ public sealed class EditTimeline : FrameworkElement
 
     private void DrawFades(DrawingContext dc, EditSegment s, double left, double right, double top, double bottom)
     {
-        var pen = new Pen(VolumeBrush, 1);
         double inWidth = s.Fitting(s.FadeIn) * Scale, outWidth = s.Fitting(s.FadeOut) * Scale;
-        if (inWidth > 2) dc.DrawLine(pen, new Point(left, bottom), new Point(left + inWidth, top));
-        if (outWidth > 2) dc.DrawLine(pen, new Point(right - outWidth, top), new Point(right, bottom));
+        if (inWidth > 2) Curve(left, left + inWidth);
+        if (outWidth > 2) Curve(right - 1, right - 1 - outWidth);
+
+        // dark above the curve: what is missing of picture and sound
+        void Curve(double dark, double bright)
+        {
+            double middle = (dark + bright) / 2;
+            var start = new Point(dark, bottom);
+            Point a = new(middle, bottom), b = new(middle, top), end = new(bright, top);
+            StreamGeometry area = new(), line = new();
+            using (var g = area.Open())
+            {
+                g.BeginFigure(new Point(dark, top), true, true);
+                g.LineTo(start, false, false);
+                g.BezierTo(a, b, end, false, false);
+            }
+            using (var g = line.Open())
+            {
+                g.BeginFigure(start, false, false);
+                g.BezierTo(a, b, end, true, true);
+            }
+            area.Freeze();
+            line.Freeze();
+            dc.DrawGeometry(FadeShade, null, area);
+            dc.DrawGeometry(null, FadePen, line);
+        }
     }
+
+    private static readonly Brush FadeShade = Solid(140, 0, 0, 0);
+    private static readonly Pen FadePen = Freeze(new Pen(Solid(230, 255, 255, 255), 1.5));
+    private readonly List<(EditSegment Segment, double Left, double Right)> _handles = [];
+
+    /// <summary>Dots in the upper corners: dragging inwards fades in or out. While dragging, the time is next to them.</summary>
+    private void DrawFadeHandles(DrawingContext dc, EditSegment s, double left, double right)
+    {
+        foreach (bool start in new[] { true, false })
+        {
+            var at = FadeHandle(s, left, right, start);
+            dc.DrawEllipse(HandleRim, null, at, 7, 7);
+            dc.DrawEllipse(Brushes.White, null, at, 5, 5);
+            if (_drag != Drag.Fade || start != _dragStart || !ReferenceEquals(s, _dragSegment)) continue;
+            double time = s.Fitting(start ? s.FadeIn : s.FadeOut);
+            var label = Text(start ? L.F("Einblenden {0:0.0} s", time) : L.F("Ausblenden {0:0.0} s", time), 12, Brushes.White, bold: true);
+            var plate = new Rect(start ? at.X + 9 : at.X - label.Width - 25, VideoTop + 24, label.Width + 16, 22);
+            if (plate.Right > ActualWidth - 4) plate.X = ActualWidth - 4 - plate.Width;
+            if (plate.X < LabelWidth + 2) plate.X = LabelWidth + 2;
+            dc.DrawRoundedRectangle(HandleRim, null, plate, 4, 4);
+            dc.DrawText(label, new Point(plate.X + 8, plate.Y + (22 - label.Height) / 2));
+        }
+    }
+
+    private static readonly Brush HandleRim = Solid(235, 0, 0, 0);
 
     private static string Short(double seconds) => seconds < 10 ? $"{seconds:0.0} s" : $"{(int)seconds / 60}:{(int)seconds % 60:00}";
 
@@ -660,6 +713,29 @@ public sealed class EditTimeline : FrameworkElement
                 bestDistance = distance;
             }
         return best;
+    }
+
+    /// <summary>Handle of a fade: in the upper corner of the clip, or where the fade ends.</summary>
+    private Point FadeHandle(EditSegment s, double left, double right, bool start)
+    {
+        double fade = s.Fitting(start ? s.FadeIn : s.FadeOut) * Scale;
+        return new(start ? left + Math.Max(fade, 11) : right - 1 - Math.Max(fade, 11), VideoTop + 5);
+    }
+
+    private bool ShowsHandles(EditSegment s, double left, double right) =>
+        _tool == EditTool.Select && right - left > 44 && (IsFramed(s) || ReferenceEquals(s, _overSegment) || _drag == Drag.Fade && ReferenceEquals(s, _dragSegment));
+
+    private (EditSegment Segment, bool Start)? FadeHandleAt(Point p)
+    {
+        if (_project == null || _tool != EditTool.Select || p.X < LabelWidth || p.Y < VideoTop - 2 || p.Y > VideoTop + 14) return null;
+        foreach (var (segment, from, to) in Placed())
+        {
+            double left = X(from), right = X(to);
+            if (segment.Deleted || p.X < left || p.X > right || right - left <= 44) continue;
+            foreach (bool start in new[] { true, false })
+                if (Math.Abs(FadeHandle(segment, left, right, start).X - p.X) <= 7) return (segment, start);
+        }
+        return null;
     }
 
     /// <summary>Audio track whose volume line is under the mouse; -1 = none.</summary>
@@ -747,7 +823,7 @@ public sealed class EditTimeline : FrameworkElement
             return;
         }
         // locked track: no editing tool may change anything
-        if (AnyLocked && (_tool is EditTool.Razor or EditTool.Slip or EditTool.Slide or EditTool.Roll or EditTool.Ripple or EditTool.Rate || EdgeAt(p) != null))
+        if (AnyLocked && (_tool is EditTool.Razor or EditTool.Slip or EditTool.Slide or EditTool.Roll or EditTool.Ripple or EditTool.Rate || EdgeAt(p) != null || FadeHandleAt(p) != null))
         {
             Notice?.Invoke(L.T("Die Spur ist gesperrt."));
             if (SegmentAt(p.X) is { } lockedSegment) Select(lockedSegment);
@@ -757,6 +833,17 @@ public sealed class EditTimeline : FrameworkElement
         {
             CollectSnapPoints(withHead: true);
             if (SegmentAt(p.X) is { Deleted: false }) Cut?.Invoke(Snapped(SequenceAt(p.X)));
+            return;
+        }
+        if (FadeHandleAt(p) is { } fade)
+        {
+            (_dragSegment, _dragStart) = fade;
+            if (!IsSelected(_dragSegment)) Select(_dragSegment);
+            _fadeBefore = _dragSegment.Fitting(_dragStart ? _dragSegment.FadeIn : _dragSegment.FadeOut);
+            _grabbedSequence = SequenceAt(p.X);
+            CollectSnapPoints(withHead: true);
+            Begin(Drag.Fade);
+            Redraw();  // the time appears at the handle
             return;
         }
         if (_tool == EditTool.Slide && EdgeAt(p) == null && SegmentAt(p.X) is { Deleted: false } sliding && p.Y >= VideoTop)
@@ -954,9 +1041,23 @@ public sealed class EditTimeline : FrameworkElement
         if (_drag == Drag.None)
         {
             Cursor = CursorAt(p);
+            var over = p.Y >= VideoTop && p.X >= LabelWidth - EdgeGrip && SegmentAt(p.X) is { Deleted: false } hit ? hit : null;
+            if (!ReferenceEquals(over, _overSegment))
+            {
+                _overSegment = over;
+                Redraw();
+            }
             return;
         }
         DragTo(p);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_overSegment == null || _drag != Drag.None) return;
+        _overSegment = null;
+        Redraw();
     }
 
     private void DragTo(Point p)
@@ -1024,6 +1125,18 @@ public sealed class EditTimeline : FrameworkElement
             EditStarting?.Invoke();
             _changed = true;
         }
+        if (_drag == Drag.Fade)
+        {
+            double at = _project.StartOf(s), length = s.OutputLength, moved = SequenceAt(p.X) - _grabbedSequence;
+            double corner = Snapped(_dragStart ? at + _fadeBefore + moved : at + length - _fadeBefore + moved);
+            double time = Math.Round(Math.Clamp(_dragStart ? corner - at : at + length - corner, 0, length / 2), 2);
+            if (time < 0.04) time = 0;  // back in the corner: no fade
+            foreach (var other in SelectedAll.Where(x => !x.Deleted).Append(s).Distinct())
+                if (_dragStart) other.FadeIn = time; else other.FadeOut = time;
+            Redraw();
+            SelectionChanged?.Invoke();
+            return;
+        }
         double delta = (_drag == Drag.Slip ? _edgeSequence + SequenceAt(p.X) - _grabbedSequence : Snapped(_edgeSequence + SequenceAt(p.X) - _grabbedSequence)) - _edgeSequence;
         switch (_drag)
         {
@@ -1086,6 +1199,11 @@ public sealed class EditTimeline : FrameworkElement
         if (_tool == EditTool.Zoom || (_tool == EditTool.Razor && p.Y >= VideoTop)) return Cursors.Cross;
         if (p.Y < RulerHeight) return Cursors.Hand;
         if (p.Y < VideoTop) return TitleHitAt(p) is { Title: not null } hit ? (hit.Mode == 0 ? Cursors.SizeAll : Cursors.SizeWE) : null;
+        if (FadeHandleAt(p) is { } handle)
+        {
+            ToolTip = handle.Start ? L.T("Ziehen: einblenden, Bild und Ton") : L.T("Ziehen: ausblenden, Bild und Ton");
+            return Cursors.Hand;
+        }
         if (EdgeAt(p) != null) return Cursors.SizeWE;
         if (_tool is EditTool.Slip or EditTool.Slide && SegmentAt(p.X) is { Deleted: false }) return Cursors.ScrollWE;
         if (_tool == EditTool.Select && SegmentAt(p.X) is { Deleted: false } && VolumeLineAt(p) < 0) return Cursors.SizeAll;  // dragging moves the segment

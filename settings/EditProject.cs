@@ -101,7 +101,8 @@ public sealed partial class EditSegment
         double at = ToOutput(time), level = 1;
         if (FadeIn > 0) level = Math.Min(level, at / Fitting(FadeIn));
         if (FadeOut > 0) level = Math.Min(level, (OutputLength - at) / Fitting(FadeOut));
-        return Math.Clamp(level, 0, 1);
+        level = Math.Clamp(level, 0, 1);
+        return level * level * (3 - 2 * level);  // soft at both ends, like the core (ClipEditor.cpp, FadeAt)
     }
 }
 

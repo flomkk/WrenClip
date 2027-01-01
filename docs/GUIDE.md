@@ -140,6 +140,9 @@ move up (insert). Holding `Ctrl` on release overwrites the target (the old posit
 copies. Markers, In/Out and titles are in sequence time, and playback jumps to the correct source position at the cuts.
 Reordered or duplicated segments are always re-encoded frame-accurately on export. Older drafts are converted when opened.
 
+**Fades on the clip:** With the selection tool, two dots appear in the upper corners of the selected clip and of the one under the mouse. Dragging a dot
+inwards fades picture and sound in or out, for any length up to half the clip; the time is shown next to it. Back in the corner there is no fade.
+
 At the left and right edge the timeline scrolls along while dragging, `Esc` cancels the drag.
 In the timeline the mouse wheel moves the view, with `Ctrl` or `Alt` it zooms. Dragging across the segments draws a
 selection box, `Ctrl`/`Shift`-click extends or shrinks the selection; `Del` and `Shift+Del` act on all

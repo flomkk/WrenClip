@@ -1696,5 +1696,9 @@
   "Nacht": "Night",
   "Abendrot": "Sunset",
   "Eis": "Ice",
-  "Neon": "Neon"
+  "Neon": "Neon",
+  "Einblenden {0:0.0} s": "Fade in {0:0.0} s",
+  "Ausblenden {0:0.0} s": "Fade out {0:0.0} s",
+  "Ziehen: einblenden, Bild und Ton": "Drag: fade in, picture and sound",
+  "Ziehen: ausblenden, Bild und Ton": "Drag: fade out, picture and sound"
 }
