@@ -42,9 +42,12 @@ function draw({ label, value, fill, text }) {
 
 // What people download themselves: the installer and the ZIP without installer. WrenClip-Update.exe, which the
 // updater fetches (since 0.6.17), latest.json, checksums and source code do not count
+// Only the newest release stays on GitHub. Downloads of the deleted ones (0.6.15 to 0.7.2), counted right before deleting
+const deletedReleases = 52;
+
 async function downloads() {
   const repository = process.env.GITHUB_REPOSITORY ?? 'flomkk/WrenClip', token = process.env.GITHUB_TOKEN;
-  let sum = 0;
+  let sum = deletedReleases;
   for (let page = 1; ; page++) {
     const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`,
       { headers: { 'User-Agent': 'update-check', ...(token && { Authorization: `Bearer ${token}` }) } });
